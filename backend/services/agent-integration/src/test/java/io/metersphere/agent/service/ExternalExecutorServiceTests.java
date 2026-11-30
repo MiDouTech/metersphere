@@ -80,6 +80,45 @@ class ExternalExecutorServiceTests {
   }
 
   @Test
+  void assetBoundEvidenceUsesPersistedSourceAndRequiresVersionReference() throws Exception {
+    String session = connect();
+    byte[] png = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
+    String evidence = service.uploadEvidence("p", session, "evidence-test", Base64.getEncoder().encodeToString(png), true).get("evidenceId");
+    var snapshot = Map.of("branches", List.of(Map.of("evidenceRefs", List.of(evidence))));
+    when(assets.versions("", "asset")).thenReturn(List.of(Map.of("id", "v", "snapshot", snapshot)));
+    when(assets.versions(null, "asset")).thenReturn(List.of(Map.of("id", "v", "snapshot", snapshot)));
+    jdbc.update("INSERT INTO business_asset(id,project_id,organization_id) VALUES('asset','p','org')");
+    AgentTokenContext.clear();
+    assertEquals(Base64.getEncoder().encodeToString(png), service.businessAssetEvidence("", "asset", "v", evidence).get("content"));
+    var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
+        new io.metersphere.agent.controller.BusinessAssetEvidenceController(service))
+        .defaultRequest(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/")
+            .accept(org.springframework.http.MediaType.APPLICATION_JSON))
+        .setControllerAdvice(new io.metersphere.agent.controller.BusinessGovernanceExceptionHandler()).build();
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+            "/business-assets/asset/versions/v/evidence/" + evidence))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", "no-store"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.content")
+            .value(Base64.getEncoder().encodeToString(png)));
+    assertThrows(MSException.class, () -> service.businessAssetEvidence("", "asset", "other-version", evidence));
+    assertThrows(MSException.class, () -> service.businessAssetEvidence("", "asset", "v", "unreferenced"));
+    jdbc.update("UPDATE business_asset SET organization_id='another-org' WHERE id='asset'");
+    assertThrows(MSException.class, () -> service.businessAssetEvidence("", "asset", "v", evidence));
+    jdbc.update("UPDATE business_asset SET organization_id='org' WHERE id='asset'");
+    var stranger = new AgentToken();
+    stranger.setId("another-token");
+    stranger.setUserId("actor");
+    AgentTokenContext.set(stranger);
+    assertThrows(MSException.class, () -> service.businessAssetEvidence("", "asset", "v", evidence));
+    AgentTokenContext.clear();
+    when(assets.versions("", "forbidden")).thenThrow(AgentBusinessAccess.denied());
+    assertThrows(MSException.class, () -> service.businessAssetEvidence("", "forbidden", "v", evidence));
+    doThrow(AgentBusinessAccess.denied()).when(assets).requireProjectAccess("actor", "p", false);
+    assertThrows(MSException.class, () -> service.businessAssetEvidence("", "asset", "v", evidence));
+  }
+
+  @Test
   void externalExecutionAcceptsEventsAndCorrectionWithoutFrozenActionsOrLease() {
     String id = connect();
     service.event("p", id, "event1", "DEVIATION", "BUSINESS_RULE", "EXPECTED_CHANGED", "RUNNING");

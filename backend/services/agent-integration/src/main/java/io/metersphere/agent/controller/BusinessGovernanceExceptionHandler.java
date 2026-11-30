@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RestControllerAdvice(
     assignableTypes = {
       BusinessAssetController.class,
+      BusinessAssetEvidenceController.class,
       SharedConfigurationController.class,
       ExternalExecutorController.class
     })

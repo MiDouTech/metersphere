@@ -133,9 +133,12 @@
         </a-tabs>
       </template>
     </a-drawer>
-    <a-modal v-model:visible="evidenceVisible" title="业务理解来源证据" :footer="false" @close="clearEvidence">
-      <img v-if="evidenceUrl" :src="evidenceUrl" alt="执行器上传的业务理解来源证据" class="max-w-full" />
-    </a-modal>
+    <BusinessEvidencePreview
+      v-model:visible="evidenceVisible"
+      :asset-id="detail?.id || ''"
+      :version-id="current?.id || ''"
+      :evidence-id="selectedEvidence"
+    />
     <a-drawer v-model:visible="editorVisible" title="维护业务理解" :width="800" :footer="false" unmount-on-close>
       <form aria-label="业务理解编辑" @submit.prevent="save">
         <fieldset :disabled="saving" class="editor-fields"
@@ -214,11 +217,12 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onBeforeUnmount, ref, watch } from 'vue';
+  import { computed, ref, watch } from 'vue';
   import { useRoute, useRouter } from 'vue-router';
   import { Message } from '@arco-design/web-vue';
 
   import AssetImportGuide from './components/AssetImportGuide.vue';
+  import BusinessEvidencePreview from './components/BusinessEvidencePreview.vue';
   import TestAssetPage from './components/TestAssetPage.vue';
 
   import MSR from '@/api/http/index';
@@ -244,7 +248,7 @@
   const route = useRoute();
   const comparisonContent = ref('');
   const evidenceVisible = ref(false);
-  const evidenceUrl = ref('');
+  const selectedEvidence = ref('');
 
   const rows = ref<BusinessRow[]>([]);
   const keyword = ref('');
@@ -299,27 +303,10 @@
     );
   }
   let generation = 0;
-  function clearEvidence() {
-    if (evidenceUrl.value) URL.revokeObjectURL(evidenceUrl.value);
-    evidenceUrl.value = '';
+  function previewEvidence(id: string) {
+    selectedEvidence.value = id;
+    evidenceVisible.value = true;
   }
-  async function previewEvidence(id: string) {
-    clearEvidence();
-    const project = app.currentProjectId;
-    try {
-      const result = await MSR.get<{ contentType: string; content: string }>({
-        url: `/external-executors/evidence/${encodeURIComponent(id)}`,
-        params: { projectId: project },
-      });
-      if (project !== app.currentProjectId) return;
-      const bytes = Uint8Array.from(atob(result.content), (c) => c.charCodeAt(0));
-      evidenceUrl.value = URL.createObjectURL(new Blob([bytes], { type: result.contentType }));
-      evidenceVisible.value = true;
-    } catch (failure) {
-      error.value = businessAssetError(failure, '证据读取失败，请检查权限或加密配置。');
-    }
-  }
-  onBeforeUnmount(clearEvidence);
   async function load() {
     const run = ++generation;
     error.value = '';
@@ -538,7 +525,7 @@
       ++detailGeneration;
       form.value = empty();
       detail.value = undefined;
-      clearEvidence();
+      selectedEvidence.value = '';
       evidenceVisible.value = false;
       detailVisible.value = false;
       editorVisible.value = false;
