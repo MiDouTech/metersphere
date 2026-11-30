@@ -62,7 +62,10 @@
     listLoading.value = true;
     error.value = '';
     try {
-      const response = await listDataAssets({ keyword: keyword.value, page: page.value, pageSize: 20 });
+      const response = await listDataAssets(
+        { keyword: keyword.value, page: page.value, pageSize: 20 },
+        { handleForbiddenLocally: true }
+      );
       if (run !== listGeneration || organization !== app.currentOrgId) return;
       assets.value = response.items;
       total.value = response.total;
@@ -84,7 +87,7 @@
     }
     versionLoading.value = true;
     try {
-      const response = await dataVersions(id);
+      const response = await dataVersions(id, { handleForbiddenLocally: true });
       if (run !== versionGeneration || organization !== app.currentOrgId || id !== selected.value) return;
       versions.value = response;
     } catch (reason) {

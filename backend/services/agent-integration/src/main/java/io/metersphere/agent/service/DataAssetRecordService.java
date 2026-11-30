@@ -19,6 +19,7 @@ public class DataAssetRecordService {
   }
   private String prepare(String project,String id,String version) {
     var detail=assets.detail(project,id);
+    if(jdbc.queryForObject("SELECT COUNT(*) FROM data_asset_source_quarantine WHERE asset_id=? AND restored=0",Long.class,id)>0)throw new MSException("系统归档不可作为测试数据消费");
     String v=version==null||version.isBlank()?detail.get("currentVersionId").toString():version;
     var rows=jdbc.queryForList("SELECT id FROM data_asset_version WHERE id=? AND asset_id=? FOR UPDATE",v,id);
     if(rows.size()!=1) throw new MSException("数据版本不存在");
@@ -28,17 +29,24 @@ public class DataAssetRecordService {
       if(records.size()>100000)throw new MSException("请选择1至100000条记录");
       List<Object[]> batch=new ArrayList<>();
       Map<String,Integer> occurrences=new HashMap<>();
+      var schema=schema(v,format(v,detail.get("format").toString()),content);
+      var headers=DataAssetTabularSchema.headers(format(v,detail.get("format").toString()),content,schema);
       for(int i=0;i<records.size();i++) {
         String encoded=encode(records.get(i));
         String hash=hash(encoded);
         String key=hash+":"+occurrences.merge(hash,1,Integer::sum);
+        if(headers.contains(i))continue;
         batch.add(new Object[]{v,i,key,encoded});
         if(batch.size()==500) { insertProjection(batch);batch.clear(); }
       }
       insertProjection(batch);
-      jdbc.update("INSERT INTO data_asset_record_projection(version_id,record_index,record_key,content_json) VALUES(?,-1,'__ready__',?)",v,Integer.toString(records.size()));
+      jdbc.update("INSERT INTO data_asset_record_projection(version_id,record_index,record_key,content_json) VALUES(?,-1,'__ready__',?)",v,Integer.toString(records.size()-headers.size()));
     }
     return v;
+  }
+  private Map<String,Object> schema(String version,String format,Object content) {
+    String raw=jdbc.queryForObject("SELECT metadata_json FROM data_asset_version WHERE id=?",String.class,version);
+    return DataAssetTabularSchema.resolve(format,content,DataAssetMetadata.decode(raw).get("tabularSchema"));
   }
   private String format(String version,String fallback) {
     String raw=jdbc.queryForObject("SELECT metadata_json FROM data_asset_version WHERE id=?",String.class,version);
@@ -52,25 +60,8 @@ public class DataAssetRecordService {
   static List<Object> project(String format,Object value) {
     List<Object> result=new ArrayList<>();
     if("TXT".equals(format)) {
-      String text=value.toString();
-      if(text.isEmpty())return result;
-      String[] lines=text.split("\\R",-1);
-      int count=lines.length;
-      if(count>1&&lines[count-1].isEmpty())count--;
-      for(int rowIndex=0;rowIndex<count;rowIndex++) {
-        String line=lines[rowIndex];
-        List<String> cells=new ArrayList<>();StringBuilder cell=new StringBuilder();boolean quoted=false,fieldStart=true;
-        for(int i=0;i<line.length();i++){char c=line.charAt(i);
-          if(c=='"') {
-            if(quoted) {if(i+1<line.length()&&line.charAt(i+1)=='"'){cell.append('"');i++;}else quoted=false;}
-            else if(fieldStart)quoted=true;
-            else cell.append(c);
-            fieldStart=false;
-          }
-          else if((c==','||c=='，')&&!quoted){cells.add(cell.toString());cell.setLength(0);fieldStart=true;}else {cell.append(c);fieldStart=false;}
-        }
-        if(quoted)throw new MSException("数据内容无效");cells.add(cell.toString());result.add(cells);
-      }
+      var parsed=(Map<?,?>)new DataAssetParser().parse(value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8),"CSV");
+      result.addAll((List<?>)parsed.get("rows"));
     } else if(Set.of("XLS","XLSX").contains(format)) {
       for(Object sheet:(List<?>)((Map<?,?>)value).get("sheets"))result.addAll((List<?>)((Map<?,?>)sheet).get("rows"));
     } else if("CSV".equals(format))result.addAll((List<?>)((Map<?,?>)value).get("rows"));
@@ -93,8 +84,9 @@ public class DataAssetRecordService {
     if(page<1||size<1||size>100) throw new MSException("记录分页参数无效");
     String v=prepare(project,id,version);
     var rows=jdbc.queryForList("SELECT p.record_key AS recordKey,p.record_index AS recordIndex,p.content_json AS content,u.used_time AS usedTime FROM data_asset_record_projection p LEFT JOIN data_asset_record_usage u ON u.asset_id=? AND u.record_key=p.record_key WHERE p.version_id=? AND p.record_index>=0 ORDER BY p.record_index LIMIT ? OFFSET ? FOR UPDATE",id,v,size,(long)(page-1)*size);
-    for(var row:rows) {try {row.put("content",json.readValue(row.get("content").toString(),Object.class));}catch(Exception e){throw new IllegalStateException("Record decoding failed",e);} row.put("used",row.get("usedTime")!=null);}
-    return Map.of("versionId",v,"items",rows,"total",jdbc.queryForObject("SELECT CAST(content_json AS SIGNED) FROM data_asset_record_projection WHERE version_id=? AND record_index=-1 FOR UPDATE",Long.class,v),"page",page,"pageSize",size);
+    var tabularSchema=schema(v,format(v,assets.detail(project,id).get("format").toString()),assets.content(project,id,v).get("content"));
+    for(var row:rows) {try {row.put("content",json.readValue(row.get("content").toString(),Object.class));}catch(Exception e){throw new IllegalStateException("Record decoding failed",e);} row.put("value",row.get("content")); row.put("fields",DataAssetTabularSchema.fields(row.get("content"),tabularSchema)); row.put("used",row.get("usedTime")!=null);}
+    return Map.of("tabularSchema",tabularSchema,"versionId",v,"items",rows,"total",jdbc.queryForObject("SELECT CAST(content_json AS SIGNED) FROM data_asset_record_projection WHERE version_id=? AND record_index=-1 FOR UPDATE",Long.class,v),"page",page,"pageSize",size);
   }
   private List<Map<String,Object>> selected(String v,List<String> keys) {
     if(keys==null||keys.isEmpty()||keys.size()>100000||new HashSet<>(keys).size()!=keys.size()||keys.stream().anyMatch(key->key==null||key.length()>80||!key.matches("[0-9a-f]{64}:[1-9][0-9]{0,5}"))) throw new MSException("请选择1至100000条记录");

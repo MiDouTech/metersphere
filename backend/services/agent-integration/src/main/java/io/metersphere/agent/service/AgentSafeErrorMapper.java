@@ -256,6 +256,7 @@ public class AgentSafeErrorMapper {
             case "PUBLISHED_ASSET_VERSION_NOT_FOUND" -> "资产尚无可供执行的已发布版本";
             case "FROZEN_ASSET_VERSION_NOT_FOUND" -> "任务冻结的资产版本不存在或已失效";
             case "ASSET_VERSION_DEPRECATE_CONFLICT" -> "资产版本状态已变化，请刷新后重试";
+            case "TEST_DATASET_NOT_AVAILABLE" -> "测试数据当前不可用于执行，请刷新或选择其他数据";
             case "TEST_DATASET_NOT_IN_FROZEN_SCOPE" -> "数据集不在本次任务冻结范围内";
             case "TEST_DATA_SNAPSHOT_INTEGRITY_FAILED" -> "测试数据快照完整性校验失败";
             case "PREFLIGHT_REQUEST_MISMATCH" -> "任务参数与执行前检查结果不一致";

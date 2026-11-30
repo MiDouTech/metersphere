@@ -6,7 +6,8 @@
       <div class="asset-toolbar">
         <div class="asset-actions">
           <a-button v-if="canWrite" type="primary" @click="create">新增配置</a-button>
-          <a-button v-if="canWrite" @click="batchInput?.click()">批量导入 JSON</a-button>
+          <a-button v-if="canWrite" @click="batchInput?.click()">批量导入 JSON</a-button
+          ><AssetImportGuide kind="configuration" />
           <input
             ref="batchInput"
             class="asset-file-input"
@@ -31,7 +32,13 @@
           >
         </div>
       </div>
-      <a-table :data="filteredRows" :loading="loading" row-key="id" :scroll="{ x: 1000 }">
+      <AssetTable
+        table-key="shared-configuration-1"
+        :data="filteredRows"
+        :loading="loading"
+        row-key="id"
+        :scroll="{ x: 1000 }"
+      >
         <template #empty
           ><a-empty
             :description="
@@ -70,7 +77,7 @@
             ></a-table-column
           >
         </template>
-      </a-table>
+      </AssetTable>
     </section>
     <a-modal
       v-model:visible="editor"
@@ -225,6 +232,7 @@
   import { useRouter } from 'vue-router';
   import { Message, Modal } from '@arco-design/web-vue';
 
+  import AssetImportGuide from './components/AssetImportGuide.vue';
   import TestAssetPage from './components/TestAssetPage.vue';
 
   import MSR from '@/api/http/index';
@@ -232,6 +240,8 @@
   import businessAssetError from '@/utils/businessAssetError';
   import { hasAnyPermission } from '@/utils/permission';
   import { encodeSecretFields, type SecretField } from '@/utils/sharedConfigurationFields';
+
+  import AssetTable from './components/AssetTable';
 
   interface Row {
     id: string;

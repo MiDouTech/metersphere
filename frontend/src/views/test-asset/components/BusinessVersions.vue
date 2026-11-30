@@ -1,7 +1,10 @@
 <template>
   <section aria-label="业务资产版本" class="mb-6">
     <div class="asset-toolbar">
-      <div class="asset-actions"><a-button :loading="loading" @click="reload">刷新</a-button></div>
+      <div class="asset-actions"
+        ><a-button :loading="loading" @click="reload">刷新</a-button
+        ><a-button v-if="canLoadLegacy" @click="loadLegacy">查看当前项目待归属历史文档</a-button></div
+      >
       <div class="asset-search"
         ><a-select
           v-model="assetId"
@@ -39,7 +42,7 @@
       v-if="!detail && !loading && !error"
       :description="assets.length ? '请选择资产查看版本' : '暂无业务资产版本'"
     />
-    <a-table v-if="detail" :data="detail.versions" row-key="id" :loading="loading">
+    <AssetTable v-if="detail" table-key="BusinessVersions-1" :data="detail.versions" row-key="id" :loading="loading">
       <template #columns>
         <a-table-column title="版本" data-index="versionNo" />
         <a-table-column title="状态"
@@ -71,7 +74,7 @@
           ></a-table-column
         >
       </template>
-    </a-table>
+    </AssetTable>
     <a-modal v-model:visible="switchVisible" title="替换当前业务理解" :ok-loading="saving" @before-ok="confirmSwitch">
       <label for="version-reason">切换原因（必填）</label>
       <a-textarea id="version-reason" v-model="reason" :max-length="500" />
@@ -102,8 +105,12 @@
   import businessAssetError from '@/utils/businessAssetError';
   import { hasAnyPermission } from '@/utils/permission';
 
+  import AssetTable from './AssetTable';
+
   const globalScope = '';
+  const inlineErrors = { handleForbiddenLocally: true };
   const app = useAppStore();
+  const canLoadLegacy = computed(() => Boolean(app.currentProjectId) && hasAnyPermission(['BUSINESS_ASSET:READ']));
   const route = useRoute();
   const router = useRouter();
   const assets = ref<BusinessRow[]>([]);
@@ -133,7 +140,7 @@
     }
     loading.value = true;
     try {
-      const value = await getBusinessAsset(globalScope, assetId.value);
+      const value = await getBusinessAsset(globalScope, assetId.value, inlineErrors);
       if (run === generation) detail.value = value;
     } catch (failure) {
       if (run === generation) error.value = businessAssetError(failure, '版本读取失败，请检查权限或网络。');
@@ -147,16 +154,18 @@
     switchVisible.value = true;
   }
   async function importLegacy(id: string) {
+    const sourceProject = app.currentProjectId;
+    if (!canLoadLegacy.value || !canWrite.value) return;
     const project = app.currentOrgId;
     const run = ++generation;
     try {
       const result = await MSR.post<{ assetId: string }>({
         url: `/business-assets/legacy/${encodeURIComponent(id)}/import`,
-        data: { projectId: globalScope },
+        data: { projectId: sourceProject },
       });
-      if (project !== app.currentOrgId || run !== generation) return;
-      const active = await listBusinessAssets(globalScope);
-      if (project !== app.currentOrgId || run !== generation) return;
+      if (project !== app.currentOrgId || sourceProject !== app.currentProjectId || run !== generation) return;
+      const active = await listBusinessAssets(globalScope, '', false, inlineErrors);
+      if (project !== app.currentOrgId || sourceProject !== app.currentProjectId || run !== generation) return;
       assets.value = active;
       assetId.value = result.assetId;
       legacy.value = legacy.value.filter((item) => item.id !== id);
@@ -197,17 +206,21 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   async function loadLegacy() {
-    const project = app.currentOrgId;
+    const project = app.currentProjectId;
+    if (!canLoadLegacy.value) return;
     const run = ++legacyGeneration;
     legacyError.value = '';
     try {
-      const value = await MSR.get<{ id: string; title: string; versionCount: number }[]>({
-        url: '/business-assets/legacy-unassigned',
-        params: { projectId: globalScope },
-      });
-      if (run === legacyGeneration && project === app.currentOrgId) legacy.value = value;
+      const value = await MSR.get<{ id: string; title: string; versionCount: number }[]>(
+        {
+          url: '/business-assets/legacy-unassigned',
+          params: { projectId: project },
+        },
+        inlineErrors
+      );
+      if (run === legacyGeneration && project === app.currentProjectId) legacy.value = value;
     } catch (failure) {
-      if (run === legacyGeneration && project === app.currentOrgId)
+      if (run === legacyGeneration && project === app.currentProjectId)
         legacyError.value = businessAssetError(failure, '历史归属目录加载失败，不影响当前业务资产版本查看。');
     }
   }
@@ -218,8 +231,8 @@
     loading.value = true;
     try {
       const [active, archived] = await Promise.all([
-        listBusinessAssets(globalScope),
-        listBusinessAssets(globalScope, '', true),
+        listBusinessAssets(globalScope, '', false, inlineErrors),
+        listBusinessAssets(globalScope, '', true, inlineErrors),
       ]);
       if (run !== catalogGeneration || project !== app.currentOrgId) return;
       assets.value = [...active, ...archived];
@@ -231,6 +244,14 @@
       if (run === catalogGeneration && project === app.currentOrgId) loading.value = false;
     }
   }
+  watch(
+    () => app.currentProjectId,
+    () => {
+      ++legacyGeneration;
+      legacy.value = [];
+      legacyError.value = '';
+    }
+  );
   watch(
     [() => app.currentOrgId, () => route.query.businessAssetId],
     async () => {
@@ -245,7 +266,7 @@
       legacyError.value = '';
       assetId.value = String(route.query.businessAssetId || '');
       if (!hasAnyPermission(['BUSINESS_ASSET:READ'], ['ORGANIZATION', 'SYSTEM'])) return;
-      await Promise.all([reload(), loadLegacy()]);
+      await reload();
     },
     { immediate: true }
   );

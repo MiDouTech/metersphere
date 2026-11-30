@@ -28,7 +28,10 @@ public class DataAssetLegacyAutoService {
   } catch(io.metersphere.sdk.exception.MSException e) {if(denied(e)) return false;throw e;}
  }
  private void discover(String project) {
-  var families=jdbc.queryForList("SELECT DISTINCT COALESCE(NULLIF(ref_id,''),id) FROM file_metadata WHERE project_id=? AND UPPER(type) IN ('CSV','JSON','TXT','XLS','XLSX')",String.class,project);
+  // Only terminate families whose every version is proven to be an archive document.
+  jdbc.update("UPDATE data_asset_legacy_job j SET status='SKIPPED',error_code='SYSTEM_ARCHIVE_DOCUMENT',update_time=? WHERE j.project_id=? AND j.status IN ('QUEUED','RUNNING','FAILED') AND EXISTS (SELECT 1 FROM file_metadata f WHERE BINARY f.project_id=BINARY j.project_id AND BINARY COALESCE(NULLIF(f.ref_id,''),f.id)=BINARY j.family_id) AND NOT EXISTS (SELECT 1 FROM file_metadata f WHERE BINARY f.project_id=BINARY j.project_id AND BINARY COALESCE(NULLIF(f.ref_id,''),f.id)=BINARY j.family_id AND " + DataAssetSourcePolicy.userFile("f") + ")",System.currentTimeMillis(),project);
+
+  var families=jdbc.queryForList("SELECT DISTINCT COALESCE(NULLIF(f.ref_id,''),f.id) FROM file_metadata f WHERE f.project_id=? AND UPPER(f.type) IN ('CSV','JSON','TXT','XLS','XLSX') AND "+DataAssetSourcePolicy.userFile("f")+"",String.class,project);
   for(String family:families) {
    jdbc.update("INSERT IGNORE INTO data_asset_legacy_job(project_id,family_id,status,update_time) VALUES(?,?,'QUEUED',?)",project,family,System.currentTimeMillis());
    jdbc.update("UPDATE data_asset_legacy_job SET status='QUEUED',update_time=? WHERE project_id=? AND family_id=? AND status='DONE' AND EXISTS (SELECT 1 FROM file_metadata f WHERE f.project_id=? AND COALESCE(NULLIF(f.ref_id,''),f.id)=? AND NOT EXISTS (SELECT 1 FROM data_asset_source s WHERE CAST(s.source_file_id AS BINARY(256))=CAST(f.id AS BINARY(256))))",System.currentTimeMillis(),project,family,project,family);
@@ -49,6 +52,7 @@ public class DataAssetLegacyAutoService {
   counts.put("pending",items.stream().filter(i->"QUEUED".equals(i.get("status"))).count());
   counts.put("running",items.stream().filter(i->"RUNNING".equals(i.get("status"))).count());
   counts.put("failed",items.stream().filter(i->"FAILED".equals(i.get("status"))).count());
+  counts.put("skipped",items.stream().filter(i->"SKIPPED".equals(i.get("status"))).count());
   counts.put("done",items.stream().filter(i->"DONE".equals(i.get("status"))).count());
   return Map.of("counts",counts,"canRun",canRun,"hasMore",counts.get("pending")+counts.get("running")>0,"items",items);
  }

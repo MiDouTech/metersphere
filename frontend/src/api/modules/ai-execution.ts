@@ -83,6 +83,8 @@ import {
   TestAssetVersionsUrl,
 } from '@/api/requrls/ai-execution';
 
+import type { RequestOptions } from '#/axios';
+
 export type AiExecutionMode = 'RUNNER' | 'AGENT';
 export type AiExecutionAgentType = 'WORKBUDDY' | 'CURSOR' | 'CODEX';
 export type AiTaskOrigin = 'PLATFORM_SCHEDULED' | 'PLATFORM_MANUAL' | 'PERSONAL_MCP';
@@ -1290,8 +1292,8 @@ export function pageTestAssetCatalog(params: {
   return MSR.get<TestAssetPage<TestAssetCatalogItem>>({ url: TestAssetCatalogUrl, params });
 }
 
-export function listTestAssetCategories(keyword?: string) {
-  return MSR.get<TestAssetCategory[]>({ url: TestAssetCategoryTreeUrl, params: { keyword } });
+export function listTestAssetCategories(keyword?: string, options: Partial<RequestOptions> = {}) {
+  return MSR.get<TestAssetCategory[]>({ url: TestAssetCategoryTreeUrl, params: { keyword } }, options);
 }
 
 export function createTestAssetCategory(data: { name: string; parentId?: string }) {
@@ -1422,6 +1424,9 @@ export function downloadTestAssetEvidence(projectId: string, evidenceId: string)
 export function pageGlobalAssetCatalog(params: Parameters<typeof pageTestAssetCatalog>[0]) {
   return MSR.get<TestAssetPage<TestAssetCatalogItem>>({ url: '/test-assets/global/catalog', params });
 }
-export function pageGlobalAssetVersions(params: Parameters<typeof pageTestAssetVersions>[0]) {
-  return MSR.get<TestAssetPage<TestAssetVersion>>({ url: '/test-assets/global/versions', params });
+export function pageGlobalAssetVersions(
+  params: Parameters<typeof pageTestAssetVersions>[0],
+  options: Partial<RequestOptions> = {}
+) {
+  return MSR.get<TestAssetPage<TestAssetVersion>>({ url: '/test-assets/global/versions', params }, options);
 }

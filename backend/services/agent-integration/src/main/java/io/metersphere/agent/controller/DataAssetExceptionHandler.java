@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
       DataAssetController.class,
       DataAssetRecordController.class,
       DataAssetLegacyAutoController.class,
+      DataAssetSourceGovernanceController.class,
+      CaseAssetTemplateController.class,
       DataAssetPublicationController.class,
       GlobalAssetCatalogController.class,
       TestAssetController.class

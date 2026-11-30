@@ -86,7 +86,8 @@
                 <a-checkbox v-model="query.includeDescendants" @change="search">含子分类</a-checkbox>
               </div>
             </div>
-            <a-table
+            <AssetTable
+              table-key="versions-1"
               :data="versions"
               :loading="loading"
               row-key="id"
@@ -148,7 +149,7 @@
                   ></a-table-column
                 >
               </template>
-            </a-table>
+            </AssetTable>
           </MsCard>
         </a-tab-pane>
       </a-tabs>
@@ -175,6 +176,8 @@
   import useAppStore from '@/store/modules/app';
   import businessAssetError from '@/utils/businessAssetError';
   import { hasAnyPermission } from '@/utils/permission';
+
+  import AssetTable from './components/AssetTable';
 
   const globalScope = '';
   const app = useAppStore();
@@ -288,12 +291,15 @@
     loading.value = true;
     error.value = '';
     try {
-      const result = await pageGlobalAssetVersions({
-        projectId: globalScope,
-        ...query,
-        keyword: query.keyword.trim() || undefined,
-        assetId: query.assetId.trim() || undefined,
-      });
+      const result = await pageGlobalAssetVersions(
+        {
+          projectId: globalScope,
+          ...query,
+          keyword: query.keyword.trim() || undefined,
+          assetId: query.assetId.trim() || undefined,
+        },
+        { handleForbiddenLocally: true }
+      );
       if (run !== legacyGeneration || project !== app.currentOrgId || !canReadLegacy.value) return;
       versions.value = result.list || [];
       total.value = result.total || 0;
@@ -350,7 +356,7 @@
   onMounted(async () => {
     if (!canReadLegacy.value) return;
     try {
-      categories.value = await listTestAssetCategories();
+      categories.value = await listTestAssetCategories(undefined, { handleForbiddenLocally: true });
       await load();
     } catch (failure) {
       error.value = businessAssetError(failure, '资产分类加载失败，请重试');

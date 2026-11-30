@@ -282,9 +282,10 @@
             :description="selectedCatalogId ? '当前目录暂无资产用例' : '请先选择用例项目'"
             class="py-12"
           />
-          <a-table
+          <AssetTable
             v-show="caseLoading || cases.length > 0"
             v-model:selected-keys="selectedAssetIds"
+            table-key="cases-1"
             :row-selection="{ type: 'checkbox', showCheckedAll: true }"
             :scroll="{ x: 1400 }"
             :data="cases"
@@ -386,7 +387,7 @@
                 ></a-table-column
               >
             </template>
-          </a-table>
+          </AssetTable>
         </main>
       </div>
     </MsCard>
@@ -429,7 +430,8 @@
       "
     />
     <a-modal v-model:visible="referencedVisible" title="已引用项目" :footer="false">
-      <a-table
+      <AssetTable
+        table-key="cases-2"
         :data="referencedProjects"
         :loading="referencedLoading"
         :pagination="referencedPagination"
@@ -439,7 +441,7 @@
         <template #columns
           ><a-table-column title="项目名称" data-index="name" /><a-table-column title="项目 ID" data-index="id"
         /></template>
-      </a-table>
+      </AssetTable>
     </a-modal>
   </div>
 </template>
@@ -494,6 +496,8 @@
 
   import type { CaseManagementTable } from '@/models/caseManagement/featureCase';
   import { TestAssetRouteEnum } from '@/enums/routeEnum';
+
+  import AssetTable from './components/AssetTable';
 
   const router = useRouter();
   const route = useRoute();

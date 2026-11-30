@@ -60,7 +60,8 @@
         <a-checkbox v-model="query.includeDescendants" @change="search">含子分类</a-checkbox>
         <a-button :loading="loading" @click="load">刷新</a-button>
       </div>
-      <a-table
+      <AssetTable
+        table-key="relations-1"
         :data="relations"
         :loading="loading"
         row-key="id"
@@ -101,7 +102,7 @@
             ><template #cell="{ record }">{{ formatTime(record.createdAt) }}</template></a-table-column
           >
         </template>
-      </a-table>
+      </AssetTable>
     </MsCard>
   </TestAssetPage>
 </template>
@@ -116,6 +117,8 @@
   import type { TestAssetCategory, TestAssetCreationSource, TestAssetRelation } from '@/api/modules/ai-execution';
   import { listTestAssetCategories, pageTestAssetRelations } from '@/api/modules/ai-execution';
   import useAppStore from '@/store/modules/app';
+
+  import AssetTable from './components/AssetTable';
 
   const relationSourceOptions: Array<{ value: string; label: string }> = [
     { value: 'MANUAL', label: '人工建立' },

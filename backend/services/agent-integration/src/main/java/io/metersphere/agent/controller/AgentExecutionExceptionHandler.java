@@ -103,6 +103,7 @@ public class AgentExecutionExceptionHandler {
     }
 
     private HttpStatus status(String code){
+        if("TEST_DATASET_NOT_AVAILABLE".equals(code))return HttpStatus.CONFLICT;
         if ("FEATURE_DISABLED".equals(code)) return HttpStatus.FORBIDDEN;
         if("AUTHENTICATION_REQUIRED".equals(code)||code.endsWith("_TOKEN_REQUIRED"))return HttpStatus.UNAUTHORIZED;
         if(java.util.Set.of("SCOPE_DENIED","RBAC_DENIED","PROJECT_NOT_ALLOWED").contains(code))return HttpStatus.FORBIDDEN;

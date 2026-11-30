@@ -37,6 +37,7 @@ public class DataAssetService {
         id,
         scope.organizationId());
     var metadata = detail(project, id);
+    if(jdbc.queryForObject("SELECT COUNT(*) FROM data_asset_source_quarantine WHERE asset_id=? AND restored=0",Long.class,id)>0)throw new MSException("系统归档不可作为测试数据消费");
     String selected =
         version == null || version.isBlank()
             ? metadata.get("currentVersionId").toString()
@@ -87,15 +88,16 @@ public class DataAssetService {
     }
   }
 
-  public List<Map<String, Object>> categories() {
-    var scope = scope(null, false);
+  public List<Map<String,Object>> categories() {return categories(null);}
+  public List<Map<String, Object>> categories(String project) {
+    var scope = scope(project, false);
     var categories = new ArrayList<Map<String, Object>>();
-    categories.add(Map.of("id", "__uncategorized__", "name", "默认分类", "protected", true, "assetCount", jdbc.queryForObject("SELECT COUNT(*) FROM data_asset WHERE organization_id=? AND deleted=0 AND (category_id IS NULL OR category_id='')", Long.class, scope.organizationId())));
+    categories.add(Map.of("id", "__uncategorized__", "name", "默认分类", "protected", true, "assetCount", jdbc.queryForObject("SELECT COUNT(*) FROM data_asset WHERE organization_id=? AND deleted=0 AND NOT EXISTS (SELECT 1 FROM data_asset_source_quarantine q WHERE CAST(q.asset_id AS BINARY(256))=CAST(data_asset.id AS BINARY(256)) AND q.restored=0) AND (category_id IS NULL OR category_id='')", Long.class, scope.organizationId())));
     categories.addAll(jdbc.queryForList(
         "SELECT c.id,c.parent_id AS parentId,c.name,c.path,c.level,c.sort,(SELECT COUNT(*) FROM"
             + " data_asset d WHERE CAST(d.organization_id AS BINARY(256))=CAST(c.organization_id AS"
             + " BINARY(256)) AND CAST(d.category_id AS BINARY(256))=CAST(c.id AS BINARY(256)) AND"
-            + " d.deleted=0) AS assetCount FROM test_asset_category c WHERE c.organization_id=? AND"
+            + " d.deleted=0 AND NOT EXISTS (SELECT 1 FROM data_asset_source_quarantine q WHERE CAST(q.asset_id AS BINARY(256))=CAST(d.id AS BINARY(256)) AND q.restored=0)) AS assetCount FROM test_asset_category c WHERE c.organization_id=? AND"
             + " c.deleted=0 ORDER BY c.level,c.sort,c.id",
         scope.organizationId()));
     return categories;
@@ -219,7 +221,7 @@ public class DataAssetService {
     var s = scope(project, false);
     if (page < 1 || size < 1 || size > 100) throw new MSException("分页参数无效");
     String filter =
-        " FROM data_asset WHERE organization_id=? AND deleted=0 AND name LIKE ? AND (?='' OR"
+        " FROM data_asset WHERE organization_id=? AND deleted=0 AND NOT EXISTS (SELECT 1 FROM data_asset_source_quarantine q WHERE CAST(q.asset_id AS BINARY(256))=CAST(data_asset.id AS BINARY(256)) AND q.restored=0) AND name LIKE ? AND (?='' OR"
             + " category_id=? OR (?='__uncategorized__' AND (category_id IS NULL OR"
             + " category_id='')))";
     Object[] args = {
@@ -426,6 +428,15 @@ public class DataAssetService {
     }
   }
 
+  public Map<String,Object> executionFields(Map<String,Object> resolved) {
+    String format=resolved.get("format").toString();Object content=resolved.get("content");
+    Object configured=((Map<?,?>)resolved.get("metadata")).get("tabularSchema");
+    var schema=DataAssetTabularSchema.resolve(format,content,configured);
+    var rows=DataAssetRecordService.project(format,content);var headers=DataAssetTabularSchema.headers(format,content,schema);
+    var fields=new ArrayList<Map<String,Object>>();for(int i=0;i<rows.size();i++)if(!headers.contains(i))fields.add(DataAssetTabularSchema.fields(rows.get(i),schema));
+    return Map.of("tabularSchema",schema,"records",fields);
+  }
+
   public Map<String, Object> save(String id, Map<String, Object> r) {
     return save(null, id, r);
   }
@@ -499,6 +510,9 @@ public class DataAssetService {
                 r.containsKey("content")
                     ? r.get("content")
                     : create ? List.of() : content(project, id, null).get("content")));
+    Object previousSchema = create ? null : ((Map<?,?>) content(project,id,null).get("metadata")).get("tabularSchema");
+    if(r.containsKey("content") && !r.containsKey("tabularSchema") && previousSchema instanceof Map<?,?> inherited)previousSchema=Map.of("headerMode",inherited.get("headerMode"));
+    Object schema = DataAssetTabularSchema.resolve(format, r.containsKey("content") ? normalizeContent(format,r.get("content")) : create ? List.of() : content(project,id,null).get("content"), r.containsKey("tabularSchema") ? r.get("tabularSchema") : previousSchema);
     String version = UUID.randomUUID().toString();
     long now = System.currentTimeMillis();
     if (create)
@@ -548,7 +562,7 @@ public class DataAssetService {
             name,
             description,
             r.containsKey("categoryId") ? r.get("categoryId") : old.get("categoryId"),
-            format));
+            format, schema));
     if (!create)
       jdbc.update(
           "INSERT INTO data_asset_file(version_id,storage_path,file_name) SELECT"

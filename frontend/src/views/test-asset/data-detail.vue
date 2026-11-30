@@ -11,7 +11,8 @@
             v-if="asset && fixedVersion"
             :key="`${asset.id}:${fixedVersion}`"
             :asset-id="asset.id"
-            :version-id="fixedVersion" /></a-tab-pane
+            :version-id="fixedVersion"
+            @schema="currentSchema = $event" /></a-tab-pane
         ><a-tab-pane key="info" title="基本信息"
           ><h3>当前资产基本信息</h3><p>格式：{{ asset?.format }} 修订：{{ asset?.revision }}</p
           ><p>解析状态：{{ asset?.parseStatus }}</p
@@ -38,7 +39,16 @@
               })
             "
             >{{ reference.projectName }}（{{ reference.referenceCount }}）</a-button
-          ><DataVersionMetadata :snapshot="snapshot" /></a-tab-pane
+          ><DataVersionMetadata :snapshot="snapshot" />
+          <DataSchemaEditor
+            v-if="asset && currentSchema"
+            :asset-id="asset.id"
+            :revision="asset.revision"
+            :schema="currentSchema"
+            :editable="
+              !selectedVersion && hasAnyPermission(['TEST_DATA_ASSET:READ+UPDATE'], ['ORGANIZATION', 'SYSTEM'])
+            "
+            @saved="load" /></a-tab-pane
       ></a-tabs>
     </a-spin>
   </section>
@@ -49,6 +59,7 @@
   import { useRoute, useRouter } from 'vue-router';
 
   import DataRecordContent from './components/DataRecordContent.vue';
+  import DataSchemaEditor from './components/DataSchemaEditor.vue';
   import DataVersionMetadata from './components/DataVersionMetadata.vue';
 
   import {
@@ -57,9 +68,11 @@
     dataVersions,
     getDataAsset,
     retryDataJob,
+    type TabularSchema,
   } from '@/api/modules/test-data-assets';
   import useAppStore from '@/store/modules/app';
   import businessAssetError from '@/utils/businessAssetError';
+  import { hasAnyPermission } from '@/utils/permission';
 
   const route = useRoute();
   const router = useRouter();
@@ -68,6 +81,7 @@
   const selectedVersion = ref('');
   const fixedVersion = ref('');
   const asset = ref<DataAsset>();
+  const currentSchema = ref<TabularSchema>();
   const snapshot = ref<VersionSnapshot>();
   const loading = ref(false);
   const error = ref('');
@@ -80,6 +94,7 @@
     versions.value = [];
     asset.value = undefined;
     snapshot.value = undefined;
+    currentSchema.value = undefined;
     fixedVersion.value = '';
     loading.value = true;
     error.value = '';
