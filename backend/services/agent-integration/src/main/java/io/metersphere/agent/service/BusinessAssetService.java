@@ -306,9 +306,18 @@ ORDER BY k.update_time DESC,k.id LIMIT 1000
   }
 
   public Map<String, Object> submit(BusinessAssetSubmission request) {
+    return persistSubmission(request, false);
+  }
+
+  /** Only the reviewed historical-migration service may publish without a fabricated executor. */
+  Map<String, Object> submitHistoricalKnowledge(BusinessAssetSubmission request) {
+    return persistSubmission(request, true);
+  }
+
+  private Map<String, Object> persistSubmission(BusinessAssetSubmission request, boolean historicalMigration) {
     String user = authorize(request.projectId(), true);
     if (!request.projectId().isBlank()) requireSourceProject(user, request.projectId(), WRITE);
-    validate(request);
+    validate(request, historicalMigration);
     // Serialize submissions per project, including first creation, to prevent duplicate identity
     // races.
     jdbc.queryForList(
@@ -513,8 +522,8 @@ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     return result;
   }
 
-  private void validate(BusinessAssetSubmission request) {
-    if (AgentTokenContext.get() != null && request.source() == null)
+  private void validate(BusinessAssetSubmission request, boolean historicalMigration) {
+    if (!historicalMigration && AgentTokenContext.get() != null && request.source() == null)
       throw new BusinessGovernanceException("EXECUTOR_SOURCE_REQUIRED", "AI 上传必须提供已连接的执行器会话来源");
     if (io.metersphere.agent.security.BusinessAssetSafety.containsSecret(JSON.toJSONString(request))
         || request.document().content().matches("(?s).*(?:密码|口令|密钥)\\s*[:：=]\\s*[^\\s]+.*"))

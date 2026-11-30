@@ -23,6 +23,13 @@ export interface BusinessSubmission {
   changeSummary: string;
 }
 export interface BusinessRow {
+  reuseRecordCount?: number;
+  recentVerification?: {
+    latestStatus?: string;
+    hasVerificationEvidence?: boolean;
+    totalExact?: boolean;
+    summaryScope?: string;
+  };
   restricted: boolean;
   pageKeys: string[];
   id: string;

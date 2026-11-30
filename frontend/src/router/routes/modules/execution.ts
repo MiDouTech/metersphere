@@ -24,6 +24,12 @@ const Execution: AppRouteRecordRaw = {
   },
   children: [
     {
+      path: 'reuse-records',
+      name: 'BusinessReuseRecords',
+      component: () => import('@/views/execution/reuse-records.vue'),
+      meta: { locale: '独立复用记录', roles: ['BUSINESS_ASSET:READ'], isTopMenu: true },
+    },
+    {
       path: 'executors',
       name: 'ExternalExecutorMonitor',
       component: () => import('@/views/execution/external-executors.vue'),

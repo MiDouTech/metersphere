@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "2.0",
+  "sourceProjectId": "replace-project-id",
+  "operation": "CREATE",
+  "baseVersion": 0,
+  "requestId": "replace-unique-request-id",
+  "idempotencyKey": "replace-unique-request-id",
+  "scope": {
+    "systemKey": "订单系统",
+    "moduleKey": "退款",
+    "pageKeys": [
+      "审批"
+    ],
+    "flowKey": "退款审批"
+  },
+  "title": "退款审批知识格式示例（待业务确认）",
+  "knowledge": {
+    "classification": {
+      "platform": "订单系统",
+      "module": "退款",
+      "page": "审批",
+      "function": "退款审批"
+    },
+    "branches": [
+      {
+        "branchKey": "approve",
+        "purpose": "审批退款",
+        "businessExplanation": "核对退款申请并按规则审批",
+        "preconditions": [
+          "具备审批权限"
+        ],
+        "parameters": [],
+        "steps": [
+          {
+            "stepKey": "review",
+            "actionTemplate": "核对申请后按业务规则审批",
+            "inputBindings": [],
+            "expectedCheckpoint": "审批状态与决策一致"
+          }
+        ],
+        "expectedOutcome": "审批结论可回查",
+        "rules": [
+          "示例规则需业务确认"
+        ],
+        "applicability": "退款审批功能"
+      }
+    ]
+  },
+  "changeSummary": "格式示例，业务规则待确认",
+  "source": {
+    "taskId": "replace-real-task-id",
+    "executorId": "replace-real-executor-id"
+  }
+}
