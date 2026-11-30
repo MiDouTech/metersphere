@@ -66,7 +66,7 @@
           <a-table-column title="文档状态"
             ><template #cell="{ record }">{{ parseLabel(record.parseStatus) }}</template></a-table-column
           >
-          <a-table-column title="操作" :width="260"
+          <a-table-column title="操作" :width="260" fixed="right"
             ><template #cell="{ record }"
               ><a-space>
                 <a-link v-if="canWrite" @click="edit(record)">编辑</a-link

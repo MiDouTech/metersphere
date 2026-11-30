@@ -95,8 +95,9 @@ const legacyLoadJs = ts.transpileModule(legacyLoadNode.getText(versionAst), {
 }).outputText;
 function legacyVersionHarness() {
   const state = {
+    globalScope: 'org-a',
     legacyGeneration: 0,
-    appStore: { currentProjectId: 'project-a' },
+    app: { currentOrgId: 'project-a' },
     canReadLegacy: { value: true },
     query: { assetId: 'asset-a', keyword: '', current: 1 },
     versions: { value: [] },
@@ -106,7 +107,7 @@ function legacyVersionHarness() {
     businessAssetError: () => 'safe error',
   };
   const pending = [];
-  state.pageTestAssetVersions = () =>
+  state.pageGlobalAssetVersions = () =>
     new Promise((resolve, reject) => {
       pending.push({ resolve, reject });
     });
@@ -128,7 +129,7 @@ test('legacy version rows follow latest asset query even when responses are reve
 test('project and permission changes discard legacy rows and stale failures', async () => {
   const { state, pending, load } = legacyVersionHarness();
   const first = load();
-  state.appStore.currentProjectId = 'project-b';
+  state.app.currentOrgId = 'project-b';
   const second = load();
   pending[0].reject(new Error('old project failure'));
   await first;

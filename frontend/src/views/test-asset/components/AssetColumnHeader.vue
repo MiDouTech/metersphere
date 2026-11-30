@@ -87,10 +87,23 @@
 </script>
 
 <style scoped>
+  /* Arco title spans must fill their column rather than shrink to the label. */
+  :global(.asset-resizable-table .arco-table-th > .arco-table-cell) {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  :global(.asset-resizable-table .arco-table-th-title) {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+  }
   .asset-column-heading {
     position: relative;
     display: block;
+    width: 100%;
     min-width: 0;
+    flex: 1;
     padding-inline-end: 8px;
   }
   .asset-column-label {
@@ -101,19 +114,21 @@
   }
   .asset-column-resizer {
     position: absolute;
-    inset-block: -12px;
-    inset-inline-end: 0;
+    inset-block: 0;
+    inset-inline-end: -16px;
     z-index: 2;
     width: 14px;
     cursor: col-resize;
-    touch-action: none;
+    touch-action: pan-y;
   }
   .asset-column-resizer::after {
     position: absolute;
-    inset-block: 8px;
-    inset-inline-start: 6px;
     width: 2px;
+    height: 18px;
     background: var(--color-border-3);
+    inset-block-start: 50%;
+    inset-inline-end: 0;
+    transform: translateY(-50%);
     content: '';
   }
   .asset-column-resizer:hover::after,
