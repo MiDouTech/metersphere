@@ -48,8 +48,9 @@
           <a-button @click="openSource">打开原业务模块</a-button>
         </div>
       </div>
-      <a-table
+      <AssetTable
         v-model:selected-keys="selectedAssetIds"
+        table-key="catalog-1"
         :data="records"
         :loading="loading"
         :row-key="(record: TestAssetCatalogItem) => `${record.projectId}:${record.assetType}:${record.id}`"
@@ -145,7 +146,7 @@
             </template>
           </a-table-column>
         </template>
-      </a-table>
+      </AssetTable>
     </MsCard>
     <a-drawer v-model:visible="detailVisible" :title="`${config.title}详情`" :width="560" unmount-on-close>
       <a-space v-if="detail" class="mb-4">
@@ -296,6 +297,8 @@
   import { hasAnyPermission } from '@/utils/permission';
 
   import { CaseManagementRouteEnum } from '@/enums/routeEnum';
+
+  import AssetTable from './components/AssetTable';
 
   const route = useRoute();
   const appStore = useAppStore();

@@ -296,3 +296,18 @@ Data asset uploads accept **30MiB source files and 100000 records**; Base64 inpu
 The opted-in data-asset/MCP HTTP JSON reader has a 64MiB total request budget and a 63MiB string bound; unrelated HTTP readers keep their existing limits. Malformed or oversized requests return a safe error and traceId. The existing business-write switch still blocks new MCP mutations while allowing reads.
 
 Historical files are migrated automatically into the data asset page; users need not manually import them. Existing `legacy_inventory`/`legacy_import` actions remain compatible for older clients.
+
+### 测试资产网页管理与表格数据解释
+
+既有有效Token直接使用当前用户角色，以下能力不要求新增Token Scope。`sourceProjectId`仅选择组织上下文及Token项目白名单，不将组织公共资产缩小为该项目私有资产。
+
+- `metersphere.business_asset.manage`：`list/evidence/legacy_inventory/versions/legacy_import/merge/select_version/archive`。归档与恢复使用同一`archive`动作及`archived: true/false`。修改必须提供`confirm: true`、稳定`requestId`及相应`revision/reason`；`merge.data`使用现有BusinessAssetSubmission协议，`data.projectId`须与sourceProjectId一致。
+- `metersphere.test_asset.governance`：`import_guidance/categories/global_catalog/global_versions/metadata/category_create/category_update/category_delete/category_reorder/assign/batch_assign/source_governance`。`data`沿用对应网页HTTP请求体；批量归类的items可使用同组织且Token白名单允许的项目，并逐项检查当前资源权限。写动作要求明确confirm和稳定requestId。分类、来源、资源读取仍检查当前角色和归属。
+- `metersphere.data_asset.manage`增加`preview_upload/legacy_auto_status/legacy_auto_run/system_items/restore_system_item/publish/limits/categories`。预览使用`fileName/base64/headerMode`并调用真实导入解析器，不创建资产。运行同步、恢复隔离项及发布要求confirm和稳定requestId；恢复另需expectedRevision。
+- 上传与替换可提供`headerMode: "FIRST_ROW" | "NONE"`，默认NONE保留首行。创建/更新的`data.tabularSchema`可配置版本化表头，`records`响应包含`tabularSchema`和每行`fields`命名字段，并保留稳定recordKey及原始content。未知字段模式、空/重复列名由真实服务拒绝。
+
+这些工具通过原生Streamable HTTP服务执行；写回执仅在当前身份、白名单、资源归属和业务规则仍有效时重放。出现不确定结果应以同requestId及完全相同参数重试，不要自动产生新的写请求标识。
+
+`test_asset.governance import_guidance`返回与网页下载相同的六份案例完整文本及SHA256，并提供真实大小/行数、格式与表头规则。CSV/TXT逗号分列含表头案例均使用FIRST_ROW；TXT记录投影使用同一CSV解析规则。
+
+治理工具的`publish_version`对应通用目录发布，`deprecate_version`对应版本停用（需要versionId）；均传assetType/id，可选projectId指定同组织且白名单允许的目标项目，默认sourceProjectId。需要当前目标项目TEST_ASSET_VERSION:MANAGE及该类型读取权限、confirm和稳定requestId；不会改写既有冻结snapshot。

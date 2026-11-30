@@ -85,8 +85,9 @@ public class CaseAssetBatchService {
    });
   } catch(Exception failure) {
    if(current[0]==null)throw failure;
-   org.slf4j.LoggerFactory.getLogger(getClass()).warn("Asset batch item failed job={} case={}",id,current[0],failure);
-   String message=failure instanceof MSException?failure.getMessage():"处理失败，请核对用例、权限和引用情况；排查编号 "+id;
+   String trace=java.util.UUID.randomUUID().toString();var safe=DataAssetErrors.map(failure);
+   io.metersphere.agent.security.AgentSafeDiagnostics.failure(org.slf4j.LoggerFactory.getLogger(getClass()),"CASE_ASSET_BATCH_FAILURE","item",trace,safe.code(),failure);
+   String message=safe.message()+"；排查编号 "+trace;
    jdbc.update("UPDATE case_asset_batch_item SET state='FAILED',message=?,update_time=? WHERE job_id=? AND case_id=? AND state='PENDING'",org.apache.commons.lang3.StringUtils.left(message,950),System.currentTimeMillis(),id,current[0]);
   }
   return get(id);

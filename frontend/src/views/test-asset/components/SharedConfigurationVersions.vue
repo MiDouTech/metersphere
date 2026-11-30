@@ -19,7 +19,12 @@
     </div>
     <a-alert v-if="error" type="error" class="mb-4">{{ error }}</a-alert>
     <a-alert class="mb-4">历史敏感值保持脱敏。切换仅影响后续会话，已有执行器继续使用已固定版本。</a-alert>
-    <a-table :data="versions" row-key="versionNo" :loading="loading" :scroll="{ x: 950 }"
+    <AssetTable
+      table-key="SharedConfigurationVersions-1"
+      :data="versions"
+      row-key="versionNo"
+      :loading="loading"
+      :scroll="{ x: 950 }"
       ><template #empty><a-empty :description="id ? '暂无配置版本' : '请选择公共配置查看版本'" /></template
       ><template #columns>
         <a-table-column title="版本" data-index="versionNo" /><a-table-column title="类型"
@@ -48,7 +53,7 @@
             ><span v-else-if="record.versionNo === current?.currentVersion">当前生效</span></template
           ></a-table-column
         >
-      </template></a-table
+      </template></AssetTable
     >
     <a-modal
       v-model:visible="switchVisible"
@@ -75,6 +80,8 @@
   import useAppStore from '@/store/modules/app';
   import businessAssetError from '@/utils/businessAssetError';
   import { hasAnyPermission } from '@/utils/permission';
+
+  import AssetTable from './AssetTable';
 
   interface Configuration {
     id: string;
@@ -122,10 +129,13 @@
     }
     loading.value = true;
     try {
-      const value = await MSR.get<Version[]>({
-        url: `/shared-configurations/${id.value}/versions`,
-        params: { projectId: globalScope },
-      });
+      const value = await MSR.get<Version[]>(
+        {
+          url: `/shared-configurations/${id.value}/versions`,
+          params: { projectId: globalScope },
+        },
+        { handleForbiddenLocally: true }
+      );
       if (run === generation) versions.value = value;
     } catch (failure) {
       if (run === generation) error.value = businessAssetError(failure, '配置版本读取失败。');
@@ -176,10 +186,13 @@
     error.value = '';
     loading.value = true;
     try {
-      const value = await MSR.get<Configuration[]>({
-        url: '/shared-configurations',
-        params: { projectId: globalScope },
-      });
+      const value = await MSR.get<Configuration[]>(
+        {
+          url: '/shared-configurations',
+          params: { projectId: globalScope },
+        },
+        { handleForbiddenLocally: true }
+      );
       if (run !== catalogGeneration) return;
       configurations.value = value;
       if (!value.some((item) => item.id === id.value)) id.value = '';

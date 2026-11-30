@@ -1,0 +1,10 @@
+[
+  {
+    "name": "演示订单系统-测试环境",
+    "systemKey": "演示订单系统",
+    "environmentKey": "test",
+    "kind": "PLAIN",
+    "value": "baseUrl=https://example.invalid\nrequestTimeoutMs=3000",
+    "expectedVersion": 0
+  }
+]

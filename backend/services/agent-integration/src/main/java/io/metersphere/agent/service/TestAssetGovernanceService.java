@@ -22,6 +22,19 @@ public class TestAssetGovernanceService {
     public static final Set<String> SOURCES = Set.of("MANUAL", "AI", "IMPORT", "SYNC", "AUTOMATION", "UNKNOWN");
     private static final int MAX_LEVEL = 5;
 
+    @Resource private GlobalAssetAccess globalAccess;
+    @Resource private AgentBusinessAccess businessAccess;
+    private final ThreadLocal<GlobalAssetAccess.Scope> tokenScope = new ThreadLocal<>();
+    public <T> T withTokenContext(String project, java.util.function.Supplier<T> action) {
+        if(io.metersphere.agent.security.AgentTokenContext.get()==null)throw AgentBusinessAccess.denied();
+        GlobalAssetAccess.Scope previous=tokenScope.get();
+        tokenScope.set(globalAccess.context(project));
+        try{return action.get();}finally{if(previous==null)tokenScope.remove();else tokenScope.set(previous);}
+    }
+    private String actor() {return tokenScope.get()==null?SessionUtils.getUserId():tokenScope.get().actorId();}
+    private boolean canReadAiSource(String project) {
+        return tokenScope.get()==null?SecurityUtils.getSubject().isPermitted(PermissionConstants.FUNCTIONAL_CASE_AI_READ):businessAccess.userHasPermission(actor(),project,PermissionConstants.FUNCTIONAL_CASE_AI_READ);
+    }
     @Resource private JdbcTemplate jdbc;
     @Resource private TestAssetCatalogService catalogService;
 
@@ -62,7 +75,7 @@ public class TestAssetGovernanceService {
 
     @Transactional(rollbackFor = Exception.class)
     public TestAssetCategoryDTO create(TestAssetCategorySaveRequest request) {
-        String organizationId = requireOrganization(); String user = SessionUtils.getUserId();
+        String organizationId = requireOrganization(); String user = actor();
         String name = validName(request.getName()); Category parent = category(request.getParentId(), organizationId, false);
         int level = parent == null ? 1 : parent.level + 1;
         if (level > MAX_LEVEL) throw new MSException("资产分类最多支持 5 层");
@@ -96,7 +109,7 @@ public class TestAssetGovernanceService {
         long now = System.currentTimeMillis();
         try {
             jdbc.update("UPDATE test_asset_category SET parent_id=?,name=?,normalized_name=?,path=?,level=?,update_user=?,update_time=? WHERE id=? AND organization_id=? AND deleted=b'0'",
-                    parentId, name, normalizeName(name), newPath, level, SessionUtils.getUserId(), now, id, organizationId);
+                    parentId, name, normalizeName(name), newPath, level, actor(), now, id, organizationId);
         } catch (DuplicateKeyException ex) {
             throw new MSException("同一父分类下名称不能重复");
         }
@@ -111,7 +124,7 @@ public class TestAssetGovernanceService {
         List<Category> categories = request.getIds().stream().map(id -> category(id, organizationId, true)).toList();
         if (categories.stream().map(c -> c.parentId).distinct().count() != 1) throw new MSException("只能调整同一父分类下的顺序");
         for (int i = 0; i < categories.size(); i++) jdbc.update("UPDATE test_asset_category SET sort=?,update_user=?,update_time=? WHERE id=? AND organization_id=?",
-                (i + 1L) * 5000, SessionUtils.getUserId(), System.currentTimeMillis(), categories.get(i).id, organizationId);
+                (i + 1L) * 5000, actor(), System.currentTimeMillis(), categories.get(i).id, organizationId);
         audit(organizationId, null, "CATEGORY_REORDER", categories.getFirst().parentId, null, JSON.toJSONString(request.getIds()), null);
     }
 
@@ -130,7 +143,7 @@ public class TestAssetGovernanceService {
         if (target != null && (target.id.equals(id) || target.path.startsWith(current.path + " / "))) throw new MSException("不能迁移到待删除分类或其子分类");
         String targetId = target == null ? null : target.id;
         jdbc.update("UPDATE test_asset_metadata SET category_id=?,update_user=?,update_time=? WHERE organization_id=? AND category_id=?",
-                targetId, SessionUtils.getUserId(), System.currentTimeMillis(), organizationId, id);
+                targetId, actor(), System.currentTimeMillis(), organizationId, id);
         jdbc.update("UPDATE data_asset SET category_id=?,revision=revision+1,update_time=? WHERE organization_id=? AND category_id=? AND deleted=0",targetId,System.currentTimeMillis(),organizationId,id);
         String newParentId = "MIGRATE".equals(strategy) ? target.id : current.parentId;
         Category newParent = category(newParentId, organizationId, false);
@@ -139,10 +152,10 @@ public class TestAssetGovernanceService {
         for (Category child : directChildren) {
             int newLevel = newParent == null ? 1 : newParent.level + 1;
             String newPath = newParent == null ? child.name : newParent.path + " / " + child.name;
-            jdbc.update("UPDATE test_asset_category SET parent_id=?,path=?,level=?,update_user=?,update_time=? WHERE id=?", StringUtils.defaultString(newParentId), newPath, newLevel, SessionUtils.getUserId(), System.currentTimeMillis(), child.id);
+            jdbc.update("UPDATE test_asset_category SET parent_id=?,path=?,level=?,update_user=?,update_time=? WHERE id=?", StringUtils.defaultString(newParentId), newPath, newLevel, actor(), System.currentTimeMillis(), child.id);
             updateDescendantPaths(organizationId, child.id, child.path, newPath, newLevel - child.level);
         }
-        jdbc.update("UPDATE test_asset_category SET deleted=b'1',normalized_name=CONCAT(normalized_name,'#deleted:',id),update_user=?,update_time=? WHERE id=? AND organization_id=?", SessionUtils.getUserId(), System.currentTimeMillis(), id, organizationId);
+        jdbc.update("UPDATE test_asset_category SET deleted=b'1',normalized_name=CONCAT(normalized_name,'#deleted:',id),update_user=?,update_time=? WHERE id=? AND organization_id=?", actor(), System.currentTimeMillis(), id, organizationId);
         audit(organizationId, null, "CATEGORY_DELETE", id, current.path, strategy + ":" + StringUtils.defaultString(targetId), null);
     }
 
@@ -166,7 +179,7 @@ public class TestAssetGovernanceService {
             dto.setCreateTime(rs.getLong("create_time")); return dto;
         }, organizationId, projectId, assetType.toUpperCase(Locale.ROOT), assetId);
         if (result != null && "AI".equals(result.getCreationSource())
-                && !SecurityUtils.getSubject().isPermitted(PermissionConstants.FUNCTIONAL_CASE_AI_READ)) {
+                && !canReadAiSource(projectId)) {
             result.setSourceReferenceType(null);
             result.setSourceReferenceId(null);
         } else if (result != null && "AI".equals(result.getCreationSource())
@@ -221,7 +234,7 @@ public class TestAssetGovernanceService {
         Category target = category(request.getCategoryId(), organizationId, false);
         ensureMetadata(organizationId, request.getProjectId(), assetType, assetId);
         jdbc.update("UPDATE test_asset_metadata SET category_id=?,update_user=?,update_time=? WHERE organization_id=? AND project_id=? AND asset_type=? AND asset_id=?",
-                target == null ? null : target.id, SessionUtils.getUserId(), System.currentTimeMillis(), organizationId, request.getProjectId(), assetType.toUpperCase(Locale.ROOT), assetId);
+                target == null ? null : target.id, actor(), System.currentTimeMillis(), organizationId, request.getProjectId(), assetType.toUpperCase(Locale.ROOT), assetId);
         audit(organizationId, request.getProjectId(), "ASSET_CATEGORY_ASSIGN", assetId, null, target == null ? null : target.path, null);
         return metadata(request.getProjectId(), assetType, assetId);
     }
@@ -250,7 +263,7 @@ public class TestAssetGovernanceService {
         String organizationId = requireProjectOrganization(request.getProjectId());
         ensureMetadata(organizationId, request.getProjectId(), request.getAssetType(), request.getAssetId());
         int changed = jdbc.update("UPDATE test_asset_metadata SET creation_source=?,source_reference_type=?,source_reference_id=?,update_user=?,update_time=? WHERE organization_id=? AND project_id=? AND asset_type=? AND asset_id=? AND creation_source='UNKNOWN'",
-                source, request.getSourceReferenceType(), request.getSourceReferenceId(), SessionUtils.getUserId(), System.currentTimeMillis(), organizationId, request.getProjectId(), request.getAssetType().toUpperCase(Locale.ROOT), request.getAssetId());
+                source, request.getSourceReferenceType(), request.getSourceReferenceId(), actor(), System.currentTimeMillis(), organizationId, request.getProjectId(), request.getAssetType().toUpperCase(Locale.ROOT), request.getAssetId());
         if (changed == 0) throw new MSException("仅来源不明资产允许治理，已确认来源不可再次修改");
         audit(organizationId, request.getProjectId(), "SOURCE_GOVERN", request.getAssetId(), "UNKNOWN", source, request.getEvidence());
         return metadata(request.getProjectId(), request.getAssetType(), request.getAssetId());
@@ -305,6 +318,7 @@ public class TestAssetGovernanceService {
     }
 
     private String requireProjectOrganization(String projectId) {
+        if(io.metersphere.agent.security.AgentTokenContext.get()!=null)globalAccess.context(projectId);
         String organizationId = projectOrganization(projectId);
         String current = requireOrganization();
         if (!StringUtils.equals(organizationId, current)) throw new MSException("项目不存在或不属于当前组织");
@@ -318,6 +332,10 @@ public class TestAssetGovernanceService {
     }
 
     private String requireOrganization() {
+        if(io.metersphere.agent.security.AgentTokenContext.get()!=null) {
+            if(tokenScope.get()==null)throw AgentBusinessAccess.denied();
+            return tokenScope.get().organizationId();
+        }
         String id = SessionUtils.getCurrentOrganizationId();
         if (StringUtils.isBlank(id)) throw new MSException("请先选择组织");
         return id;
@@ -351,14 +369,14 @@ public class TestAssetGovernanceService {
 
     private void updateDescendantPaths(String organizationId, String rootId, String oldPath, String newPath, int levelDelta) {
         jdbc.update("UPDATE test_asset_category SET path=CONCAT(?,SUBSTRING(path,?)),level=level+?,update_user=?,update_time=? WHERE organization_id=? AND deleted=b'0' AND id<>? AND path LIKE CONCAT(?, ' / %')",
-                newPath, oldPath.length() + 1, levelDelta, SessionUtils.getUserId(), System.currentTimeMillis(), organizationId, rootId, oldPath);
+                newPath, oldPath.length() + 1, levelDelta, actor(), System.currentTimeMillis(), organizationId, rootId, oldPath);
     }
 
     private void audit(String organizationId, String projectId, String event, String resourceId,
                        String before, String after, String evidence) {
         jdbc.update("INSERT INTO test_asset_governance_audit(id,organization_id,project_id,event_type,resource_id,before_value,after_value,evidence,operator,create_time) VALUES(?,?,?,?,?,?,?,?,?,?)",
                 IDGenerator.nextStr(), organizationId, projectId, event, resourceId, before, after,
-                StringUtils.abbreviate(evidence, 500), SessionUtils.getUserId(), System.currentTimeMillis());
+                StringUtils.abbreviate(evidence, 500), actor(), System.currentTimeMillis());
     }
 
     private record Category(String id, String parentId, String name, String path, int level) {}

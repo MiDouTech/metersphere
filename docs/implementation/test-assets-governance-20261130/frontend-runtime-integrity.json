@@ -1,0 +1,6 @@
+{
+  "runtimeFiles": 766,
+  "v5V6RuntimeByteIdentical": true,
+  "indexSha256": "bd5ae5457ea06719ae9bf4b23176ef05ba1cbb53a12e58455f21fe4d1ba7e420",
+  "reason": "Only test-script EOF whitespace normalized after V5; production source and runtime outputs unchanged."
+}

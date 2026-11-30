@@ -49,4 +49,18 @@ class TestAssetGovernanceServiceTests {
             org.mockito.Mockito.verifyNoInteractions(jdbc);
         }
     }
+    @Test void tokenOrganizationContextCannotLeakAfterFailureOrNestedCalls() {
+        var global=org.mockito.Mockito.mock(GlobalAssetAccess.class);
+        org.mockito.Mockito.when(global.context("p")).thenReturn(new GlobalAssetAccess.Scope("org","actor"));
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"globalAccess",global);
+        var token=new io.metersphere.system.domain.AgentToken();token.setId("fixture");
+        io.metersphere.agent.security.AgentTokenContext.set(token);
+        try {
+            Assertions.assertThrows(IllegalStateException.class,()->service.withTokenContext("p",()->{throw new IllegalStateException("fixture");}));
+            Assertions.assertThrows(MSException.class,()->service.tree(null),"failed scope must never become a later request identity");
+            Assertions.assertEquals("outer",service.withTokenContext("p",()->{Assertions.assertEquals("nested",service.withTokenContext("p",()->"nested"));return "outer";}));
+            Assertions.assertThrows(MSException.class,()->service.tree(null));
+        } finally {io.metersphere.agent.security.AgentTokenContext.clear();}
+    }
+
 }

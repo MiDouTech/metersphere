@@ -53,4 +53,24 @@ class DataAssetRealMinioIntegrationTests {
    assertStored(fixture,repository,id,bytes);
   }
  }
+ @Test void headerPreviewAndAsyncUploadShareRealStoredInterpretation() throws Exception {
+  var repository=repository();var fixture=new DataAssetServiceTests();fixture.setup();
+  var root=java.nio.file.Path.of("").toAbsolutePath();while(!java.nio.file.Files.exists(root.resolve("backend/framework/domain")))root=root.getParent();
+  var migration=root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_167__data_asset_record_usage.sql");
+  for(String sql:java.nio.file.Files.readString(migration).split(";"))if(!sql.isBlank())fixture.jdbc.execute(sql);
+  var access=mock(GlobalAssetAccess.class);when(access.authorize(isNull(),anyString())).thenReturn(new GlobalAssetAccess.Scope("org","user"));
+  var worker=new DataAssetParseJobService(fixture.jdbc,access,new DataAssetParser());
+  var transaction=new TransactionTemplate(new DataSourceTransactionManager(fixture.jdbc.getDataSource()));
+  byte[] bytes="\uFEFF编号,名称\r\n001,中文\r\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+  var preview=worker.preview(bytes,"schema.csv","FIRST_ROW");assertEquals(1,preview.get("rowCount"));
+  try(var center=mockStatic(FileCenter.class)) {
+   center.when(()->FileCenter.getRepository("MINIO")).thenReturn(repository);
+   var result=transaction.execute(status->worker.upload(null,bytes,"schema.csv","schema",null,"schema-minio","FIRST_ROW"));worker.drain();
+   String id=result.get("id").toString();assertEquals("READY",fixture.service.detail(id).get("parseStatus"));
+   var records=new DataAssetRecordService(fixture.jdbc,fixture.service,access);var page=records.page(null,id,null,1,100);
+   assertEquals(1L,((Number)page.get("total")).longValue());assertEquals(preview.get("tabularSchema"),page.get("tabularSchema"));
+   assertEquals("001",((Map<?,?>)((Map<?,?>)((List<?>)page.get("items")).getFirst()).get("fields")).get("编号"));
+   assertStored(fixture,repository,id,bytes);
+  }
+ }
 }

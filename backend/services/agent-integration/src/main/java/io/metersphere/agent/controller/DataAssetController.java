@@ -74,17 +74,24 @@ public class DataAssetController {
     return batch.submit(request.get("items"));
   }
 
+  @PostMapping("/uploads/preview")
+  public Map<String,Object> uploadPreview(@RequestParam org.springframework.web.multipart.MultipartFile file,@RequestParam(defaultValue="NONE") String headerMode) throws java.io.IOException {
+    if(file.getSize()>io.metersphere.agent.service.DataAssetLimits.MAX_BYTES)throw new io.metersphere.sdk.exception.MSException("文件超过30MB限制");
+    return parseJobs.preview(file.getBytes(),Objects.toString(file.getOriginalFilename(),""),headerMode);
+  }
+
   @PostMapping("/uploads")
   public Map<String, Object> upload(
       @RequestParam org.springframework.web.multipart.MultipartFile file,
       @RequestParam(required = false) String name,
       @RequestParam(required = false) String categoryId,
-      @RequestParam(required = false) String requestId)
+      @RequestParam(required = false) String requestId,
+      @RequestParam(defaultValue = "NONE") String headerMode)
       throws java.io.IOException {
     String filename = Objects.toString(file.getOriginalFilename(), "");
     if (file.getSize() > io.metersphere.agent.service.DataAssetLimits.MAX_BYTES)
       throw new io.metersphere.sdk.exception.MSException("文件超过30MB限制");
-    return parseJobs.upload(file.getBytes(), filename, name, categoryId, requestId);
+    return parseJobs.upload(null,file.getBytes(), filename, name, categoryId, requestId,headerMode);
   }
 
   @PutMapping("/{id}/uploads")
@@ -92,7 +99,8 @@ public class DataAssetController {
       @PathVariable String id,
       @RequestParam int expectedRevision,
       @RequestParam String requestId,
-      @RequestParam org.springframework.web.multipart.MultipartFile file)
+      @RequestParam org.springframework.web.multipart.MultipartFile file,
+      @RequestParam(defaultValue = "NONE") String headerMode)
       throws java.io.IOException {
     if (file.getSize() > io.metersphere.agent.service.DataAssetLimits.MAX_BYTES)
       throw new io.metersphere.sdk.exception.MSException("文件超过30MB限制");
@@ -102,7 +110,7 @@ public class DataAssetController {
         expectedRevision,
         file.getBytes(),
         Objects.toString(file.getOriginalFilename(), ""),
-        requestId);
+        requestId,headerMode);
   }
 
   @GetMapping

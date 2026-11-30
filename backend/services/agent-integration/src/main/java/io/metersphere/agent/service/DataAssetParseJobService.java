@@ -37,7 +37,7 @@ public class DataAssetParseJobService {
       String name,
       String category,
       String requestId) {
-    return uploadInternal(project, null, null, bytes, filename, name, category, requestId);
+    return upload(project,bytes,filename,name,category,requestId,"NONE");
   }
 
   @Transactional(rollbackFor = Exception.class)
@@ -50,9 +50,18 @@ public class DataAssetParseJobService {
       String requestId) {
     if (requestId == null || requestId.isBlank()) throw new MSException("替换文件需要幂等请求标识");
     return uploadInternal(
-        project, assetId, expectedRevision, bytes, filename, null, null, requestId);
+        project, assetId, expectedRevision, bytes, filename, null, null, requestId,"NONE");
   }
 
+  @Transactional(rollbackFor = Exception.class)
+  public Map<String,Object> upload(String project,byte[] bytes,String filename,String name,String category,String requestId,String headerMode) {
+    return uploadInternal(project,null,null,bytes,filename,name,category,requestId,headerMode);
+  }
+  @Transactional(rollbackFor = Exception.class)
+  public Map<String,Object> replace(String project,String assetId,int expectedRevision,byte[] bytes,String filename,String requestId,String headerMode) {
+    if(requestId==null||requestId.isBlank())throw new MSException("替换文件需要幂等请求标识");
+    return uploadInternal(project,assetId,expectedRevision,bytes,filename,null,null,requestId,headerMode);
+  }
   private Map<String, Object> uploadInternal(
       String project,
       String assetId,
@@ -61,7 +70,8 @@ public class DataAssetParseJobService {
       String filename,
       String name,
       String category,
-      String requestId) {
+      String requestId,String headerMode) {
+    if(!Set.of("NONE","FIRST_ROW").contains(headerMode))throw new MSException("表头模式无效");
     if (category == null || category.isBlank() || "__uncategorized__".equals(category)) category = null;
     var scope = access.authorize(project, "TEST_DATA_ASSET:READ+UPDATE");
     if (bytes.length > io.metersphere.agent.service.DataAssetLimits.MAX_BYTES)
@@ -91,7 +101,7 @@ public class DataAssetParseJobService {
             + Objects.toString(assetId, "")
             + ":"
             + Objects.toString(expectedRevision, "");
-    String fingerprint = org.apache.commons.codec.digest.DigestUtils.sha256Hex(hash);
+    String fingerprint = org.apache.commons.codec.digest.DigestUtils.sha256Hex(hash+":"+headerMode);
     if (requestId != null && !requestId.isBlank()) {
       if (requestId.length() > 128) throw new MSException("请求标识过长");
       var prior =
@@ -193,7 +203,7 @@ public class DataAssetParseJobService {
         versionNo,
         now,
         scope.actorId(),
-        DataAssetMetadata.encode(name, description, category, format));
+        DataAssetMetadata.encode(name, description, category, format,Map.of("headerMode",headerMode)));
     jdbc.update("INSERT INTO data_asset_file VALUES(?,?,?)", version, path, filename);
     jdbc.update(
         "INSERT INTO data_asset_parse_job VALUES(?,?,?,?,?,'PENDING',0,?,NULL)",
@@ -212,6 +222,22 @@ public class DataAssetParseJobService {
           fingerprint,
           asset);
     return Map.of("id", asset, "jobId", job, "parseStatus", "PENDING");
+  }
+
+  public Map<String,Object> preview(byte[] bytes,String filename,String headerMode) {return preview(null,bytes,filename,headerMode);}
+  public Map<String,Object> preview(String sourceProjectId,byte[] bytes,String filename,String headerMode) {
+    access.authorize(sourceProjectId,"TEST_DATA_ASSET:READ+UPDATE");
+    String format=filename.substring(filename.lastIndexOf('.')+1).toUpperCase(Locale.ROOT);
+    Object parsed=parser.parse(bytes,format);
+    var schema=DataAssetTabularSchema.resolve(format,parsed,Map.of("headerMode",headerMode));
+    var records=DataAssetRecordService.project(format,parsed);
+    var headers=DataAssetTabularSchema.headers(format,parsed,schema);
+    List<Map<String,Object>> items=new ArrayList<>();
+    for(int i=0;i<records.size()&&items.size()<10;i++) {
+      if(headers.contains(i))continue;
+      var item=new LinkedHashMap<String,Object>();item.put("content",records.get(i));item.put("value",records.get(i));item.put("fields",DataAssetTabularSchema.fields(records.get(i),schema));items.add(item);
+    }
+    return Map.of("tabularSchema",schema,"items",items,"rowCount",records.size()-headers.size(),"format",format);
   }
 
   @Scheduled(fixedDelay = 2000)
@@ -241,7 +267,12 @@ public class DataAssetParseJobService {
       int attempt = ((Number) job.get("attempt")).intValue() + 1;
       try {
         byte[] bytes = readOriginal(job);
-        String body = json.writeValueAsString(parser.parse(bytes, job.get("format").toString()));
+        Object parsed=parser.parse(bytes, job.get("format").toString());
+        String metadata=jdbc.queryForObject("SELECT metadata_json FROM data_asset_version WHERE id=?",String.class,job.get("version_id"));
+        var frozenMetadata=DataAssetMetadata.decode(metadata);
+        var schema=DataAssetTabularSchema.resolve(job.get("format").toString(),parsed,frozenMetadata.get("tabularSchema"));
+        jdbc.update("UPDATE data_asset_version SET metadata_json=? WHERE id=? AND parse_status='PENDING'",DataAssetMetadata.encode(frozenMetadata.get("name"),frozenMetadata.get("description"),frozenMetadata.get("categoryId"),job.get("format"),schema),job.get("version_id"));
+        String body = json.writeValueAsString(parsed);
         if (body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
             > io.metersphere.agent.service.DataAssetLimits.MAX_CONTENT_BYTES)
           throw new MSException("解析后内容超过63MB限制");

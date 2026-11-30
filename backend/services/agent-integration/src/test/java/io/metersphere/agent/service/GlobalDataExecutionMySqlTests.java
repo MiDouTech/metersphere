@@ -85,6 +85,7 @@ class GlobalDataExecutionMySqlTests {
           .thenReturn(new GlobalAssetAccess.Scope("org", "actor"));
       var project = mock(AgentBusinessAccess.class);
       when(project.userHasPermission(anyString(), anyString(), anyString())).thenReturn(true);
+      jdbc.execute("CREATE TABLE data_asset_source_quarantine(asset_id varchar(64) primary key,restored boolean default false)");
       var data = new DataAssetService(jdbc, global);
       ReflectionTestUtils.setField(data, "projectAccess", project);
       var factory = new org.mybatis.spring.SqlSessionFactoryBean();
@@ -108,6 +109,9 @@ class GlobalDataExecutionMySqlTests {
       String id = first.get("id").toString(), raw = first.get("currentVersionId").toString();
       var published = tx.execute(s -> publication.publish(id, "p", raw));
       assertEquals(raw, published.getSourceVersion());
+      var frozenFields=new com.fasterxml.jackson.databind.ObjectMapper().readValue(published.getContentSnapshot(),Map.class);
+      assertEquals(20,((Map<?,?>)((List<?>)frozenFields.get("records")).getFirst()).get("金额"));
+      assertNotNull(frozenFields.get("tabularSchema"));
       tx.execute(s -> data.save(id, Map.of("expectedRevision", 1, "content", Map.of("金额", 99))));
       var preflight = mock(AgentExecutionPreflightService.class);
       when(preflight.assertFrozenExecutableAsset("pre", "DATASET", id))
@@ -192,8 +196,9 @@ class GlobalDataExecutionMySqlTests {
               Objects.requireNonNull(
                   lease.content(acquired.getId(), acquired.getLeaseToken(), "run").getBody()),
               java.nio.charset.StandardCharsets.UTF_8);
-      assertTrue(snapshot.contains("20"));
-      assertFalse(snapshot.contains("99"));
+      var leasedSnapshot=new com.fasterxml.jackson.databind.ObjectMapper().readValue(snapshot,Map.class);
+      assertEquals(20,((Map<?,?>)leasedSnapshot.get("content")).get("金额"));
+      assertEquals(20,((Map<?,?>)((List<?>)leasedSnapshot.get("records")).getFirst()).get("金额"));
       verifyNoInteractions(files);
       assertThrows(RuntimeException.class, () -> tx.executeWithoutResult(s -> data.delete(id, 2)));
       jdbc.update("UPDATE ai_test_data_lease SET status='RELEASED'");

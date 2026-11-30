@@ -46,7 +46,8 @@
             @clear="search"
           />
         </div>
-        <a-table
+        <AssetTable
+          table-key="SystemCaseAssets-1"
           :data="rows"
           :loading="loading"
           :pagination="pagination"
@@ -71,7 +72,7 @@
               ></a-table-column
             >
           </template>
-        </a-table>
+        </AssetTable>
       </section>
     </div>
     <a-modal v-model:visible="editorVisible" :title="editorTitle" :on-before-ok="saveDirectory" unmount-on-close>
@@ -147,6 +148,8 @@
   import { hasAnyPermission } from '@/utils/permission';
 
   import { TestAssetRouteEnum } from '@/enums/routeEnum';
+
+  import AssetTable from './AssetTable';
 
   interface AssetRow {
     id: string;

@@ -1,0 +1,36 @@
+{
+  "projectId": "",
+  "schemaVersion": "1.0",
+  "operation": "CREATE",
+  "baseVersion": 0,
+  "idempotencyKey": "replace-with-a-unique-request-id",
+  "scope": {
+    "systemKey": "演示订单系统",
+    "moduleKey": "退款模块",
+    "pageKeys": [
+      "退款申请",
+      "退款审批"
+    ],
+    "flowKey": "退款审批"
+  },
+  "title": "订单退款审批（示例）",
+  "document": {
+    "format": "markdown",
+    "content": "# 订单退款审批（示例）\n\n## 适用范围\n演示订单系统 / 退款模块 / 退款申请与审批页面。\n\n## 业务流程\n1. 申请人提交退款单，填写原因与金额。\n2. 审批人核对订单和退款金额。\n3. 审批通过后进入退款处理；驳回则保留原因。\n\n## 规则与待确认事项\n本文件是格式案例，不是真实业务规则。退款上限、角色与审批条件需要业务人员确认。\n编号应作为文本保存，例如 00300001；敏感凭据不得放入普通业务文档。\n"
+  },
+  "branches": [
+    {
+      "branchKey": "approved",
+      "title": "审批通过",
+      "understandingStatus": "UNCONFIRMED",
+      "evidenceRefs": []
+    },
+    {
+      "branchKey": "rejected",
+      "title": "审批驳回",
+      "understandingStatus": "UNCONFIRMED",
+      "evidenceRefs": []
+    }
+  ],
+  "changeSummary": "导入业务理解案例，实际规则待确认"
+}

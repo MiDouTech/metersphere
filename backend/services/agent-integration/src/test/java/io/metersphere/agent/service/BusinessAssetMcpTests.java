@@ -62,14 +62,35 @@ class BusinessAssetMcpTests {
   }
 
   @Test
-  void legacyWildcardDoesNotAcquireCredentialOrBusinessGovernanceGrants() {
-    assertFalse(
-        AgentTokenScopeParser.hasScope(Set.of("AGENT_ALL"), AgentTokenScope.BUSINESS_ASSET_WRITE));
-    assertFalse(
-        AgentTokenScopeParser.hasScope(
-            Set.of("AGENT_ALL"), AgentTokenScope.SHARED_CONFIGURATION_RESOLVE));
-    assertTrue(
-        AgentTokenScopeParser.hasScope(
-            Set.of(AgentTokenScope.BUSINESS_ASSET_WRITE), AgentTokenScope.BUSINESS_ASSET_WRITE));
+  void legacyScopesAreMetadataAndCurrentRolesRemainTheAuthorizationBoundary() {
+    // Since 2026-11-23, historical scopes neither reject a new feature nor grant a user role.
+    assertTrue(AgentTokenScopeParser.hasScope(Set.of(), AgentTokenScope.BUSINESS_ASSET_WRITE));
+    assertTrue(AgentTokenScopeParser.hasScope(Set.of("AGENT_ALL"), AgentTokenScope.SHARED_CONFIGURATION_RESOLVE));
+    var jdbc=new org.springframework.jdbc.core.JdbcTemplate(new org.springframework.jdbc.datasource.DriverManagerDataSource(
+      "jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER;DB_CLOSE_DELAY=-1","sa",""));
+    jdbc.execute("CREATE TABLE agent_token(id VARCHAR(64),user_id VARCHAR(64),enable BOOLEAN,status VARCHAR(32),scopes TEXT,project_ids TEXT,revoked_at BIGINT,expire_time BIGINT)");
+    jdbc.execute("CREATE TABLE user(id VARCHAR(64),enable BOOLEAN,deleted BOOLEAN)");
+    jdbc.execute("CREATE TABLE organization(id VARCHAR(64),enable BOOLEAN,deleted BOOLEAN)");
+    jdbc.execute("CREATE TABLE project(id VARCHAR(64),organization_id VARCHAR(64),enable BOOLEAN,deleted BOOLEAN)");
+    jdbc.execute("CREATE TABLE user_role(id VARCHAR(64),enabled BOOLEAN,type VARCHAR(32))");
+    jdbc.execute("CREATE TABLE user_role_relation(user_id VARCHAR(64),role_id VARCHAR(64),source_id VARCHAR(64))");
+    jdbc.execute("CREATE TABLE user_role_permission(role_id VARCHAR(64),permission_id VARCHAR(64))");
+    jdbc.update("INSERT INTO agent_token VALUES('token','actor',TRUE,'ACTIVE','', '[\"p\"]',NULL,NULL)");
+    jdbc.update("INSERT INTO user VALUES('actor',TRUE,FALSE)");jdbc.update("INSERT INTO organization VALUES('org',TRUE,FALSE)");
+    jdbc.update("INSERT INTO project VALUES('p','org',TRUE,FALSE),('outside','org',TRUE,FALSE)");
+    jdbc.update("INSERT INTO user_role VALUES('writer',TRUE,'ORGANIZATION')");
+    var token=new AgentToken();token.setId("token");token.setUserId("actor");token.setScopes("");AgentTokenContext.set(token);
+    var global=new GlobalAssetAccess(jdbc,new AgentBusinessAccess(jdbc));
+    assertThrows(io.metersphere.sdk.exception.MSException.class,()->global.authorize("p","BUSINESS_ASSET:WRITE"));
+    jdbc.update("INSERT INTO user_role_relation VALUES('actor','writer','org')");
+    jdbc.update("INSERT INTO user_role_permission VALUES('writer','BUSINESS_ASSET:WRITE')");
+    assertEquals("actor",global.authorize("p","BUSINESS_ASSET:WRITE").actorId(),"valid scope-free Token uses freshly granted current role");
+    assertThrows(io.metersphere.sdk.exception.MSException.class,()->global.authorize("outside","BUSINESS_ASSET:WRITE"),"role does not bypass Token whitelist");
+    assertThrows(io.metersphere.sdk.exception.MSException.class,()->global.authorize("p","SHARED_CONFIGURATION:RESOLVE"),"business role does not acquire configuration access");
+    token.setScopes("AGENT_ALL");jdbc.update("UPDATE agent_token SET scopes='AGENT_ALL'");
+    jdbc.update("DELETE FROM user_role_permission");
+    assertThrows(io.metersphere.sdk.exception.MSException.class,()->global.authorize("p","BUSINESS_ASSET:WRITE"),"legacy wildcard cannot restore revoked role");
+    jdbc.update("INSERT INTO user_role_permission VALUES('writer','BUSINESS_ASSET:WRITE')");jdbc.update("UPDATE agent_token SET enable=FALSE");
+    assertThrows(io.metersphere.sdk.exception.MSException.class,()->global.authorize("p","BUSINESS_ASSET:WRITE"),"current role cannot revive disabled Token");
   }
 }

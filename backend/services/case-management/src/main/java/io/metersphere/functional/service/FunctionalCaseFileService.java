@@ -133,6 +133,16 @@ public class FunctionalCaseFileService {
      * @param response
      */
     public void downloadExcelTemplate(String projectId, HttpServletResponse response) {
+        new EasyExcelExporter(FunctionalCaseExcelData.class).buildExportResponse(response, Translator.get("test_case_import_template_name"));
+        try { writeExcelTemplate(projectId, response.getOutputStream()); }
+        catch (java.io.IOException error) {
+            io.metersphere.functional.asset.service.CaseAssetFailureDiagnostics.record("TEMPLATE_WRITE", java.util.UUID.randomUUID().toString(), error);
+            throw new MSException("用例模板暂时无法生成，请稍后重试");
+        }
+    }
+
+    /** Shared by the existing project endpoint and catalog-scoped asset templates. */
+    public void writeExcelTemplate(String projectId, java.io.OutputStream output) {
         //获取当前项目下默认模板的自定义字段属性（导入校验用；下载模板仅展示固定 8 列含用例等级）
         List<TemplateCustomFieldDTO> customFields = getCustomFields(projectId);
 
@@ -149,11 +159,18 @@ public class FunctionalCaseFileService {
         FunctionCaseTemplateWriteHandler handler = new FunctionCaseTemplateWriteHandler(heads, customFieldOptionsMap, customFieldMap);
 
         List<FunctionalCaseExcelData> functionalCaseExcelData = generateExportData();
+        // A renamed priority column must contain a valid display value from this actual schema.
+        TemplateCustomFieldDTO priority = FunctionalCaseExcelData.findPriorityField(customFields);
+        if (priority != null && priority.getOptions() != null && !priority.getOptions().isEmpty()) {
+            var selected = priority.getOptions().stream().filter(option -> java.util.Objects.equals(option.getValue(), priority.getDefaultValue())).findFirst().orElse(priority.getOptions().getFirst());
+            String example = StringUtils.defaultIfBlank(selected.getText(), selected.getValue());
+            for (FunctionalCaseExcelData row : functionalCaseExcelData) row.getCustomData().put(priority.getFieldName(), example);
+        }
+
         List<List<Object>> data = parseExcelData2List(heads, functionalCaseExcelData);
 
-        new EasyExcelExporter(caseExcelData.getClass())
-                .exportByCustomWriteHandler(response, heads, data, Translator.get("test_case_import_template_name"),
-                        Translator.get("test_case_import_template_sheet"), handler);
+        EasyExcel.write(output).autoCloseStream(false).head(heads).registerWriteHandler(handler)
+                .sheet(Translator.get("test_case_import_template_sheet")).doWrite(data);
     }
 
 

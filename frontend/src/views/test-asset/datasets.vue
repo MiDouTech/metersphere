@@ -7,7 +7,10 @@
         :disabled="!canWrite || parseStatus === 'PENDING' || parseStatus === 'RUNNING'"
         @click="fileInput?.click()"
         >上传测试数据</a-button
-      ><a-button :disabled="!canWrite" @click="create">人工新建</a-button></a-space
+      ><a-button :disabled="!canWrite" @click="create">人工新建</a-button><AssetImportGuide kind="data" /><a-button
+        @click="sourceVisible = true"
+        >来源治理</a-button
+      ></a-space
     >
     <p v-if="limits"
       >支持 {{ limits.formats.join('、') }}，最大 {{ Math.round(limits.maxBytes / 1024 / 1024) }} MB、{{
@@ -64,8 +67,9 @@
           ></a-space
         >
         <div class="table-region" role="region" aria-label="测试数据列表" tabindex="0">
-          <a-table
+          <AssetTable
             v-model:selected-keys="selected"
+            table-key="datasets-1"
             :data="rows"
             row-key="id"
             :scroll="{ x: 1400 }"
@@ -123,7 +127,7 @@
                 ></a-table-column
               ></template
             >
-          </a-table>
+          </AssetTable>
         </div>
         <a-button v-if="jobId && results.some((item) => item.status !== 'SUCCESS')" @click="retryFailed"
           >仅重试失败项</a-button
@@ -238,7 +242,17 @@
           ? '仅查看所选项目的引用追溯，由服务端校验项目权限。'
           : '发布当前固定版本，项目权限由服务端校验；不随当前项目自动选择。'
       }}</p></a-modal
-    ><TestAssetCategoryDrawer :key="app.currentOrgId" v-model:visible="categoryVisible" @changed="loadCategories" />
+    ><DataUploadPreview
+      v-model:visible="uploadPreviewVisible"
+      :file="pendingUpload"
+      :saving="busy"
+      :server-error="error"
+      @confirm="confirmUpload"
+    /><AssetSourceGovernance v-model:visible="sourceVisible" @restored="refreshAfterRestore" /><TestAssetCategoryDrawer
+      :key="app.currentOrgId"
+      v-model:visible="categoryVisible"
+      @changed="loadCategories"
+    />
   </section>
 </template>
 
@@ -246,7 +260,10 @@
   import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
   import { useRoute, useRouter } from 'vue-router';
 
+  import AssetImportGuide from './components/AssetImportGuide.vue';
+  import AssetSourceGovernance from './components/AssetSourceGovernance.vue';
   import DataTableEditor from './components/DataTableEditor.vue';
+  import DataUploadPreview from './components/DataUploadPreview.vue';
   import TestAssetCategoryDrawer from './components/TestAssetCategoryDrawer.vue';
 
   import { createTestAssetCategory } from '@/api/modules/ai-execution';
@@ -255,6 +272,7 @@
     type DataAsset,
     type DataCategory,
     type DataEdit,
+    type DataHeaderMode,
     dataVersions,
     deleteDataAsset,
     downloadDataFile,
@@ -277,6 +295,7 @@
   import businessAssetError from '@/utils/businessAssetError';
   import { hasAnyPermission } from '@/utils/permission';
 
+  import AssetTable from './components/AssetTable';
   import { IconPlus, IconSettings } from '@arco-design/web-vue/es/icon';
 
   const migration = ref<LegacyMigrationStatus>();
@@ -311,6 +330,9 @@
   const draft = reactive<DataEdit>({});
   const queue = ref<DataAsset[]>([]);
   const fileInput = ref<HTMLInputElement>();
+  const pendingUpload = ref<File>();
+  const uploadPreviewVisible = ref(false);
+  const sourceVisible = ref(false);
   const categoryVisible = ref(false);
   const quickCategoryVisible = ref(false);
   const quickCategoryName = ref('');
@@ -328,6 +350,7 @@
   const batchCategory = ref('');
   const batchDescription = ref('');
   const uploadRequests = new Map<string, string>();
+  let mutationGeneration = 0;
   const jobId = ref('');
   const limits = ref<{ maxBytes: number; maxRows: number; formats: string[] }>();
   const parseJob = ref('');
@@ -568,6 +591,7 @@
       return;
     }
     busy.value = true;
+    const mutation = ++mutationGeneration;
     try {
       const content = draft.format === 'TXT' ? contentText.value : JSON.parse(contentText.value);
       await saveDataAsset({ ...draft, content });
@@ -577,9 +601,9 @@
       else editorVisible.value = false;
       await Promise.all([load(), loadCategories()]);
     } catch (reason) {
-      fail(reason);
+      if (active && mutation === mutationGeneration) fail(reason);
     } finally {
-      busy.value = false;
+      if (active && mutation === mutationGeneration) busy.value = false;
     }
   }
   async function pollParse() {
@@ -616,28 +640,38 @@
       fail(reason);
     }
   }
-  async function upload(event: Event) {
+  function upload(event: Event) {
     if (!active) return;
-    const organization = app.currentOrgId;
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    error.value = '';
+    input.value = '';
     if (limits.value && file.size > limits.value.maxBytes) {
       error.value = '文件超过允许大小，请选择较小的文件。';
-      input.value = '';
       return;
     }
+    uploadRequests.clear();
+    pendingUpload.value = file;
+    uploadPreviewVisible.value = true;
+  }
+  async function confirmUpload(headerMode: DataHeaderMode) {
+    if (!active || busy.value || !pendingUpload.value) return;
+    const file = pendingUpload.value;
+    const organization = app.currentOrgId;
+    const category = categoryId.value.startsWith('__') ? undefined : categoryId.value;
+    const mutation = ++mutationGeneration;
     busy.value = true;
+    error.value = '';
     try {
-      const fileKey = `${file.name}:${file.size}:${file.lastModified}`;
+      const fileKey = JSON.stringify([file.name, file.size, file.lastModified, headerMode, category]);
       const requestId = uploadRequests.get(fileKey) || crypto.randomUUID();
       uploadRequests.set(fileKey, requestId);
-      const result = await uploadDataAsset(
-        file,
-        categoryId.value.startsWith('__') ? undefined : categoryId.value,
-        requestId
-      );
-      if (!active || organization !== app.currentOrgId) return;
+      const result = await uploadDataAsset(file, category, requestId, headerMode);
+      if (!active || mutation !== mutationGeneration || organization !== app.currentOrgId) return;
+      uploadRequests.delete(fileKey);
+      uploadPreviewVisible.value = false;
+      pendingUpload.value = undefined;
       if (result.jobId) {
         parseJob.value = result.jobId;
         sessionStorage.setItem('dataAssetParseJobId', result.jobId);
@@ -645,11 +679,13 @@
       }
       await Promise.all([load(), loadCategories()]);
     } catch (reason) {
-      fail(reason);
+      if (active && mutation === mutationGeneration && organization === app.currentOrgId) fail(reason);
     } finally {
-      busy.value = false;
-      input.value = '';
+      if (active && mutation === mutationGeneration && organization === app.currentOrgId) busy.value = false;
     }
+  }
+  async function refreshAfterRestore() {
+    await Promise.all([load(), loadCategories()]);
   }
   async function remove(row: DataAsset) {
     if (!active) return;
@@ -795,12 +831,18 @@
   watch(
     () => app.currentOrgId,
     () => {
+      ++mutationGeneration;
+      busy.value = false;
+      uploadRequests.clear();
       ++migrationGeneration;
       clearTimeout(migrationTimer);
       migrationBusy.value = false;
       migration.value = undefined;
       migrationError.value = '';
       migrate();
+      uploadPreviewVisible.value = false;
+      pendingUpload.value = undefined;
+      sourceVisible.value = false;
       categoryVisible.value = false;
       quickCategoryVisible.value = false;
       quickCategoryName.value = '';

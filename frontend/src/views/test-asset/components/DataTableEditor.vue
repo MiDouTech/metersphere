@@ -9,10 +9,26 @@
     />
     <div class="table-editor" tabindex="0" role="region" aria-label="编辑表格内容">
       <table
+        :style="{
+          tableLayout: 'fixed',
+          width: `${Array.from({ length: columns }, (_, index) => widthFor(index + 1)).reduce(
+            (sum, width) => sum + width,
+            0
+          )}px`,
+        }"
         ><caption>表格内容</caption
         ><thead
           ><tr
-            ><th v-for="column in columns" :key="column" scope="col">{{ column }}</th></tr
+            ><th v-for="column in columns" :key="column" scope="col" :style="{ width: `${widthFor(column)}px` }"
+              ><AssetColumnHeader
+                :label="`列${column}`"
+                :width="widthFor(column)"
+                :initial-width="180"
+                :preference-key="`editor-${sheet}-${column}`"
+                @resize="(value) => (columnWidths[column] = value)"
+                >{{ column }}</AssetColumnHeader
+              ></th
+            ></tr
           ></thead
         ><tbody
           ><tr v-for="(row, index) in rows.slice((page - 1) * 100, page * 100)" :key="index"
@@ -39,11 +55,15 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue';
 
+  import AssetColumnHeader from './AssetColumnHeader.vue';
+
   const props = defineProps<{ modelValue: string; format?: string; identity?: string }>();
   const emit = defineEmits<{ (event: 'update:modelValue', value: string): void }>();
   const validation = ref('');
   const sheet = ref(0);
   const page = ref(1);
+  const columnWidths = ref<Record<number, number>>({});
+  const widthFor = (column: number) => columnWidths.value[column] || 180;
   const document = computed(() => {
     try {
       const parsed = JSON.parse(props.modelValue);
@@ -59,7 +79,7 @@
   const rows = computed<unknown[][]>(() =>
     sheets.value.length ? sheets.value[sheet.value]?.rows || [] : document.value.rows || []
   );
-  const columns = computed(() => Math.max(1, ...rows.value.map((row) => row.length)));
+  const columns = computed(() => rows.value.reduce((max, row) => Math.max(max, row.length), 1));
   watch(
     () => props.format,
     () => {

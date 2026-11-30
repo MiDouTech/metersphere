@@ -17,6 +17,15 @@
       </a-form-item>
     </a-form>
     <a-alert>支持 Excel 和 XMind；导入目标为当前用例项目，不会创建业务项目。</a-alert>
+    <p
+      >请下载当前用例目录的模板后填写，保留模板列名与字段类型；不要使用其他项目的自定义字段模板。XMind
+      中的字段说明和选项提示须替换为实际用例内容后再导入。重名处理由上方“跳过/覆盖”选项决定。</p
+    >
+    <a-space
+      ><a-button :loading="templateLoading" @click="downloadImportTemplate('Excel')">下载 Excel 模板</a-button
+      ><a-button :loading="templateLoading" @click="downloadImportTemplate('Xmind')">下载 XMind 模板</a-button></a-space
+    >
+    <a-alert v-if="templateError" type="error">{{ templateError }}</a-alert>
     <a-alert
       v-if="job"
       class="mt-4"
@@ -33,6 +42,7 @@
   import { onBeforeUnmount, ref, watch } from 'vue';
   import { Message } from '@arco-design/web-vue';
 
+  import MSR from '@/api/http/index';
   import {
     type CaseAssetFileImportJob,
     downloadCaseAssetFileImportErrors,
@@ -41,6 +51,7 @@
     importCaseAssetFile,
   } from '@/api/modules/case-management/featureCase';
   import { downloadByteFile } from '@/utils';
+  import businessAssetError from '@/utils/businessAssetError';
 
   import type { FileItem } from '@arco-design/web-vue';
 
@@ -50,6 +61,28 @@
   const cover = ref(false);
   const loading = ref(false);
   const job = ref<CaseAssetFileImportJob>();
+  const templateLoading = ref(false);
+  const templateError = ref('');
+  async function downloadImportTemplate(type: 'Excel' | 'Xmind') {
+    if (!props.catalogId || templateLoading.value) return;
+    templateLoading.value = true;
+    templateError.value = '';
+    try {
+      const content = await MSR.get<Blob>(
+        {
+          url: `/case-asset/catalog/${encodeURIComponent(props.catalogId)}/template`,
+          params: { type },
+          responseType: 'blob',
+        },
+        { isTransformResponse: false, handleForbiddenLocally: true }
+      );
+      downloadByteFile(content, type === 'Excel' ? '资产用例导入模板.xlsx' : '资产用例导入模板.xmind');
+    } catch (reason) {
+      templateError.value = businessAssetError(reason, '模板下载失败，请检查目录权限或重试。');
+    } finally {
+      templateLoading.value = false;
+    }
+  }
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
   let pollDeadline = 0;
   onBeforeUnmount(() => pollTimer && clearTimeout(pollTimer));
