@@ -35,14 +35,14 @@ test('data CRUD upload replacement batch and download use authenticated native H
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  t.after(()=>new Promise(resolve=>server.close(resolve)));
  const client=new MeterSphereClient({baseUrl:`http://127.0.0.1:${server.address().port}`,agentToken:'synthetic-token',projectId:'legacy-default'});
- for(const action of ['create','detail','update','delete','upload','replace_upload','batch','download']){
-  const args={sourceProjectId:'explicit-context',action,id:'asset',expectedRevision:1,requestId:'stable',base64:'Zml4dHVyZQ==',items:[{id:'asset',expectedRevision:1}],offset:0,chunkSize:1024};
+ for(const action of ['create','detail','update','delete','upload','replace_upload','batch','download','publish','preview_upload','legacy_auto_status','legacy_auto_run','system_items','restore_system_item']){
+  const args={sourceProjectId:'explicit-context',action,confirm:true,headerMode:'FIRST_ROW',id:'asset',expectedRevision:1,requestId:'stable',base64:'Zml4dHVyZQ==',items:[{id:'asset',expectedRevision:1}],offset:0,chunkSize:1024};
   const result=await dataAssetTools[0].handler(client,args);
   assert.equal(result.isError,undefined);
   const call=calls.at(-1);assert.equal(call.path,'/api/mcp');assert.equal(call.token,'Bearer synthetic-token');
   assert.deepEqual(call.body.params,{name:'metersphere.data_asset.manage',arguments:args});
  }
- assert.equal(calls.length,8);
+ assert.equal(calls.length,14);
 });
 
 test('record actions forward immutable version keys and idempotency using the existing token contract', async()=>{

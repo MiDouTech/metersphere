@@ -68,18 +68,26 @@ public class FunctionalCaseXmindService {
     private UserMapper userMapper;
 
     public void downloadXmindTemplate(String projectId, HttpServletResponse response) {
+        response.setContentType("application/octet-stream");response.setCharacterEncoding(java.nio.charset.StandardCharsets.UTF_8.name());
+        response.setHeader("Content-disposition", "attachment;filename=" + java.net.URLEncoder.encode(Translator.get("functional_case_xmind_template"), java.nio.charset.StandardCharsets.UTF_8) + ".xmind");
+        try { writeXmindTemplate(projectId,response.getOutputStream()); }
+        catch (java.io.IOException error) {
+            io.metersphere.functional.asset.service.CaseAssetFailureDiagnostics.record("TEMPLATE_WRITE",java.util.UUID.randomUUID().toString(),error);
+            throw new MSException("用例模板暂时无法生成，请稍后重试");
+        }
+    }
+
+    /** One generator for project and organization asset import contracts. */
+    public void writeXmindTemplate(String projectId, java.io.OutputStream output) {
         List<TemplateCustomFieldDTO> customFields = functionalCaseFileService.getCustomFields(projectId);
-        //默认字段+自定义字段的 options集合
-        Map<String, List<String>> customFieldOptionsMap = functionalCaseFileService.getCustomFieldOptionsMap(customFields);
+        Map<String,List<String>> options = functionalCaseFileService.getCustomFieldOptionsMap(customFields);
         try (InputStream stream = FunctionalCaseXmindService.class.getResourceAsStream(template)) {
-            FunctionalCaseXmindData functionalCaseXmindData = JSON.parseObject(stream, FunctionalCaseXmindData.class);
-            setTemplateCustomFields(functionalCaseXmindData.getChildren(), customFields);
-
-            XmindExportUtil.downloadTemplate(response, functionalCaseXmindData, true, customFieldOptionsMap);
-
-        } catch (Exception e) {
-            LogUtils.error(e.getMessage());
-            throw new MSException(Translator.get("download_template_failed"));
+            FunctionalCaseXmindData data=JSON.parseObject(stream,FunctionalCaseXmindData.class);
+            setTemplateCustomFields(data.getChildren(),customFields);
+            XmindExportUtil.writeTemplate(output,data,true,options);
+        } catch(Exception error) {
+            io.metersphere.functional.asset.service.CaseAssetFailureDiagnostics.record("TEMPLATE_WRITE",java.util.UUID.randomUUID().toString(),error);
+            throw new MSException("用例模板暂时无法生成，请稍后重试");
         }
     }
 

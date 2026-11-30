@@ -1,5 +1,7 @@
 import MSR from '@/api/http/index';
 
+import type { RequestOptions } from '#/axios';
+
 export interface BusinessBranch {
   branchKey: string;
   title: string;
@@ -52,15 +54,20 @@ export interface BusinessDetail {
   versions: BusinessVersion[];
   audit: { eventType: string; actorId: string; versionId: string; reason: string; createTime: number }[];
 }
-export const listBusinessAssets = (projectId: string, keyword = '', archived = false) =>
+export const listBusinessAssets = (
+  projectId: string,
+  keyword = '',
+  archived = false,
+  options: Partial<RequestOptions> = {}
+) =>
   // Active and archived directories are independent requests to the same path.
   // Callers guard stale responses; URL-only cancellation must not cancel either directory.
   MSR.get<BusinessRow[]>(
     { url: '/business-assets', params: { projectId, keyword, archived } },
-    { ignoreCancelToken: true }
+    { ignoreCancelToken: true, ...options }
   );
-export const getBusinessAsset = (projectId: string, id: string) =>
-  MSR.get<BusinessDetail>({ url: `/business-assets/${encodeURIComponent(id)}`, params: { projectId } });
+export const getBusinessAsset = (projectId: string, id: string, options: Partial<RequestOptions> = {}) =>
+  MSR.get<BusinessDetail>({ url: `/business-assets/${encodeURIComponent(id)}`, params: { projectId } }, options);
 export const submitBusinessAsset = (data: BusinessSubmission) =>
   MSR.post<{ assetId: string; versionId: string; status: string; currentVersion: number }>({
     url: '/business-assets',

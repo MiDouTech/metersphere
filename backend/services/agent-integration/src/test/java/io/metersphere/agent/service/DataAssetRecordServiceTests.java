@@ -11,6 +11,7 @@ class DataAssetRecordServiceTests {
  var root=java.nio.file.Path.of("").toAbsolutePath();while(!java.nio.file.Files.exists(root.resolve("backend/framework/domain")))root=root.getParent();
  for(String file:List.of("160__data_assets","167__data_asset_record_usage"))for(String sql:java.nio.file.Files.readString(root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_"+file+".sql")).split(";"))if(!sql.isBlank())jdbc.execute(sql);
  var access=mock(GlobalAssetAccess.class);when(access.authorize(any(),anyString())).thenReturn(new GlobalAssetAccess.Scope("org","user"));
+ jdbc.execute("CREATE TABLE IF NOT EXISTS data_asset_source_quarantine(asset_id varchar(64) primary key,restored boolean default false)");
  var assets=new DataAssetService(jdbc,access);var records=new DataAssetRecordService(jdbc,assets,access);var parser=new DataAssetParser();
  for(String format:List.of("TXT","CSV","JSON")) {
    String field="x".repeat(DataAssetLimits.MAX_BYTES-(format.equals("JSON")?2:0));
@@ -54,6 +55,7 @@ class DataAssetRecordServiceTests {
  var root=java.nio.file.Path.of("").toAbsolutePath();while(!java.nio.file.Files.exists(root.resolve("backend/framework/domain")))root=root.getParent();
  for(String file:List.of("160__data_assets","167__data_asset_record_usage"))for(String sql:java.nio.file.Files.readString(root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_"+file+".sql")).split(";"))if(!sql.isBlank())jdbc.execute(sql);
  var access=mock(GlobalAssetAccess.class);when(access.authorize(any(),anyString())).thenReturn(new GlobalAssetAccess.Scope("org","user"));
+ jdbc.execute("CREATE TABLE IF NOT EXISTS data_asset_source_quarantine(asset_id varchar(64) primary key,restored boolean default false)");
  var assets=new DataAssetService(jdbc,access);var service=new DataAssetRecordService(jdbc,assets,access);
  for(String input:List.of("\"\"","\"\"\n\"\"",",，")) {
    var parser=new DataAssetParser();var parsed=parser.parse(input.getBytes(java.nio.charset.StandardCharsets.UTF_8),"CSV");

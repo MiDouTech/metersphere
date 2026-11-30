@@ -147,6 +147,14 @@ public final class DataAssetErrors {
         "默认分类名称保留，不能创建或重命名", "默认分类不可修改、删除或作为父分类");
     register(values, "DATA_ASSET_READ_FAILED", 500, "记录暂时无法读取");
     register(values, "DATA_ASSET_IDEMPOTENCY_CONFLICT", 409, "操作请求标识已用于其他内容");
+    register(values, "DATA_ASSET_VALIDATION_ERROR", 400, "执行归档文档不能导入为测试数据", "请提供有效版本号", "请提供有效请求标识");
+    register(values, "DATA_ASSET_STATE_CONFLICT", 409, "资产已更新，请刷新后重试");
+    register(values, "DATA_ASSET_IDEMPOTENCY_CONFLICT", 409, "请求标识已用于其他操作");
+    register(values, "CASE_ASSET_TEMPLATE_LIMIT", 400, "用例模板超过30MB限制", "用例模板超过工具返回预算，请在页面下载");
+    register(values, "CASE_ASSET_TEMPLATE_UNAVAILABLE", 503, "用例模板暂时无法生成，请稍后重试");
+    register(values,"DATA_ASSET_SOURCE_QUARANTINED",409,"系统归档不可作为测试数据消费");
+    values.put("TEST_DATASET_NOT_AVAILABLE",new Safe("TEST_DATASET_NOT_AVAILABLE","测试数据当前不可用于执行，请刷新或选择其他数据",409));
+    register(values,"DATA_ASSET_VALIDATION_ERROR",400,"字段配置无效","表头模式无效","JSON对象记录已有字段名，请选择无表头模式","JSON记录结构必须一致","空数据不能设置首行为表头","表头字段不能为空或重复","字段配置数量与数据列数不一致","字段名不能超过255字符","数据行字段数量与表头不一致","各工作表表头必须一致");
     KNOWN = Map.copyOf(values);
   }
 

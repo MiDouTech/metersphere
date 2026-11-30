@@ -20,6 +20,7 @@ class DataAssetLegacyAutoMySqlTests {
    var jdbc=new JdbcTemplate(source(schema));Path root=Path.of("").toAbsolutePath();while(!Files.exists(root.resolve("backend/framework/domain")))root=root.getParent();
    for(String migration:List.of("160__data_assets","166__data_asset_legacy_auto"))for(String sql:Files.readString(root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_"+migration+".sql")).split(";"))if(!sql.isBlank())jdbc.execute(sql);
    jdbc.execute("CREATE TABLE project(id varchar(64),organization_id varchar(64),deleted boolean,enable boolean) COLLATE utf8mb4_general_ci");
+   jdbc.execute("CREATE TABLE agent_execution_archive(id varchar(64),project_id varchar(64))");
    jdbc.execute("CREATE TABLE file_metadata(id varchar(64),ref_id varchar(64),project_id varchar(64),type varchar(16)) COLLATE utf8mb4_general_ci");
    jdbc.update("INSERT INTO project VALUES('p1','org',0,1),('p2','org',0,1),('private','org',0,1)");
    jdbc.update("INSERT INTO file_metadata VALUES('f1',NULL,'p1','CSV'),('f2',NULL,'p2','CSV'),('secret',NULL,'private','CSV')");

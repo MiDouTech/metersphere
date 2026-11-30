@@ -1,5 +1,19 @@
 import MSR from '@/api/http/index';
 
+import type { RequestOptions } from '#/axios';
+
+export type DataHeaderMode = 'FIRST_ROW' | 'NONE';
+export interface DataColumn {
+  key: string;
+  name: string;
+  position: number;
+  sourceKey?: string;
+}
+export interface TabularSchema {
+  headerMode: DataHeaderMode;
+  columns: DataColumn[];
+}
+
 export interface DataAsset {
   id: string;
   name: string;
@@ -18,6 +32,7 @@ export interface DataAsset {
   parseStatus?: string;
   parseJobId?: string;
   parseError?: string;
+  tabularSchema?: TabularSchema;
 }
 export interface DataEdit {
   requestId?: string;
@@ -29,6 +44,7 @@ export interface DataEdit {
   content?: unknown;
   expectedRevision?: number;
   delete?: boolean;
+  tabularSchema?: { headerMode: DataHeaderMode; columns?: DataColumn[] };
 }
 export interface DataVersionMetadata {
   metadata?: { name?: string | null; description?: string | null; categoryId?: string | null; format?: string | null };
@@ -42,7 +58,8 @@ export interface DataVersion extends DataVersionMetadata {
   createTime?: number;
 }
 const base = '/test-data-assets';
-export const listDataAssets = (params: object) => MSR.get<{ items: DataAsset[]; total: number }>({ url: base, params });
+export const listDataAssets = (params: object, options: Partial<RequestOptions> = {}) =>
+  MSR.get<{ items: DataAsset[]; total: number }>({ url: base, params }, options);
 export const getDataAsset = (id: string) => MSR.get<DataAsset>({ url: `${base}/${encodeURIComponent(id)}` });
 export const getDataContent = (id: string, versionId?: string) =>
   MSR.get<DataVersionMetadata & { content: unknown; complete: boolean }>({
@@ -60,10 +77,30 @@ export const batchDataAssets = (items: DataEdit[]) =>
     url: `${base}/batches`,
     data: { items },
   });
-export const uploadDataAsset = (file: File, categoryId?: string, requestId: string = crypto.randomUUID()) =>
-  MSR.uploadFile<DataAsset>({ url: `${base}/uploads`, params: { categoryId, requestId } }, { fileList: [file] });
-export const dataVersions = (id: string) =>
-  MSR.get<DataVersion[]>({ url: `${base}/${encodeURIComponent(id)}/versions` });
+export const uploadDataAsset = (
+  file: File,
+  categoryId?: string,
+  requestId: string = crypto.randomUUID(),
+  headerMode: DataHeaderMode = 'NONE'
+) =>
+  MSR.uploadFile<{ data: DataAsset }>(
+    { url: `${base}/uploads`, params: { categoryId, requestId, headerMode } },
+    { fileList: [file] }
+  ).then((response) => response.data);
+
+export interface DataImportPreview {
+  tabularSchema: TabularSchema;
+  items: { content: unknown; value?: unknown; fields: Record<string, unknown> }[];
+  rowCount: number;
+  format: string;
+}
+export const previewDataAsset = (file: File, headerMode: DataHeaderMode) =>
+  MSR.uploadFile<{ data: DataImportPreview }>(
+    { url: `${base}/uploads/preview`, params: { headerMode } },
+    { fileList: [file] }
+  ).then((response) => response.data);
+export const dataVersions = (id: string, options: Partial<RequestOptions> = {}) =>
+  MSR.get<DataVersion[]>({ url: `${base}/${encodeURIComponent(id)}/versions` }, options);
 
 export const importLegacyData = (projectId: string, fileId: string) =>
   MSR.post<DataAsset>({
@@ -105,10 +142,10 @@ export const publishDataAsset = (id: string, projectId: string, versionId: strin
   });
 
 export const replaceDataFile = (id: string, file: File, expectedRevision: number, requestId: string) =>
-  MSR.uploadFile<DataAsset>(
+  MSR.uploadFile<{ data: DataAsset }>(
     { url: `${base}/${encodeURIComponent(id)}/uploads`, method: 'PUT', params: { expectedRevision, requestId } },
     { fileList: [file] }
-  );
+  ).then((response) => response.data);
 
 export interface DataRecord {
   recordKey: string;
@@ -116,6 +153,7 @@ export interface DataRecord {
   content: unknown;
   used: boolean;
   usedTime?: number;
+  fields?: Record<string, unknown>;
 }
 export interface DataRecordPage {
   versionId: string;
@@ -123,6 +161,7 @@ export interface DataRecordPage {
   total: number;
   page: number;
   pageSize: number;
+  tabularSchema?: TabularSchema;
 }
 export const getDataRecords = (id: string, versionId: string, page: number) =>
   MSR.get<DataRecordPage>({

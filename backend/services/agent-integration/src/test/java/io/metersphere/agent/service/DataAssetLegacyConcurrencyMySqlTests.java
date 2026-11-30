@@ -39,6 +39,7 @@ class DataAssetLegacyConcurrencyMySqlTests {
    jdbc.execute("CREATE TABLE test_asset_relation(source_asset_type varchar(32),target_asset_type varchar(32),source_asset_id varchar(64),target_asset_id varchar(64),project_id varchar(64))");
    jdbc.execute("CREATE TABLE project(id varchar(64),organization_id varchar(64),deleted boolean,enable boolean)");jdbc.update("INSERT INTO project VALUES('p','org',false,true)");
    jdbc.execute("CREATE TABLE data_asset_legacy_job(project_id varchar(64),family_id varchar(64),status varchar(32),update_time bigint,error_code varchar(64),trace_id varchar(64),PRIMARY KEY(project_id,family_id))");
+   jdbc.execute("CREATE TABLE agent_execution_archive(id varchar(64),project_id varchar(64))");
    jdbc.execute("CREATE TABLE file_metadata(id varchar(64),name varchar(255),description varchar(2000),type varchar(16),size bigint,project_id varchar(64),storage varchar(16),create_time bigint,ref_id varchar(64),original_name varchar(255))");
    jdbc.update("INSERT INTO file_metadata VALUES('f1','source1','legacy','JSON',2,'p','MINIO',1,'family','source.json'),('f2','source2','legacy','CSV',4,'p','MINIO',2,'family','source.csv')");
    var global=mock(GlobalAssetAccess.class);when(global.authorize(any(),anyString())).thenReturn(new GlobalAssetAccess.Scope("org","actor"));

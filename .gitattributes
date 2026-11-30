@@ -1,3 +1,6 @@
 scripts/acceptance/*.sh text eol=lf
 # Markdown uses trailing spaces for intentional hard line breaks.
 *.md whitespace=-blank-at-eol
+# Import examples are downloadable bytes; preserve BOM and CRLF across checkouts.
+docs/implementation/test-assets-governance-20261130/examples/* -text whitespace=cr-at-eol
+backend/services/agent-integration/src/main/resources/asset-import-examples/* -text whitespace=cr-at-eol

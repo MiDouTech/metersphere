@@ -9,8 +9,9 @@ import org.springframework.stereotype.Service;
 /** Multiplexed data tools reauthorize current resources before every atomic replay. */
 @Service
 public class AgentDataAssetMcpWriteService {
-  private static final Set<String> READS=Set.of("list","detail","content","versions","job","download","legacy_inventory","records","copy_records");
-  private static final Set<String> WRITES=Set.of("create","update","delete","batch","retry_job","upload","replace_upload","legacy_import","mark_records_used");
+  private static final Set<String> READS=Set.of("list","detail","content","versions","job","download","legacy_inventory","limits","categories","preview_upload","legacy_auto_status","system_items","records","copy_records");
+  private static final Set<String> WRITES=Set.of("create","update","delete","batch","retry_job","upload","replace_upload","legacy_import","mark_records_used","legacy_auto_run","restore_system_item","publish");
+  @jakarta.annotation.Resource private DataAssetSourceGovernanceService sourceGovernance;
   private final AgentOperationExecutor operations;
   private final GlobalAssetAccess global;
   private final AgentBusinessAccess access;
@@ -30,7 +31,7 @@ public class AgentDataAssetMcpWriteService {
     if(inner!=null && !request.equals(inner))throw new MSException("IDEMPOTENCY_CONFLICT");
     // Batch keeps its per-row transactions and persists its own request/job replay state.
     if(kind.equals("batch") || kind.equals("retry_job")) { authorize(kind,args); return action.get(); }
-    var identity=global.authorize(text(args,"sourceProjectId"),"mark_records_used".equals(kind)?"TEST_DATA_ASSET:READ":"TEST_DATA_ASSET:READ+UPDATE");
+    var identity=global.authorize(text(args,"sourceProjectId"),Set.of("mark_records_used","publish").contains(kind)?"TEST_DATA_ASSET:READ":"TEST_DATA_ASSET:READ+UPDATE");
     args.put("_replayOrganization",identity.organizationId());args.put("_replayActor",identity.actorId());
     // All mutation results and their database changes commit together; upload dispatch uses afterCommit.
     return operations.execute("data_asset."+kind,request,args,Map.class,
@@ -38,7 +39,10 @@ public class AgentDataAssetMcpWriteService {
   }
   private void authorize(String kind,Map<String,Object> args) {
     String project=text(args,"sourceProjectId");
-    var scope=global.authorize(project,"mark_records_used".equals(kind)?"TEST_DATA_ASSET:READ":"TEST_DATA_ASSET:READ+UPDATE");
+    var scope=global.authorize(project,Set.of("mark_records_used","publish").contains(kind)?"TEST_DATA_ASSET:READ":"TEST_DATA_ASSET:READ+UPDATE");
+    if("restore_system_item".equals(kind))sourceGovernance.authorizeRestore(project,text(args,"id"));
+    if("publish".equals(kind) && (!Boolean.TRUE.equals(args.get("confirm")) || !access.userHasPermission(scope.actorId(),project,"TEST_ASSET_VERSION:MANAGE")))throw AgentBusinessAccess.denied();
+    if(Set.of("legacy_auto_run","restore_system_item").contains(kind) && (!Boolean.TRUE.equals(args.get("confirm")) || !access.userHasPermission(scope.actorId(),project,"PROJECT_FILE_MANAGEMENT:READ")))throw AgentBusinessAccess.denied();
     if(Set.of("create","upload").contains(kind)) {
       var mapped=jdbc.queryForList("SELECT asset_id FROM data_asset_request WHERE organization_id=? AND actor_id=? AND request_id=?",String.class,scope.organizationId(),scope.actorId(),text(args,"requestId"));
       if(mapped.size()>1)throw AgentBusinessAccess.denied();
@@ -50,7 +54,7 @@ public class AgentDataAssetMcpWriteService {
           throw AgentBusinessAccess.denied();
       }
     }
-    if(Set.of("update","delete","replace_upload","mark_records_used").contains(kind))asset(scope,text(args,"id"));
+    if(Set.of("update","delete","replace_upload","mark_records_used","restore_system_item","publish").contains(kind))asset(scope,text(args,"id"));
     if("batch".equals(kind)) {
       if(!(args.get("items") instanceof List<?> items) || items.isEmpty() || items.size()>100)throw new MSException("AGENT_VALIDATION_ERROR");
       for(Object item:items) {

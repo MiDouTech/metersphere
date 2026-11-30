@@ -7,7 +7,7 @@
     <div class="asset-toolbar">
       <div class="asset-actions">
         <a-button v-if="canWrite" type="primary" @click="create">新建业务理解</a-button>
-        <a-button v-if="canWrite" @click="businessFile?.click()">上传文档</a-button>
+        <a-button v-if="canWrite" @click="businessFile?.click()">上传文档</a-button><AssetImportGuide kind="business" />
         <input
           v-if="canWrite"
           ref="businessFile"
@@ -42,7 +42,13 @@
         <a-tree :data="tree" @select="selectCategory" />
       </aside>
       <section class="asset-panel business-list">
-        <a-table :scroll="{ x: 1100 }" :data="filtered" :loading="loading" row-key="id">
+        <AssetTable
+          table-key="business-assets-1"
+          :scroll="{ x: 1100 }"
+          :data="filtered"
+          :loading="loading"
+          row-key="id"
+        >
           <template #empty
             ><a-empty :description="error ? '业务资产加载失败，请重试' : '暂无业务资产，可新建或由 AI 探索后上传'"
           /></template>
@@ -75,7 +81,7 @@
                   <a-link v-if="canWrite && !archived" @click="edit(record)">编辑与归类</a-link>
                   <a-link @click="versions(record)">资产版本</a-link>
                   <a-dropdown v-if="canWrite">
-                    <a-link>更多</a-link>
+                    <a-button size="small" aria-label="更多操作">更多 <icon-down /></a-button>
                     <template #content>
                       <a-doption v-if="!archived" @click="prepareMerge(record)">合并</a-doption>
                       <a-doption @click="archive(record)">{{ archived ? '恢复' : '归档' }}</a-doption>
@@ -85,7 +91,7 @@
               </template></a-table-column
             >
           </template>
-        </a-table>
+        </AssetTable>
       </section>
     </div>
     <a-drawer v-model:visible="detailVisible" title="业务理解" :width="800" unmount-on-close>
@@ -212,6 +218,7 @@
   import { useRoute, useRouter } from 'vue-router';
   import { Message } from '@arco-design/web-vue';
 
+  import AssetImportGuide from './components/AssetImportGuide.vue';
   import TestAssetPage from './components/TestAssetPage.vue';
 
   import MSR from '@/api/http/index';
@@ -223,9 +230,12 @@
     submitBusinessAsset,
   } from '@/api/modules/business-assets';
   import useAppStore from '@/store/modules/app';
+  import { readBusinessImport } from '@/utils/assetImportTemplates';
   import businessAssetError from '@/utils/businessAssetError';
   import { businessAssetTree, matchesBusinessCategory } from '@/utils/businessAssetTree';
   import { hasAnyPermission } from '@/utils/permission';
+
+  import AssetTable from './components/AssetTable';
 
   const businessFile = ref<HTMLInputElement>();
   const globalScope = '';
@@ -489,26 +499,16 @@
       if (file.size > 1500000) throw new Error('size');
       const content = await file.text();
       if (project !== app.currentOrgId || editorKey !== form.value.idempotencyKey) return;
-      create();
-      if (file.name.endsWith('.json')) {
-        const parsed = JSON.parse(content) as BusinessSubmission;
-        if (parsed.schemaVersion !== '1.0' || !parsed.scope || !parsed.document || !Array.isArray(parsed.branches))
-          throw new Error('format');
-        form.value = {
-          ...parsed,
-          projectId: globalScope,
-          idempotencyKey: crypto.randomUUID(),
-          source: undefined,
-        };
-        pages.value = parsed.scope.pageKeys.join('\n');
-      } else {
-        form.value.title = file.name.replace(/\.md$/i, '');
-        form.value.document.content = content;
-        form.value.changeSummary = '上传业务理解文档';
+      const result = readBusinessImport(file.name, content);
+      if (!result.ok) {
+        error.value = result.message;
+        return;
       }
+      create();
+      form.value = { ...result.value, projectId: globalScope, idempotencyKey: crypto.randomUUID(), source: undefined };
+      pages.value = result.value.scope.pageKeys.join('\n');
     } catch (failure) {
       error.value = businessAssetError(failure, '文件读取失败，请上传 1.5 MB 以内的 Markdown 或符合协议的 JSON。');
-      editorVisible.value = false;
     } finally {
       input.value = '';
     }

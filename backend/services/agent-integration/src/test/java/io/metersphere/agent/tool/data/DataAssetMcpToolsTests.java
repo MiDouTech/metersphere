@@ -8,6 +8,29 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class DataAssetMcpToolsTests {
+ @Test void tokenPreviewRetainsProjectAndBothAuthorizationChecks() throws Exception {
+  var jdbc=mock(org.springframework.jdbc.core.JdbcTemplate.class);var business=mock(AgentBusinessAccess.class);
+  var token=new io.metersphere.system.domain.AgentToken();token.setUserId("actor");token.setProjectIds("[\"p\",\"foreign\"]");when(business.activeToken()).thenReturn(token);
+  when(jdbc.queryForList(anyString(),eq(String.class),eq("p"))).thenReturn(List.of("org"));
+  when(jdbc.queryForList(anyString(),eq(String.class),eq("foreign"))).thenReturn(List.of("foreign-org"));
+  when(jdbc.queryForObject(anyString(),eq(Long.class),any(),any())).thenReturn(1L);
+  var permitted=new java.util.concurrent.atomic.AtomicBoolean(true);
+  when(jdbc.queryForObject(anyString(),eq(Long.class),any(),any(),any(),any())).thenAnswer(call->permitted.get()&&"org".equals(call.getArgument(2))?1L:0L);
+  var global=new GlobalAssetAccess(jdbc,business);var worker=new DataAssetParseJobService(jdbc,global,new DataAssetParser());
+  var config=new DataAssetMcpTools();org.springframework.test.util.ReflectionTestUtils.setField(config,"globalAccess",global);
+  var tool=config.dataAssetManage(mock(DataAssetService.class),mock(DataAssetBatchService.class),worker,mock(DataAssetLegacyService.class));
+  io.metersphere.agent.security.AgentTokenContext.set(token);
+  try {
+   for(String mode:List.of("FIRST_ROW","NONE")) {
+    var result=(Map<?,?>)tool.execute(Map.of("sourceProjectId","p","action","preview_upload","fileName","sample.csv","headerMode",mode,"base64",Base64.getEncoder().encodeToString("编号\n001".getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+    assertEquals(mode,((Map<?,?>)result.get("tabularSchema")).get("headerMode"));assertSame(token,io.metersphere.agent.security.AgentTokenContext.get());
+   }
+   for(String project:List.of("outside","foreign"))assertThrows(RuntimeException.class,()->tool.execute(Map.of("sourceProjectId",project,"action","preview_upload","fileName","x.csv","headerMode","FIRST_ROW","base64","YQox")));
+   permitted.set(false);assertThrows(RuntimeException.class,()->tool.execute(Map.of("sourceProjectId","p","action","preview_upload","fileName","x.csv","base64","YQ==")));
+   assertThrows(RuntimeException.class,()->worker.preview("a".getBytes(),"x.csv","NONE"));
+   assertTrue(mockingDetails(jdbc).getInvocations().stream().noneMatch(call->Set.of("update","execute","batchUpdate").contains(call.getMethod().getName())));
+  } finally {io.metersphere.agent.security.AgentTokenContext.clear();}
+ }
  @Test void uploadCapacitySchemaAndPreDecodeGuardUseThirtyMiB() {
  assertEquals(41943040,DataAssetMcpTools.MAX_BASE64);
  var tool=new DataAssetMcpTools().dataAssetManage(mock(DataAssetService.class),mock(DataAssetBatchService.class),mock(DataAssetParseJobService.class),mock(DataAssetLegacyService.class));
@@ -207,7 +230,7 @@ class DataAssetMcpToolsTests {
     var batches = mock(DataAssetBatchService.class);
     var legacy = mock(DataAssetLegacyService.class);
     var tool = new DataAssetMcpTools().dataAssetManage(service, batches, jobs, legacy);
-    when(jobs.upload(eq("project"), any(), eq("data.json"), isNull(), isNull(), eq("request")))
+    when(jobs.upload(eq("project"), any(), eq("data.json"), isNull(), isNull(), eq("request"), eq("NONE")))
         .thenReturn(Map.of("id", "asset", "jobId", "job"));
     assertEquals(
         Map.of("id", "asset", "jobId", "job"),
@@ -230,6 +253,16 @@ class DataAssetMcpToolsTests {
             eq("data.json"),
             isNull(),
             isNull(),
-            eq("request"));
+            eq("request"), eq("NONE"));
   }
+  @Test void uploadAndReplacementForwardExplicitHeaderInterpretation() {
+    var service=mock(DataAssetService.class);var jobs=mock(DataAssetParseJobService.class);
+    var tool=new DataAssetMcpTools().dataAssetManage(service,mock(DataAssetBatchService.class),jobs,mock(DataAssetLegacyService.class));
+    for(String action:List.of("upload","replace_upload")) {
+      tool.execute(Map.of("sourceProjectId","project","action",action,"id","asset","fileName","data.csv","base64","YSxi","requestId","stable","expectedRevision",1,"headerMode","FIRST_ROW"));
+    }
+    verify(jobs).upload(eq("project"),any(),eq("data.csv"),isNull(),isNull(),eq("stable"),eq("FIRST_ROW"));
+    verify(jobs).replace(eq("project"),eq("asset"),eq(1),any(),eq("data.csv"),eq("stable"),eq("FIRST_ROW"));
+  }
+
 }

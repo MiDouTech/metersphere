@@ -74,7 +74,7 @@ public class AgentTestDataLeaseService {
               (String) task.get("project_id"), actors.getFirst(), "TEST_DATA_ASSET:READ");
       var available =
           jdbc.queryForList(
-              "SELECT id FROM data_asset WHERE id=? AND organization_id=? AND deleted=0 FOR UPDATE",
+              "SELECT id FROM data_asset WHERE id=? AND organization_id=? AND deleted=0 AND NOT EXISTS (SELECT 1 FROM data_asset_source_quarantine q WHERE q.asset_id=data_asset.id AND q.restored=0) FOR UPDATE",
               datasetId,
               scope.organizationId());
       if (available.size() != 1) throw new MSException("TEST_DATASET_NOT_AVAILABLE");

@@ -49,7 +49,7 @@ public class DataAssetLegacyService {
             + " BINARY(256)) LEFT JOIN data_asset_source s ON CAST(s.source_file_id AS"
             + " BINARY(256))=CAST(f.id AS BINARY(256)) WHERE f.project_id=? AND p.organization_id=?"
             + " AND p.deleted=0 AND UPPER(f.type) IN ('CSV','JSON','TXT','XLS','XLSX') GROUP BY"
-            + " COALESCE(NULLIF(f.ref_id,''),f.id)",
+            + " COALESCE(NULLIF(f.ref_id,''),f.id) HAVING SUM(NOT (" + DataAssetSourcePolicy.userFile("f") + "))=0",
         project,
         scope.organizationId());
   }
@@ -74,6 +74,10 @@ public class DataAssetLegacyService {
                 + " COALESCE(NULLIF(ref_id,''),id)=? ORDER BY create_time,id FOR UPDATE",
             project,
             family);
+    Long systemFiles = jdbc.queryForObject(
+        "SELECT COUNT(*) FROM file_metadata f WHERE f.project_id=? AND COALESCE(NULLIF(f.ref_id,''),f.id)=? AND NOT ("
+            + DataAssetSourcePolicy.userFile("f") + ")", Long.class, project, family);
+    if (systemFiles != null && systemFiles > 0) throw new MSException("执行归档文档不能导入为测试数据");
     if (versions.size() > DataAssetLimits.LEGACY_MAX_VERSIONS
         || versions.stream().mapToLong(v -> ((Number) v.get("size")).longValue()).sum()
             > DataAssetLimits.LEGACY_MAX_BYTES) throw new MSException("单次迁移最多50个版本且总量不超过150MB");

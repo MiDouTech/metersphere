@@ -62,6 +62,10 @@ public class XmindExportUtil {
         }
     }
 
+    public static void writeTemplate(java.io.OutputStream output,FunctionalCaseXmindData data,boolean template,Map<String,List<String>> options) throws java.io.IOException,org.xmind.core.CoreException {
+        createXmindByCaseData(data,template,options,null,null).save(output);
+    }
+
     private static IWorkbook createXmindByCaseData(FunctionalCaseXmindData caseData, boolean template, Map<String, List<String>> customFieldOptionsMap, FunctionalCaseExportRequest request, List<TemplateCustomFieldDTO> templateCustomFields) {
         // 创建思维导图的工作空间
         IWorkbookBuilder workbookBuilder = Core.getWorkbookBuilder();
@@ -256,13 +260,13 @@ public class XmindExportUtil {
     private static String getComment(TemplateCustomFieldDTO templateCustomFieldDTO, Map<String, List<String>> customFieldOptionsMap) {
         String comment = "";
         if (StringUtils.equalsAnyIgnoreCase(templateCustomFieldDTO.getType(), CustomFieldType.MULTIPLE_MEMBER.name(), CustomFieldType.MEMBER.name())) {
-            if (templateCustomFieldDTO.getRequired()) {
+            if (Boolean.TRUE.equals(templateCustomFieldDTO.getRequired())) {
                 comment = Translator.get("required").concat(",").concat(Translator.get("excel.template.member"));
             } else {
                 comment = Translator.get("excel.template.not_required").concat(",").concat(Translator.get("excel.template.member"));
             }
         } else {
-            if (templateCustomFieldDTO.getRequired()) {
+            if (Boolean.TRUE.equals(templateCustomFieldDTO.getRequired())) {
                 if (CollectionUtils.isNotEmpty(templateCustomFieldDTO.getOptions())) {
                     comment = Translator.get("required").concat("：").concat(Translator.get("options")).concat(JSON.toJSONString(customFieldOptionsMap.get(templateCustomFieldDTO.getFieldName())));
                 } else {
