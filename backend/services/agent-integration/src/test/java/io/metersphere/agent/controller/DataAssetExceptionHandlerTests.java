@@ -13,6 +13,40 @@ import org.springframework.test.web.servlet.*;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class DataAssetExceptionHandlerTests {
+  @Test void tabularValidationMessagesAreSafeClientErrors() {
+    for(String message:List.of("字段配置无效","表头模式无效","JSON对象记录已有字段名，请选择无表头模式","JSON记录结构必须一致","空数据不能设置首行为表头","表头字段不能为空或重复","字段配置数量与数据列数不一致","字段名不能超过255字符","数据行字段数量与表头不一致","各工作表表头必须一致")) {
+      var mapped=DataAssetErrors.map(new MSException(message));assertEquals(400,mapped.status(),message);assertEquals("DATA_ASSET_VALIDATION_ERROR",mapped.code());assertEquals(message,mapped.message());
+    }
+    assertEquals(500,DataAssetErrors.map(new MSException("private-unrecognized-schema-error")).status());
+  }
+  @Test void realUploadPreviewAndSchemaPutExposeValidationBoundary() throws Exception {
+    var access=mock(GlobalAssetAccess.class);when(access.authorize(any(),anyString())).thenReturn(new GlobalAssetAccess.Scope("org","actor"));
+    var worker=new DataAssetParseJobService(mock(org.springframework.jdbc.core.JdbcTemplate.class),access,new DataAssetParser());
+    var boundary=MockMvcBuilders.standaloneSetup(new DataAssetController(service,new DataAssetParser(),mock(DataAssetBatchService.class),mock(DataAssetLegacyService.class),worker)).setControllerAdvice(new DataAssetExceptionHandler()).build();
+    for(String text:List.of("a,a\n1,2","a,b\n1")) {
+      var file=new org.springframework.mock.web.MockMultipartFile("file","sample.csv","text/csv",text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      var result=boundary.perform(multipart("/test-data-assets/uploads/preview").file(file).param("headerMode","FIRST_ROW").accept(org.springframework.http.MediaType.APPLICATION_JSON)).andReturn();
+      assertEquals(400,result.getResponse().getStatus());assertEquals("DATA_ASSET_VALIDATION_ERROR",body(result).get("code"));assertNotNull(body(result).get("traceId"));
+    }
+    when(service.save(eq("asset"),anyMap())).thenThrow(new MSException("字段配置数量与数据列数不一致"));
+    var result=boundary.perform(put("/test-data-assets/asset").contentType(org.springframework.http.MediaType.APPLICATION_JSON).accept(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"expectedRevision\":1,\"tabularSchema\":{\"headerMode\":\"NONE\",\"columns\":[{\"name\":\"编号\"}]}}")).andReturn();
+    assertEquals(400,result.getResponse().getStatus());assertEquals("DATA_ASSET_VALIDATION_ERROR",body(result).get("code"));assertEquals("字段配置数量与数据列数不一致",body(result).get("message"));
+  }
+  @Test void unavailableLeaseUsesSafeConflictBoundary() {
+    var response=new AgentExecutionExceptionHandler(new AgentSafeErrorMapper()).business(new MSException("TEST_DATASET_NOT_AVAILABLE"),new org.springframework.mock.web.MockHttpServletRequest());
+    assertEquals(409,DataAssetErrors.map(new MSException("TEST_DATASET_NOT_AVAILABLE")).status());
+    assertEquals(409,response.getStatusCode().value());assertEquals("TEST_DATASET_NOT_AVAILABLE",response.getBody().getCode());
+    assertEquals("测试数据当前不可用于执行，请刷新或选择其他数据",response.getBody().getMessage());assertNotNull(response.getBody().getTraceId());
+  }
+  @Test void quarantinedRecordsUseSafeConflictBoundary() throws Exception {
+    var records=mock(DataAssetRecordService.class);
+    when(records.page(isNull(),eq("archived"),isNull(),eq(1),eq(100))).thenThrow(new MSException("系统归档不可作为测试数据消费"));
+    var boundary=MockMvcBuilders.standaloneSetup(new DataAssetRecordController(records)).setControllerAdvice(new DataAssetExceptionHandler()).build();
+    var result=boundary.perform(get("/test-data-assets/archived/records").accept(org.springframework.http.MediaType.APPLICATION_JSON)).andReturn();
+    assertEquals(409,result.getResponse().getStatus());
+    var error=body(result);assertEquals("DATA_ASSET_SOURCE_QUARANTINED",error.get("code"));
+    assertEquals("系统归档不可作为测试数据消费",error.get("message"));assertNotNull(error.get("traceId"));
+  }
   @Test
   void globalCatalogRejectsUnsupportedTypesBeforeLegacyDispatch() {
     var access = mock(GlobalAssetAccess.class);

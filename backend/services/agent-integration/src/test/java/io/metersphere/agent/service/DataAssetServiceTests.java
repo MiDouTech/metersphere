@@ -97,8 +97,9 @@ class DataAssetServiceTests {
             "old-category",
             "format",
             "JSON");
-    assertEquals(expected, service.content(id, version).get("metadata"));
-    assertEquals(expected, service.versions(id).get(1).get("metadata"));
+    assertTrue(((Map<?,?>)service.content(id,version).get("metadata")).entrySet().containsAll(expected.entrySet()));
+    assertEquals("NONE",((Map<?,?>)((Map<?,?>)service.content(id,version).get("metadata")).get("tabularSchema")).get("headerMode"));
+    assertTrue(((Map<?,?>)service.versions(id).get(1).get("metadata")).entrySet().containsAll(expected.entrySet()));
     assertEquals(true, service.content(id, version).get("metadataAvailable"));
     assertEquals("ASSET_VERSION", service.content(id, version).get("metadataSource"));
     assertEquals("new name", ((Map<?, ?>) service.content(id, null).get("metadata")).get("name"));
@@ -198,6 +199,8 @@ class DataAssetServiceTests {
     jdbc.execute(
         "CREATE TABLE ai_test_data_lease(dataset_id varchar(64),status varchar(32),expires_at"
             + " bigint)");
+    jdbc.execute("CREATE TABLE data_asset_source_quarantine(asset_id varchar(64),restored boolean)");
+    jdbc.execute("CREATE TABLE agent_execution_archive(id varchar(64),project_id varchar(64))");
     jdbc.execute("CREATE TABLE ai_execution_task(id varchar(64),status varchar(32))");
     var access = mock(GlobalAssetAccess.class);
     when(access.authorize(isNull(), anyString()))

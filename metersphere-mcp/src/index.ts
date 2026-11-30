@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { bugTransferTools } from "./tools/bugTransfer.js";
 import { caseLibraryTools } from "./tools/caseLibrary.js";
 import { managedExecutionTools } from "./tools/managedExecution.js";
+import { caseAssetTools } from "./tools/caseAssets.js";
 import { businessAssetTools } from "./tools/businessAssets.js";
 import { dataAssetTools } from "./tools/dataAssets.js";
 import { sharedConfigurationTools } from "./tools/sharedConfigurations.js";
@@ -61,6 +62,7 @@ const tools: ToolDef[] = [
   ...dataAssetTools,
   ...sharedConfigurationTools,
   ...businessAssetTools,
+  ...caseAssetTools,
   ...managedExecutionTools,
   ...caseLibraryTools,
   ...caseExportTools,

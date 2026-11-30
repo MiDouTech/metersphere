@@ -5,10 +5,32 @@
         ><h3>{{ table.name }}</h3
         ><div class="content-table" tabindex="0" role="region" :aria-label="table.name"
           ><table
+            :style="{
+              tableLayout: 'fixed',
+              width: `${
+                (table.rows[0] || []).length * 180 +
+                Object.entries(columnWidths)
+                  .filter(([key]) => key.startsWith(`${index}:`))
+                  .reduce((sum, [, width]) => sum + width - 180, 0)
+              }px`,
+            }"
             ><caption>{{ table.name }}</caption
             ><thead
               ><tr
-                ><th v-for="(_, column) in table.rows[0] || []" :key="column" scope="col">{{ column + 1 }}</th></tr
+                ><th
+                  v-for="(_, column) in table.rows[0] || []"
+                  :key="column"
+                  scope="col"
+                  :style="{ width: `${widthFor(index, column)}px` }"
+                  ><AssetColumnHeader
+                    :label="`列${column + 1}`"
+                    :width="widthFor(index, column)"
+                    :initial-width="180"
+                    :preference-key="`content-${index}-${column}`"
+                    @resize="(value) => (columnWidths[`${index}:${column}`] = value)"
+                    >{{ column + 1 }}</AssetColumnHeader
+                  ></th
+                ></tr
               ></thead
             ><tbody
               ><tr
@@ -30,13 +52,17 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, reactive, watch } from 'vue';
+  import { computed, reactive, ref, watch } from 'vue';
+
+  import AssetColumnHeader from './AssetColumnHeader.vue';
 
   const props = defineProps<{ value: unknown; format?: string }>();
   const isTable = computed(() => ['CSV', 'XLS', 'XLSX'].includes(props.format || 'JSON'));
   const textContent = computed(() =>
     props.format === 'TXT' ? String(props.value ?? '') : JSON.stringify(props.value, null, 2)
   );
+  const columnWidths = ref<Record<string, number>>({});
+  const widthFor = (table: number, column: number) => columnWidths.value[`${table}:${column}`] || 180;
   const pages = reactive<Record<number, number>>({});
   watch(
     () => props.value,

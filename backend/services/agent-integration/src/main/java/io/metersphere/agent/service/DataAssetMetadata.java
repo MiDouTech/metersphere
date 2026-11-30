@@ -28,11 +28,16 @@ final class DataAssetMetadata {
   }
 
   static String encode(Object name, Object description, Object category, Object format) {
+    return encode(name, description, category, format, null);
+  }
+
+  static String encode(Object name,Object description,Object category,Object format,Object schema) {
     var value = new LinkedHashMap<String, Object>();
     value.put("name", name);
     value.put("description", description);
     value.put("categoryId", category);
     value.put("format", format);
+    if(schema != null)value.put("tabularSchema",schema);
     try {
       return JSON.writeValueAsString(value);
     } catch (Exception e) {
@@ -53,7 +58,7 @@ final class DataAssetMetadata {
           JSON.readValue(
               value, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
       var result = new LinkedHashMap<String, Object>();
-      for (String key : List.of("name", "description", "categoryId", "format"))
+      for (String key : List.of("name", "description", "categoryId", "format", "tabularSchema"))
         if (decoded.containsKey(key)) result.put(key, decoded.get(key));
       return result;
     } catch (Exception e) {

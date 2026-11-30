@@ -140,7 +140,13 @@ export function hasRouteVisible(routeName?: string | symbol | null, typeList = [
   return sets.some((set) => set?.visibleRoutes?.includes(normalizedName));
 }
 
+function hasNavigationRoles(route: RouteLocationNormalized | RouteRecordRaw | RouteRecordNormalized) {
+  return route.meta?.roles?.includes('*') || hasAnyPermission(route.meta?.roles || []);
+}
+
 function hasRouteResourceVisible(route: RouteLocationNormalized | RouteRecordRaw | RouteRecordNormalized) {
+  // Wildcard routes are navigation containers; their content APIs retain authorization.
+  if (route.meta?.roles?.includes('*')) return true;
   return hasPageVisible(route.meta?.resourceCode as string | undefined) && hasRouteVisible(route.name);
 }
 
@@ -295,7 +301,7 @@ export function topLevelMenuHasPermission(route: RouteLocationNormalized | Route
 // 有权限的第一个路由名，如果没有找到则返回IndexRoute
 export function getFirstRouteNameByPermission(routerList: RouteRecordNormalized[]) {
   const currentRoute = routerList
-    .filter((item) => !item.meta.hideInMenu && hasRouteResourceVisible(item) && hasAnyPermission(item.meta.roles || []))
+    .filter((item) => !item.meta.hideInMenu && hasRouteResourceVisible(item) && hasNavigationRoles(item))
     .sort((a, b) => {
       // 如果 a 和 b 都有 order，按照 order 的值进行升序排序
       if (a.meta.order !== undefined && b.meta.order !== undefined) {
@@ -318,9 +324,7 @@ export function getFirstRouteNameByPermission(routerList: RouteRecordNormalized[
 // 判断当前路由名有没有权限
 export function routerNameHasPermission(routerName: string, routerList: RouteRecordNormalized[]) {
   const currentRoute = routerList.find((item) => item.name === routerName);
-  return currentRoute
-    ? hasRouteResourceVisible(currentRoute) && hasAnyPermission(currentRoute.meta?.roles || [])
-    : false;
+  return currentRoute ? hasRouteResourceVisible(currentRoute) && hasNavigationRoles(currentRoute) : false;
 }
 
 /** Prefer functional cases when entering a project, without bypassing module or route permissions. */
@@ -361,7 +365,7 @@ export function getFirstRouterNameByCurrentRoute(parentName: string) {
   const currentRoute = findRouteByName(parentName);
   if (currentRoute) {
     const hasAuthChildrenRouter = currentRoute.children.find(
-      (item) => !item.meta?.hideInMenu && hasRouteResourceVisible(item) && hasAnyPermission(item.meta?.roles || [])
+      (item) => !item.meta?.hideInMenu && hasRouteResourceVisible(item) && hasNavigationRoles(item)
     );
     return hasAuthChildrenRouter ? hasAuthChildrenRouter.name : parentName;
   }

@@ -200,15 +200,24 @@ public class TestAssetCatalogService {
     String resolvedProjectId = agentProjectService.resolveProjectId(projectId);
     String type = requireCatalogType(assetType);
     assertPermission(type);
+    return publishAuthorized(resolvedProjectId,type,assetId,StringUtils.defaultIfBlank(SessionUtils.getUserId(), AgentExecutionActorContext.get()));
+  }
+
+  @Transactional(rollbackFor = Exception.class)
+  public TestAssetCatalogItemDTO sourcePublishAsset(String hint,String projectId,String assetType,String assetId) {
+    String type=requireCatalogType(assetType);
+    String project=authorizeSource(hint,projectId,type);
+    sourceBusinessAccess.project(project,"TEST_ASSET_VERSION:MANAGE",true);
+    return publishAuthorized(project,type,assetId,globalAssetAccess.context(hint).actorId());
+  }
+
+  private TestAssetCatalogItemDTO publishAuthorized(String resolvedProjectId,String type,String assetId,String actor) {
     TestAssetCatalogItemDTO item =
         "EVIDENCE".equals(type)
             ? evidenceCatalog.detail(resolvedProjectId, StringUtils.trim(assetId))
             : mapper.selectCatalogItem(resolvedProjectId, type, StringUtils.trim(assetId));
     if (item == null) throw new MSException("ASSET_NOT_FOUND");
-    TestAssetVersionDTO version =
-        publish(
-            item,
-            StringUtils.defaultIfBlank(SessionUtils.getUserId(), AgentExecutionActorContext.get()));
+    TestAssetVersionDTO version = publish(item,actor);
     if (StringUtils.isBlank(version.getPublishedBy()))
       throw new MSException("ASSET_PUBLICATION_ACTOR_REQUIRED");
     attachLatestPublishedVersion(item);
@@ -221,10 +230,20 @@ public class TestAssetCatalogService {
     String resolvedProjectId = agentProjectService.resolveProjectId(projectId);
     String type = requireCatalogType(assetType);
     assertPermission(type);
-    if ("EVIDENCE".equals(type))
-      evidenceCatalog.detail(resolvedProjectId, StringUtils.trim(assetId));
-    return versionService.deprecate(
-        StringUtils.trim(versionId), resolvedProjectId, type, StringUtils.trim(assetId));
+    return deprecateAuthorized(resolvedProjectId,versionId,type,assetId);
+  }
+
+  @Transactional(rollbackFor = Exception.class)
+  public TestAssetVersionDTO sourceDeprecateVersion(String hint,String projectId,String versionId,String assetType,String assetId) {
+    String type=requireCatalogType(assetType);
+    String project=authorizeSource(hint,projectId,type);
+    sourceBusinessAccess.project(project,"TEST_ASSET_VERSION:MANAGE",true);
+    return deprecateAuthorized(project,versionId,type,assetId);
+  }
+
+  private TestAssetVersionDTO deprecateAuthorized(String resolvedProjectId,String versionId,String type,String assetId) {
+    if ("EVIDENCE".equals(type))evidenceCatalog.detail(resolvedProjectId,StringUtils.trim(assetId));
+    return versionService.deprecate(StringUtils.trim(versionId),resolvedProjectId,type,StringUtils.trim(assetId));
   }
 
   // A rejected read is a preflight BLOCKED result, not a failed business write.

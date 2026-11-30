@@ -249,6 +249,9 @@ test('asynchronous upload exposes parse failure and retries durable job', async 
   });
   await flushPromises();
   await h.state.upload({ target: { files: [{ name: 'data.csv' }], value: 'selected' } });
+  assert.equal(h.state.uploadPreviewVisible, true);
+  assert.equal(h.state.parseStatus, '');
+  await h.state.confirmUpload('NONE');
   assert.equal(h.state.parseStatus, 'FAILED');
   await h.state.retryParse();
   assert.equal(retries, 1);
@@ -1741,5 +1744,49 @@ test('legacy base-key outbox coexists with request entries and marking removes o
     marks.map((m) => m[1]),
     ['historical', 'historical']
   );
+  h.wrapper.unmount();
+});
+
+test('upload retries preserve identity while category change and successful reselect rotate identity', async () => {
+  const requests = [];
+  let reject = true;
+  const h = setup({ uploadDataAsset: async (...args) => { requests.push(args); if (reject) throw new Error('network'); return { id: 'uploaded' }; } });
+  await flushPromises();
+  const file = { name: 'same.csv', size: 12, lastModified: 17 };
+  h.state.upload({ target: { files: [file], value: 'selected' } });
+  await h.state.confirmUpload('NONE');
+  await h.state.confirmUpload('NONE');
+  assert.equal(requests[0][2], requests[1][2]);
+  h.state.categoryId = 'another-category';
+  await h.state.confirmUpload('NONE');
+  assert.notEqual(requests[1][2], requests[2][2]);
+  reject = false;
+  await h.state.confirmUpload('NONE');
+  assert.equal(requests[2][2], requests[3][2]);
+  h.state.upload({ target: { files: [file], value: 'selected' } });
+  await h.state.confirmUpload('NONE');
+  assert.notEqual(requests[3][2], requests[4][2]);
+  h.wrapper.unmount();
+});
+
+test('organization switch clears upload busy and obsolete finally cannot clear a newer upload', async () => {
+  const pending = [];
+  const h = setup({ uploadDataAsset: (...args) => new Promise((resolve) => pending.push({ args, resolve })) });
+  await flushPromises();
+  const file = { name: 'same.csv', size: 12, lastModified: 17 };
+  h.state.upload({ target: { files: [file], value: 'selected' } });
+  const old = h.state.confirmUpload('NONE');
+  assert.equal(h.state.busy, true);
+  h.state.app.currentOrgId = 'org-next';
+  await vue.nextTick();
+  assert.equal(h.state.busy, false);
+  h.state.upload({ target: { files: [file], value: 'selected' } });
+  const current = h.state.confirmUpload('NONE');
+  assert.equal(h.state.busy, true);
+  assert.notEqual(pending[0].args[2], pending[1].args[2]);
+  pending[0].resolve({ id: 'old' }); await old;
+  assert.equal(h.state.busy, true);
+  pending[1].resolve({ id: 'current' }); await current;
+  assert.equal(h.state.busy, false);
   h.wrapper.unmount();
 });

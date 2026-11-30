@@ -26,6 +26,7 @@ class DataAssetRecordMySqlTests {
    var ds1=source(schema);var ds2=source(schema);var jdbc=spy(new JdbcTemplate(ds1));
    Path root=Path.of("").toAbsolutePath();while(!Files.exists(root.resolve("backend/framework/domain")))root=root.getParent();
    for(String migration:List.of("160__data_assets","167__data_asset_record_usage"))for(String sql:Files.readString(root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_"+migration+".sql")).split(";"))if(!sql.isBlank())jdbc.execute(sql);
+   jdbc.execute("CREATE TABLE data_asset_source_quarantine(asset_id varchar(64) primary key,restored boolean default false)");
    jdbc.execute("CREATE TABLE test_asset_relation(source_asset_type varchar(32),target_asset_type varchar(32),source_asset_id varchar(64),target_asset_id varchar(64),project_id varchar(64))");
    jdbc.execute("CREATE TABLE project(id varchar(64),name varchar(255),organization_id varchar(64),deleted boolean,enable boolean)");
    String text="value\n".repeat(100000);var json=new com.fasterxml.jackson.databind.ObjectMapper();
@@ -57,6 +58,18 @@ class DataAssetRecordMySqlTests {
    jdbc.update("UPDATE data_asset SET current_version_id='v2',name='renamed',revision=2 WHERE id='asset'");
    var page=tx2.execute(s->records2.page(null,"asset","v2",1,100));
    assertTrue(((List<Map<String,Object>>)page.get("items")).stream().allMatch(r->Boolean.TRUE.equals(r.get("used"))));
+   var created=tx1.execute(s->asset1.save(null,Map.of("name","schema","format","CSV","content",new DataAssetParser().parse("编号,名称\n001,中文\n002,测试".getBytes(java.nio.charset.StandardCharsets.UTF_8),"CSV"))));
+   String id=created.get("id").toString();String initial=created.get("currentVersionId").toString();
+   var rawPage=tx1.execute(s->records1.page(null,id,initial,1,100));assertEquals(3L,((Number)rawPage.get("total")).longValue());
+   var before=(List<Map<String,Object>>)rawPage.get("items");String stable=before.get(1).get("recordKey").toString();
+   tx1.execute(s->records1.used(null,id,initial,List.of(stable),"schema-used"));
+   var configured=tx1.execute(s->asset1.save(id,Map.of("expectedRevision",1,"tabularSchema",Map.of("headerMode","FIRST_ROW"))));
+   var named=tx1.execute(s->records1.page(null,id,null,1,100));assertEquals(2L,((Number)named.get("total")).longValue());
+   var item=((List<Map<String,Object>>)named.get("items")).getFirst();assertEquals(stable,item.get("recordKey"));assertEquals(true,item.get("used"));assertEquals("001",((Map<?,?>)item.get("fields")).get("编号"));
+   var renamed=tx1.execute(s->asset1.save(id,Map.of("expectedRevision",2,"name","renamed")));
+   var after=tx1.execute(s->records1.page(null,id,null,1,100));assertEquals(named.get("tabularSchema"),after.get("tabularSchema"));
+   assertEquals(3L,((Number)tx1.execute(s->records1.page(null,id,initial,1,100)).get("total")).longValue());
+
   } finally {pool.shutdownNow();pool.awaitTermination(30,TimeUnit.SECONDS);admin.execute("DROP DATABASE `"+schema+"`");}
  }
 }

@@ -114,7 +114,8 @@ public class DataAssetParser {
             if (quote && i + 1 < text.length() && text.charAt(i + 1) == '"') {
               cell.append('"');
               i++;
-            } else quote = !quote;
+            } else if(quote || cell.length()==0) quote = !quote;
+            else cell.append(c);
           } else if ((c == ',' || c == '\uFF0C') && !quote) {
             row.add(cell.toString());
             if (row.size() > 16384) throw new MSException("CSV超过16384列限制");

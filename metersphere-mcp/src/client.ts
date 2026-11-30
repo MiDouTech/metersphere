@@ -29,6 +29,8 @@ export class MsApiError extends Error {
     }
     const code = typeof value.code === "string" && /^[A-Z][A-Z0-9_]{2,80}$/.test(value.code) ? value.code : "MCP_HTTP_ERROR";
     const hints: Record<string,string>={
+      CASE_ASSET_TEMPLATE_LIMIT:"模板超过工具返回预算，请在页面下载",
+      CASE_ASSET_TEMPLATE_UNAVAILABLE:"用例模板暂时无法生成，请稍后重试",
       ASSET_CONTAINS_SECRET:"业务理解包含敏感值，请改用公共配置引用",
       ASSET_IDEMPOTENCY_CONFLICT:"同一提交标识对应不同内容，请先查询原提交结果",
       ASSET_VERSION_CONFLICT:"业务资产已变化，请读取当前版本后合并",

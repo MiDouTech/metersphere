@@ -76,7 +76,18 @@
   </a-modal>
   <a-modal v-model:visible="resultVisible" title="批量处理结果" :footer="false" width="720px">
     <a-alert class="mb-3">{{ task?.state }}。关闭页面会暂停处理，重新进入可继续；已成功的条目不会重复执行。</a-alert>
-    <a-table :data="task?.items || []" :pagination="{ pageSize: 10 }" :columns="columns" row-key="caseId" />
+    <AssetTable
+      table-key="CaseAssetBatchActions-1"
+      :data="task?.items || []"
+      :pagination="{ pageSize: 10 }"
+      row-key="caseId"
+    >
+      <template #columns>
+        <a-table-column title="用例 ID" data-index="caseId" :width="220" />
+        <a-table-column title="状态" data-index="state" :width="140" />
+        <a-table-column title="结果 / 原因" data-index="message" :width="320" />
+      </template>
+    </AssetTable>
   </a-modal>
 </template>
 
@@ -93,6 +104,8 @@
     retryAssetBatch,
   } from '@/api/modules/case-management/featureCase';
   import { hasAnyPermission } from '@/utils/permission';
+
+  import AssetTable from './AssetTable';
 
   const props = defineProps<{ catalogId: string; ids: string[]; categories: TestAssetCategory[] }>();
   const emit = defineEmits<{ (event: 'changed'): void }>();
@@ -111,11 +124,6 @@
   const sourceEditMode = ref('');
   const task = ref<AssetBatchTask>();
   const disabled = computed(() => !props.catalogId || !props.ids.length || running.value);
-  const columns = [
-    { title: '用例 ID', dataIndex: 'caseId' },
-    { title: '状态', dataIndex: 'state' },
-    { title: '结果 / 原因', dataIndex: 'message' },
-  ];
   let disposed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   function open(value: string) {

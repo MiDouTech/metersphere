@@ -53,6 +53,10 @@ class DataAssetMigrationMySqlTests {
               + " CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
       jdbc.update(
           "INSERT INTO file_metadata VALUES('legacy-file','project','family','file','JSON',10,1)");
+      jdbc.execute("CREATE TABLE agent_execution_archive(id varchar(64),project_id varchar(64))");
+      for (String statement : Files.readString(root.resolve(
+          "backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_168__data_asset_source_quarantine.sql")).split(";"))
+        if (!statement.isBlank()) jdbc.execute(statement);
       jdbc.execute(
           "CREATE TABLE test_asset_relation(project_id varchar(64),source_asset_id"
               + " varchar(64),target_asset_id varchar(64)) DEFAULT CHARSET=utf8mb4"

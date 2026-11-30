@@ -13,6 +13,10 @@ public class DataAssetMcpTools {
     return Base64.getDecoder().decode(encoded);
   }
   @jakarta.annotation.Resource private DataAssetRecordService records;
+  @jakarta.annotation.Resource private DataAssetSourceGovernanceService sourceGovernance;
+  @jakarta.annotation.Resource private DataAssetLegacyAutoService legacyAuto;
+  @jakarta.annotation.Resource private GlobalAssetAccess globalAccess;
+  @jakarta.annotation.Resource private DataAssetPublicationService publication;
   @Bean
   public AgentMcpToolHandler dataAssetManage(
       DataAssetService service,
@@ -39,7 +43,10 @@ public class DataAssetMcpTools {
                 "replace_upload",
                 "download",
                 "legacy_import",
-                "legacy_inventory", "records", "copy_records", "mark_records_used")));
+                "publish", "limits", "categories", "preview_upload", "legacy_auto_status", "legacy_auto_run", "system_items", "restore_system_item", "legacy_inventory", "records", "copy_records", "mark_records_used")));
+    fields.put("confirm", Map.of("type","boolean"));
+    fields.put("retryFailed", Map.of("type","boolean"));
+    fields.put("headerMode", AgentMcpToolSchemas.enumString(List.of("FIRST_ROW", "NONE")));
     fields.put("fileName", AgentMcpToolSchemas.string(1, 255));
     fields.put("name", AgentMcpToolSchemas.string(1, 255));
     fields.put("requestId", AgentMcpToolSchemas.string(1, 128));
@@ -114,7 +121,7 @@ public class DataAssetMcpTools {
         String project = (String) args.get("sourceProjectId"),
             id = (String) args.get("id"),
             action = (String) args.get("action");
-        if (!Set.of("list", "create", "batch", "upload", "legacy_inventory").contains(action)
+        if (!Set.of("list", "create", "batch", "upload", "legacy_inventory", "limits", "categories", "preview_upload", "legacy_auto_status", "legacy_auto_run", "system_items").contains(action)
             && (id == null || id.isBlank()))
           throw new io.metersphere.sdk.exception.MSException("请选择数据资产");
         return switch (action) {
@@ -144,7 +151,7 @@ public class DataAssetMcpTools {
             if ("replace_upload".equals(action)) {
               if (!(args.get("expectedRevision") instanceof Number revision))
                 throw new io.metersphere.sdk.exception.MSException("替换文件需要当前版本号");
-              yield parseJobs.replace(project, id, revision.intValue(), bytes, filename, requestId);
+              yield parseJobs.replace(project, id, revision.intValue(), bytes, filename, requestId, (String) args.getOrDefault("headerMode", "NONE"));
             }
             yield parseJobs.upload(
                 project,
@@ -152,7 +159,7 @@ public class DataAssetMcpTools {
                 filename,
                 (String) args.get("name"),
                 (String) args.get("categoryId"),
-                requestId);
+                requestId, (String) args.getOrDefault("headerMode", "NONE"));
           }
           case "download" -> {
             byte[] bytes = service.file(project, id, (String) args.get("versionId"));
@@ -174,6 +181,24 @@ public class DataAssetMcpTools {
                 end == bytes.length,
                 "sha256",
                 org.apache.commons.codec.digest.DigestUtils.sha256Hex(bytes));
+          }
+          case "limits" -> {globalAccess.context(project);yield Map.of("maxBytes",DataAssetLimits.MAX_BYTES,"maxRows",DataAssetLimits.MAX_ROWS,"formats",List.of("CSV","JSON","TXT","XLS","XLSX"));}
+          case "categories" -> service.categories(project);
+          case "publish" -> {if(!Boolean.TRUE.equals(args.get("confirm")))throw new io.metersphere.sdk.exception.MSException("操作需要明确确认");yield publication.publish(project,id,(String)args.get("versionId"));}
+          case "system_items" -> sourceGovernance.list(project,((Number)args.getOrDefault("page",1)).intValue(),((Number)args.getOrDefault("pageSize",20)).intValue());
+          case "restore_system_item" -> {
+            if(!Boolean.TRUE.equals(args.get("confirm")))throw new io.metersphere.sdk.exception.MSException("操作需要明确确认");
+            yield sourceGovernance.restore(project,id,args);
+          }
+          case "legacy_auto_status" -> legacyAuto.status(project);
+          case "legacy_auto_run" -> {
+            if(!Boolean.TRUE.equals(args.get("confirm")))throw new io.metersphere.sdk.exception.MSException("操作需要明确确认");
+            yield legacyAuto.run(project,Boolean.TRUE.equals(args.get("retryFailed")));
+          }
+          case "preview_upload" -> {
+            globalAccess.authorize(project,"TEST_DATA_ASSET:READ+UPDATE");
+            if(!(args.get("base64") instanceof String encoded)||!(args.get("fileName") instanceof String filename))throw new io.metersphere.sdk.exception.MSException("请提供文件名及Base64内容");
+            yield parseJobs.preview(project,decodeUpload(encoded),filename,(String)args.getOrDefault("headerMode","NONE"));
           }
           case "legacy_import" -> legacy.importFile(project, id);
           case "legacy_inventory" -> legacy.inventory(project);

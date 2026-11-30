@@ -9,8 +9,9 @@
     <p role="status">{{ message }}</p
     ><a-alert v-if="error" type="error">{{ error }}</a-alert>
     <div class="record-region" role="region" aria-label="完整数据记录" tabindex="0">
-      <a-table
+      <AssetTable
         v-model:selected-keys="selected"
+        table-key="DataRecordContent-1"
         :data="rows"
         row-key="recordKey"
         :loading="loading"
@@ -21,7 +22,24 @@
         <template #columns
           ><a-table-column title="序号" :width="80"
             ><template #cell="{ record }">{{ record.recordIndex + 1 }}</template></a-table-column
-          ><a-table-column title="数据内容"
+          ><a-table-column
+            v-for="(column, columnIndex) in schema?.columns || []"
+            :key="column.key"
+            :title="column.name"
+            :data-index="column.key"
+            :width="200"
+          >
+            <template #cell="{ record }"
+              ><button
+                type="button"
+                :class="columnIndex === 0 ? 'record-copy' : 'record-cell-copy'"
+                title="复制整条记录"
+                :disabled="loading || busy || !!pending"
+                @click="copy([record.recordKey])"
+                >{{ display(record.fields?.[column.name]) }}</button
+              ></template
+            > </a-table-column
+          ><a-table-column v-if="!schema?.columns.length" title="数据内容" :width="600"
             ><template #cell="{ record }"
               ><button
                 type="button"
@@ -36,7 +54,7 @@
             ><template #cell="{ record }">{{ record.used ? '已使用' : '未使用' }}</template></a-table-column
           ></template
         >
-      </a-table>
+      </AssetTable>
     </div>
   </section>
 </template>
@@ -49,12 +67,17 @@
     type DataRecord,
     getDataRecords,
     markDataRecordsUsed,
+    type TabularSchema,
   } from '@/api/modules/test-data-assets';
   import useAppStore from '@/store/modules/app';
   import useUserStore from '@/store/modules/user';
   import businessAssetError from '@/utils/businessAssetError';
 
+  import AssetTable from './AssetTable';
+
   const props = defineProps<{ assetId: string; versionId: string }>();
+  const emit = defineEmits<{ (event: 'schema', value: TabularSchema): void }>();
+  const schema = ref<TabularSchema>();
   const app = useAppStore();
   const user = useUserStore();
   const rows = ref<DataRecord[]>([]);
@@ -133,6 +156,8 @@
       if (token !== generation || request !== read) return;
       rows.value = result.items;
       total.value = result.total;
+      schema.value = result.tabularSchema;
+      if (result.tabularSchema) emit('schema', result.tabularSchema);
     } catch (reason) {
       if (token === generation && request === read) error.value = businessAssetError(reason, '记录加载失败，请重试。');
     } finally {
@@ -215,6 +240,7 @@
       ++generation;
       ++read;
       rows.value = [];
+      schema.value = undefined;
       selected.value = [];
       total.value = 0;
       page.value = 1;
@@ -240,7 +266,8 @@
     overflow: auto;
     max-inline-size: 100%;
   }
-  .record-copy {
+  .record-copy,
+  .record-cell-copy {
     padding: 8px;
     width: 100%;
     min-height: 32px;
