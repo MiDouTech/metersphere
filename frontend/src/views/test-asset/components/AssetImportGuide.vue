@@ -12,10 +12,13 @@
         或数据数组请在“测试数据”上传。</p
       >
       <p
-        >Markdown 写业务流程与规则；上传后在编辑器核对标题、系统、模块、流程和分支再保存。JSON 必须包含 schemaVersion:
+        >Markdown
+        写业务流程与规则；上传后在编辑器核对标题、系统、模块、流程和分支再保存。旧格式仅保存隔离草稿，不会发布为当前知识。新知识请下载
+        schema2 案例，人工确认规则并校验后发布。旧 JSON 包含 schemaVersion:
         "1.0"、title、scope、document、branches；文档格式为 markdown。所有示例分支都标为待确认，不能当作已验证事实。</p
       >
       <a-space wrap
+        ><a-button @click="download('businessSchema2')">下载 schema2 知识案例</a-button
         ><a-button @click="download('businessMd')">下载 Markdown 案例</a-button
         ><a-button @click="download('businessJson')">下载 JSON 协议案例</a-button></a-space
       >

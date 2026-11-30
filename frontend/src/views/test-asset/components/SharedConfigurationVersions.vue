@@ -46,7 +46,7 @@
             dayjs(record.createTime).format('YYYY-MM-DD HH:mm')
           }}</template></a-table-column
         >
-        <a-table-column title="操作"
+        <a-table-column title="操作" fixed="right"
           ><template #cell="{ record }"
             ><a-link v-if="canWrite && record.versionNo !== current?.currentVersion" @click="choose(record.versionNo)"
               >设为当前版本</a-link

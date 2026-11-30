@@ -199,6 +199,7 @@ class ExternalExecutorServiceTests {
             + " VALUES('asset','p','v1',FALSE)");
     jdbc.update("INSERT INTO business_asset_version VALUES('v1','{}',1),('v2','{}',2)");
     String session = connect();
+    when(assets.versions("p","asset")).thenReturn(List.of(Map.of("id","v1","snapshot",Map.of("schemaVersion","2.0","knowledge",BusinessKnowledgeContractTests.fixture())),Map.of("id","v2","snapshot",Map.of("schemaVersion","2.0","knowledge",BusinessKnowledgeContractTests.fixture()))));
     service.refreshContext("p", session, "asset", "v2", "v1", "审批规则更新");
     service.refreshContext("p", session, "asset", "v2", "v1", "审批规则更新");
     assertEquals("v2", service.context("p", session).getFirst().get("versionId"));
@@ -260,4 +261,13 @@ class ExternalExecutorServiceTests {
         ((List<Map<String, Object>>) monitor.get("events")).getFirst().get("eventType"));
     assertEquals(100, ((List<?>) service.eventHistory("p", session, 2, 100).get("records")).size());
   }
+ @Test void legacyRefreshIsRejectedWithoutChangingPinnedVersion(){
+    jdbc.update("INSERT INTO business_asset(id,project_id,current_version_id,archived) VALUES('asset','p','v1',FALSE)");
+    jdbc.update("INSERT INTO business_asset_version VALUES('v1','{}',1),('legacy','{}',2)");
+    String session=(String)service.connect("p","executor","legacy-refresh").get("sessionId");
+    when(assets.versions("p","asset")).thenReturn(List.of(Map.of("id","legacy","snapshot",Map.of("document",Map.of("content","PRIVATE_MARKER")))));
+    assertEquals("KNOWLEDGE_SCHEMA_UPGRADE_REQUIRED",assertThrows(BusinessGovernanceException.class,()->service.refreshContext("p",session,"asset","legacy","v1","更新上下文")).code());
+    assertEquals("v1",service.context("p",session).getFirst().get("versionId"));
+    assertFalse(service.readContext("p",session,"asset").toString().contains("PRIVATE_MARKER"));
+ }
 }

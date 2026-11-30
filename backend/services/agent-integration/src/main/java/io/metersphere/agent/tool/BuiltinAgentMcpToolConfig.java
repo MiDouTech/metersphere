@@ -651,7 +651,7 @@ public class BuiltinAgentMcpToolConfig {
 
     @Bean
   public AgentMcpToolHandler businessAssetSearchTool(
-      io.metersphere.agent.service.BusinessAssetService service) {
+      io.metersphere.agent.service.BusinessKnowledgeService service) {
     return tool(
         "metersphere.business_asset.search",
         "Read organization-global business understanding before exploration. sourceProjectId"
@@ -673,7 +673,7 @@ public class BuiltinAgentMcpToolConfig {
 
   @Bean
   public AgentMcpToolHandler businessAssetGetTool(
-      io.metersphere.agent.service.BusinessAssetService service) {
+      io.metersphere.agent.service.BusinessKnowledgeService service) {
     return tool(
         "metersphere.business_asset.get",
         "Read immutable business understanding versions and current version pointer.",
@@ -691,25 +691,28 @@ public class BuiltinAgentMcpToolConfig {
 
   @Bean
   public AgentMcpToolHandler businessAssetUploadTool(
-      io.metersphere.agent.service.BusinessAssetService service,
+      io.metersphere.agent.service.BusinessKnowledgeService service,
       jakarta.validation.Validator validator) {
     return tool(
         "metersphere.business_asset.upload",
-        "Upload full Markdown understanding plus operation branches after exploration or execution."
-            + " Update existing asset with baseVersion; preserve evidence references, distinguish"
-            + " OBSERVED/INFERRED/UNCONFIRMED, never include secrets. CONFLICT retains uploaded"
-            + " content without replacing current version.",
+        "Publish schema2 structured pure knowledge with baseVersion CAS and stable requestId. Legacy schema1 uploads are isolated drafts and do not replace current knowledge. Actual execution inputs and outcomes belong to reuse records; never send secrets.",
         AgentTokenScope.BUSINESS_ASSET_WRITE,
         false,
-        globalAssetSchema(dtoSchema(io.metersphere.agent.dto.BusinessAssetSubmission.class)),
-        args -> {
-          var request =
-              convert(
-                  globalAssetContext(args), io.metersphere.agent.dto.BusinessAssetSubmission.class);
-          if (!validator.validate(request).isEmpty())
-            throw new MSException("AGENT_VALIDATION_ERROR");
-          return service.submit(request);
-        });
+        businessUploadSchema(),
+        args -> service.upload(globalAssetContext(args)));
+  }
+
+  private static Map<String,Object> businessUploadSchema() {
+    var schema=new LinkedHashMap<>(globalAssetSchema(dtoSchema(io.metersphere.agent.dto.BusinessAssetSubmission.class)));
+    @SuppressWarnings("unchecked") var original=(Map<String,Object>)schema.get("properties");
+    var fields=new LinkedHashMap<>(original);
+    fields.put("schemaVersion",Map.of("type","string","enum",List.of("1.0","2.0")));
+    for(String key:List.of("requestId","idempotencyKey","draftId"))fields.put(key,AgentMcpToolSchemas.string(1,128));
+    fields.put("knowledge",Map.of("type","object"));fields.put("baseVersion",Map.of("type","integer","minimum",0));fields.put("expectedRevision",Map.of("type","integer","minimum",0));
+    fields.put("source",objectSchema(Map.of("taskId",AgentMcpToolSchemas.string(1,64),"executorId",AgentMcpToolSchemas.string(1,64)),List.of("taskId","executorId")));
+    fields.put("stableRuleJustifications",Map.of("type","array","items",objectSchema(Map.of("path",stringSchema(),"reason",stringSchema()),List.of("path","reason"))));fields.put("supportRecordIds",Map.of("type","array","items",stringSchema()));
+    schema.put("properties",fields);schema.put("required",List.of("schemaVersion"));
+    schema.put("allOf",List.of(Map.of("anyOf",List.of(Map.of("required",List.of("requestId")),Map.of("required",List.of("idempotencyKey")))),Map.of("oneOf",List.of(Map.of("properties",Map.of("schemaVersion",Map.of("enum",List.of("2.0"))),"required",List.of("knowledge","baseVersion")),Map.of("properties",Map.of("schemaVersion",Map.of("enum",List.of("1.0"))))))));return schema;
   }
 
   @Bean

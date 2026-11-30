@@ -58,6 +58,7 @@ const editJavascript = ts.transpileModule(editNode.getText(ast), {
 
 function configurationEditor() {
   const state = {
+    globalScope: 'org-a',
     editorGeneration: 0,
     contentLoading: { value: false },
     originalKind: { value: '' },
@@ -66,7 +67,7 @@ function configurationEditor() {
     keepSecret: { value: false },
     secretType: { value: 'OTHER' },
     resetFields: () => undefined,
-    app: { currentProjectId: 'project-a' },
+    app: { currentOrgId: 'project-a' },
     form: { value: {} },
     editor: { value: true },
     saveError: { value: '' },
@@ -109,7 +110,7 @@ test('late configuration content and errors cannot overwrite a newer editor', as
 test('configuration response is discarded after project switch or editor close', async () => {
   const { state, pending, edit } = configurationEditor();
   const first = edit({ id: 'a', kind: 'PLAIN', currentVersion: 1 });
-  state.app.currentProjectId = 'project-b';
+  state.app.currentOrgId = 'project-b';
   pending[0].resolve({ value: 'A content' });
   await first;
   assert.equal(state.form.value.value, '');

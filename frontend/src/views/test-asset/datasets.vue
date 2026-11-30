@@ -106,6 +106,7 @@
               /><a-table-column title="修订" :width="80" ellipsis tooltip data-index="revision" /><a-table-column
                 title="操作"
                 :width="270"
+                fixed="right"
                 ><template #cell="{ record }"
                   ><a-space
                     ><a-link @click="open(record, false)">详情</a-link
