@@ -431,6 +431,32 @@ public class ExternalExecutorService {
     return Map.of("evidenceId", id);
   }
 
+  /** Resolve a referenced immutable-version evidence source, never the browser project selector. */
+  public Map<String, String> businessAssetEvidence(
+      String contextProject, String assetId, String versionId, String evidenceId) {
+    boundary(assetId, 64);
+    boundary(versionId, 64);
+    boundary(evidenceId, 64);
+    var version = assets.versions(contextProject, assetId).stream()
+        .filter(item -> versionId.equals(item.get("id"))).findFirst()
+        .orElseThrow(AgentBusinessAccess::denied);
+    Object snapshot = version.get("snapshot");
+    boolean referenced = snapshot instanceof Map<?, ?> document
+        && document.get("branches") instanceof List<?> branches
+        && branches.stream().anyMatch(item -> item instanceof Map<?, ?> branch
+            && branch.get("evidenceRefs") instanceof List<?> references
+            && references.contains(evidenceId));
+    if (!referenced) throw AgentBusinessAccess.denied();
+    var projects = jdbc.queryForList(
+        "SELECT s.project_id FROM external_executor_evidence e JOIN external_executor_session s"
+            + " ON s.id=e.session_id JOIN project p ON p.id=s.project_id WHERE e.id=?"
+            + " AND p.organization_id=(SELECT organization_id FROM business_asset WHERE id=?)",
+        String.class, evidenceId, assetId);
+    if (projects.size() != 1) throw AgentBusinessAccess.denied();
+    // Retain original source permissions, Token/session ownership and encryption AAD.
+    return evidence(projects.getFirst(), evidenceId);
+  }
+
   public Map<String, String> evidence(String project, String id) {
     authorize(project, false);
     var rows =
