@@ -12,6 +12,7 @@ public class BusinessAssetManagementMcpService {
  @org.springframework.beans.factory.annotation.Value("${agent.mcp.business-writes-enabled:true}")
  private boolean writesEnabled=true;
   @jakarta.annotation.Resource private ExternalExecutorService executor;
+  @jakarta.annotation.Resource private BusinessKnowledgeService knowledge;
   private final BusinessAssetService service;
   private final AgentOperationExecutor operations;
   private final ObjectMapper mapper;
@@ -22,9 +23,9 @@ public class BusinessAssetManagementMcpService {
   public Object execute(Map<String,Object> args) {
     String project=text(args,"sourceProjectId"),action=text(args,"action");
     if(action.equals("evidence"))return executor.evidence(project,text(args,"id"));
-    if(action.equals("list"))return service.list(project,Objects.toString(args.get("keyword"),""),Boolean.TRUE.equals(args.get("archived")));
-    if(action.equals("legacy_inventory"))return service.unassignedLegacy(project);
-    if(action.equals("versions"))return service.versions(project,text(args,"id"));
+    if(action.equals("list"))return knowledge.list(project,Objects.toString(args.get("keyword"),""),Boolean.TRUE.equals(args.get("archived")));
+    if(action.equals("legacy_inventory"))return knowledge.legacyInventory(project);
+    if(action.equals("versions"))return knowledge.versions(project,text(args,"id"));
     if(!Set.of("legacy_import","merge","select_version","archive").contains(action))throw new MSException("AGENT_VALIDATION_ERROR");
     if(!Boolean.TRUE.equals(args.get("confirm")))throw new MSException("操作需要明确确认");
     var identity=service.globalAccess().context(project);
@@ -44,14 +45,15 @@ public class BusinessAssetManagementMcpService {
         if(!writesEnabled)throw new MSException("MCP_BUSINESS_WRITE_DISABLED");
         String id=text(args,"id");
         return switch(action) {
-          case "legacy_import" -> new LinkedHashMap<>(service.importUnassignedLegacy(project,id));
+          case "legacy_import" -> knowledge.importLegacy(project,id,text(args,"requestId"));
           case "merge" -> {
             BusinessAssetSubmission submission=mapper.convertValue(args.get("data"),BusinessAssetSubmission.class);
             if(!validator.validate(submission).isEmpty())throw new MSException("AGENT_VALIDATION_ERROR");
             if(!project.equals(submission.projectId()))throw new MSException("AGENT_VALIDATION_ERROR");
-            yield service.merge(id,number(args,"revision"),submission);
+            var payload=mapper.convertValue(submission,Map.class);payload.put("mergeSourceAssetId",id);payload.put("mergeSourceRevision",number(args,"revision"));
+            yield knowledge.draft(payload);
           }
-          case "select_version" -> {service.select(project,id,text(args,"versionId"),number(args,"revision"),text(args,"reason"));yield Map.of("selected",true);}
+          case "select_version" -> {knowledge.select(project,id,text(args,"versionId"),number(args,"revision"),text(args,"reason"));yield Map.of("selected",true);}
           case "archive" -> {if(!(args.get("archived") instanceof Boolean archived))throw new MSException("AGENT_VALIDATION_ERROR");service.archive(project,id,archived,number(args,"revision"),text(args,"reason"));yield Map.of("archived",archived);}
           default -> throw new MSException("AGENT_VALIDATION_ERROR");
         };

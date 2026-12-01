@@ -1,4 +1,15 @@
 import type { BusinessSubmission } from '@/api/modules/business-assets';
+import type { Knowledge } from '@/api/modules/business-knowledge';
+
+export interface KnowledgeImport {
+  schemaVersion: '2.0';
+  knowledge: Knowledge;
+  baseVersion: number;
+  assetId?: string;
+  title?: string;
+  changeSummary?: string;
+  supportRecordIds?: string[];
+}
 
 export const dataExampleRows = [
   ['大标', '中标', '小标', '智能营销码流水号', '智能营销码二维码'],
@@ -39,6 +50,51 @@ export const businessJsonExample: BusinessSubmission = {
   ],
   changeSummary: '导入业务理解案例，实际规则待确认',
 };
+export const businessSchema2Example = {
+  source: { taskId: 'replace-real-task-id', executorId: 'replace-real-executor-id' },
+  schemaVersion: '2.0',
+  sourceProjectId: 'replace-project-id',
+  operation: 'CREATE',
+  baseVersion: 0,
+  requestId: 'replace-unique-request-id',
+  idempotencyKey: 'replace-unique-request-id',
+  scope: {
+    systemKey: '订单系统',
+    moduleKey: '退款',
+    pageKeys: ['审批'],
+    flowKey: '退款审批',
+  },
+  title: '退款审批知识格式示例（待业务确认）',
+  knowledge: {
+    classification: {
+      platform: '订单系统',
+      module: '退款',
+      page: '审批',
+      function: '退款审批',
+    },
+    branches: [
+      {
+        branchKey: 'approve',
+        purpose: '审批退款',
+        businessExplanation: '核对退款申请并按规则审批',
+        preconditions: ['具备审批权限'],
+        parameters: [],
+        steps: [
+          {
+            stepKey: 'review',
+            actionTemplate: '核对申请后按业务规则审批',
+            inputBindings: [],
+            expectedCheckpoint: '审批状态与决策一致',
+          },
+        ],
+        expectedOutcome: '审批结论可回查',
+        rules: ['示例规则需业务确认'],
+        applicability: '退款审批功能',
+      },
+    ],
+  },
+  changeSummary: '格式示例，业务规则待确认',
+};
 export const configurationJsonExample = [
   {
     name: '演示订单系统-测试环境',
@@ -63,6 +119,11 @@ export const importTemplates = {
     type: 'text/markdown;charset=utf-8',
     content: businessMarkdownExample,
   },
+  businessSchema2: {
+    fileName: '业务知识-schema2案例.json',
+    type: 'application/json',
+    content: JSON.stringify(businessSchema2Example, null, 2),
+  },
   businessJson: {
     fileName: '业务资产-协议案例.json',
     type: 'application/json',
@@ -85,10 +146,40 @@ export function downloadImportTemplate(key: keyof typeof importTemplates) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Rendering safety only; business validity remains the server contract. */
+export function knowledgeShapeError(value: unknown): string {
+  const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!object(value)) return 'knowledge：需要对象';
+  if (!object(value.classification)) return 'knowledge.classification：需要对象';
+  if (!Array.isArray(value.branches)) return 'knowledge.branches：需要数组';
+  for (let b = 0; b < value.branches.length; b += 1) {
+    const branch = value.branches[b];
+    const path = `knowledge.branches[${b}]`;
+    if (!object(branch)) return `${path}：需要对象`;
+    // eslint-disable-next-line no-restricted-syntax
+    for (const key of ['preconditions', 'rules', 'parameters', 'steps'])
+      if (!Array.isArray(branch[key])) return `${path}.${key}：需要数组`;
+    // eslint-disable-next-line no-restricted-syntax
+    for (const key of ['preconditions', 'rules'])
+      if (!(branch[key] as unknown[]).every((v) => typeof v === 'string')) return `${path}.${key}：需要文本数组`;
+    const parameters = branch.parameters as unknown[];
+    for (let i = 0; i < parameters.length; i += 1)
+      if (!object(parameters[i])) return `${path}.parameters[${i}]：需要对象`;
+    const steps = branch.steps as unknown[];
+    for (let i = 0; i < steps.length; i += 1) {
+      const step = steps[i];
+      if (!object(step)) return `${path}.steps[${i}]：需要对象`;
+      if (!Array.isArray(step.inputBindings) || !step.inputBindings.every((v) => typeof v === 'string'))
+        return `${path}.steps[${i}].inputBindings：需要文本数组`;
+    }
+  }
+  return '';
+}
+
 export function readBusinessImport(
   fileName: string,
   text: string
-): { ok: true; value: BusinessSubmission } | { ok: false; message: string } {
+): { ok: true; value: BusinessSubmission | KnowledgeImport } | { ok: false; message: string } {
   const content = text.replace(/^\uFEFF/, '');
   if (!content.trim()) return { ok: false, message: '文件内容为空，请下载案例并填写业务内容。' };
   if (/\.md$/i.test(fileName)) {
@@ -106,7 +197,31 @@ export function readBusinessImport(
   if (!/\.json$/i.test(fileName))
     return { ok: false, message: '业务资产支持 .md 或 .json；测试数据文件请在“测试数据”页面上传。' };
   try {
-    const value = JSON.parse(content) as BusinessSubmission;
+    const parsed = JSON.parse(content);
+    if (parsed?.schemaVersion === '2.0') {
+      const shapeError = knowledgeShapeError(parsed.knowledge);
+      if (shapeError) return { ok: false, message: shapeError };
+      if (!parsed.knowledge || typeof parsed.knowledge !== 'object' || Array.isArray(parsed.knowledge))
+        return { ok: false, message: 'knowledge：需要知识对象' };
+      if (
+        !Number.isInteger(parsed.baseVersion) ||
+        parsed.baseVersion < 0 ||
+        (parsed.assetId !== undefined && typeof parsed.assetId !== 'string')
+      )
+        return { ok: false, message: 'baseVersion/assetId：版本或资产标识无效' };
+      return {
+        ok: true,
+        value: {
+          schemaVersion: '2.0',
+          knowledge: parsed.knowledge,
+          baseVersion: parsed.baseVersion,
+          assetId: parsed.assetId,
+          title: typeof parsed.title === 'string' ? parsed.title : '',
+          changeSummary: typeof parsed.changeSummary === 'string' ? parsed.changeSummary : '导入结构化知识',
+        },
+      };
+    }
+    const value = parsed as BusinessSubmission;
     if (
       !value ||
       value.schemaVersion !== '1.0' ||

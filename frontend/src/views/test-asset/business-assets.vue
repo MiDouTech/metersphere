@@ -6,7 +6,7 @@
     >
     <div class="asset-toolbar">
       <div class="asset-actions">
-        <a-button v-if="canWrite" type="primary" @click="create">新建业务理解</a-button>
+        <a-button v-if="canWrite" type="primary" @click="createKnowledge">新建业务理解</a-button>
         <a-button v-if="canWrite" @click="businessFile?.click()">上传文档</a-button><AssetImportGuide kind="business" />
         <input
           v-if="canWrite"
@@ -55,13 +55,20 @@
           <template #columns>
             <a-table-column title="业务理解"
               ><template #cell="{ record }"
-                >{{ record.title }} <a-tag v-if="record.restricted">历史私有</a-tag></template
+                ><a-button type="text" @click="open(record)">{{ record.title }}</a-button>
+                <a-tag v-if="record.restricted">历史私有</a-tag></template
               ></a-table-column
             >
             <a-table-column title="系统" data-index="systemKey" />
             <a-table-column title="模块" data-index="moduleKey" />
             <a-table-column title="流程" data-index="flowKey" />
             <a-table-column title="操作分支" data-index="branchCount" />
+            <a-table-column title="近期可见记录（最近100候选，非全量）" data-index="reuseRecordCount" />
+            <a-table-column title="近期验证（最近100候选）"
+              ><template #cell="{ record }">{{
+                record.recentVerification?.latestStatus || '暂无验证'
+              }}</template></a-table-column
+            >
             <a-table-column title="当前版本"
               ><template #cell="{ record }"
                 ><a-tag>V{{ record.versionNo }}</a-tag></template
@@ -74,11 +81,11 @@
                 }}</a-tag></template
               ></a-table-column
             >
-            <a-table-column title="操作" :width="260"
+            <a-table-column title="操作" :width="260" fixed="right"
               ><template #cell="{ record }">
                 <a-space>
                   <a-link @click="open(record)">查看</a-link>
-                  <a-link v-if="canWrite && !archived" @click="edit(record)">编辑与归类</a-link>
+                  <a-link v-if="canWrite && !archived" @click="editKnowledge(record)">编辑与归类</a-link>
                   <a-link @click="versions(record)">资产版本</a-link>
                   <a-dropdown v-if="canWrite">
                     <a-button size="small" aria-label="更多操作">更多 <icon-down /></a-button>
@@ -102,19 +109,33 @@
           >此文档沿用历史创建者可见范围。如需项目共享，可合并到项目公共业务文档，原版本保留。</a-alert
         >
         <h3>{{ current?.snapshot.title }}</h3>
-        <a-tabs>
-          <a-tab-pane key="understanding" title="业务理解">
-            <pre class="whitespace-pre-wrap break-words">{{ current?.snapshot.document.content }}</pre>
-          </a-tab-pane>
-          <a-tab-pane key="branches" title="操作分支">
-            <a-list
-              ><a-list-item v-for="branch in current?.snapshot.branches" :key="branch.branchKey">
-                {{ branch.title }} · {{ branch.understandingStatus }}
-                <a-link v-for="evidenceId in branch.evidenceRefs" :key="evidenceId" @click="previewEvidence(evidenceId)"
-                  >查看证据</a-link
-                >
-              </a-list-item></a-list
+        <a-tabs v-model:active-key="detailTab">
+          <a-tab-pane key="understanding" title="业务知识">
+            <a-alert v-if="!knowledgeSnapshot?.knowledge" type="warning"
+              >此版本需要迁移；历史实例不在默认知识视图展示。</a-alert
             >
+            <pre v-else class="whitespace-pre-wrap break-words">{{
+              knowledgeSnapshot.renderedMarkdown || JSON.stringify(knowledgeSnapshot.knowledge, null, 2)
+            }}</pre>
+            <a-button v-if="canWrite && !knowledgeSnapshot?.knowledge" @click="migrationVisible = true"
+              >迁移旧版本</a-button
+            >
+          </a-tab-pane>
+          <a-tab-pane key="reuse" title="复用记录">
+            <BusinessReuseRecords
+              :asset-id="detail.id"
+              :initial-record-id="basisRecordId"
+              :version-id="current?.id"
+              :source-project-id="app.currentProjectId"
+              @version="openReferencedVersion"
+            />
+          </a-tab-pane>
+          <a-tab-pane key="basis" title="版本与依据">
+            <p>知识版本 {{ current?.versionNo }} / {{ current?.id }}</p>
+            <a-button v-for="id in knowledgeSnapshot?.supportRecordIds || []" :key="id" @click="openBasisRecord(id)"
+              >依据记录 {{ id }}（进入授权复用记录查看）</a-button
+            >
+            <a-empty v-if="!knowledgeSnapshot?.supportRecordIds?.length" description="此知识版本未关联依据记录" />
           </a-tab-pane>
           <a-tab-pane key="history" title="来源与变更"
             ><a-list>
@@ -125,7 +146,10 @@
           >
           <a-tab-pane key="relations" title="关联追溯"
             ><a-list
-              ><a-list-item v-for="item in detail.relations" :key="`${item.sourceId}-${item.targetId}`"
+              ><a-empty
+                v-if="!detail.relations.length"
+                description="当前知识视图无可见项目关联；关联详情需项目授权"
+              /><a-list-item v-for="item in detail.relations" :key="`${item.sourceId}-${item.targetId}`"
                 >{{ item.sourceId }} → {{ item.targetId }} · {{ item.relationType }}</a-list-item
               ></a-list
             ></a-tab-pane
@@ -133,9 +157,26 @@
         </a-tabs>
       </template>
     </a-drawer>
-    <a-modal v-model:visible="evidenceVisible" title="业务理解来源证据" :footer="false" @close="clearEvidence">
-      <img v-if="evidenceUrl" :src="evidenceUrl" alt="执行器上传的业务理解来源证据" class="max-w-full" />
-    </a-modal>
+    <BusinessKnowledgeEditor
+      v-model:visible="knowledgeVisible"
+      :asset-id="knowledgeAssetId"
+      :version="knowledgeVersion"
+      :base-version="knowledgeBase"
+      :imported="importedKnowledge"
+      @saved="load"
+    />
+    <KnowledgeMigration
+      v-model:visible="migrationVisible"
+      :asset-id="detail?.id"
+      :source-project-id="app.currentProjectId"
+      @completed="migrationCompleted"
+    />
+    <BusinessEvidencePreview
+      v-model:visible="evidenceVisible"
+      :asset-id="detail?.id || ''"
+      :version-id="current?.id || ''"
+      :evidence-id="selectedEvidence"
+    />
     <a-drawer v-model:visible="editorVisible" title="维护业务理解" :width="800" :footer="false" unmount-on-close>
       <form aria-label="业务理解编辑" @submit.prevent="save">
         <fieldset :disabled="saving" class="editor-fields"
@@ -153,7 +194,7 @@
                 item.title
               }}</option></select
             >
-            <p>核对合并后的完整文档和分支再保存；源文档归档，原版本保留。</p>
+            <p>核对合并后的完整文档和分支再保存；仅保存隔离草稿，不归档源文档；请迁移后发布知识。</p>
           </template>
           <label for="business-title">业务标题（必填）</label>
           <input id="business-title" v-model="form.title" name="title" required maxlength="255" />
@@ -205,7 +246,7 @@
           ><textarea id="business-change" v-model="form.changeSummary" name="change" required maxlength="1000" />
           <div class="business-editor-footer"
             ><a-button :disabled="saving" @click="editorVisible = false">取消</a-button
-            ><a-button type="primary" html-type="submit" :loading="saving">保存新版本</a-button></div
+            ><a-button type="primary" html-type="submit" :loading="saving">保存隔离草稿</a-button></div
           >
         </fieldset>
       </form>
@@ -214,15 +255,19 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onBeforeUnmount, ref, watch } from 'vue';
+  import { computed, ref, watch } from 'vue';
   import { useRoute, useRouter } from 'vue-router';
   import { Message } from '@arco-design/web-vue';
 
+  import BusinessReuseRecords from './BusinessReuseRecords.vue';
   import AssetImportGuide from './components/AssetImportGuide.vue';
+  import BusinessEvidencePreview from './components/BusinessEvidencePreview.vue';
+  import BusinessKnowledgeEditor from './components/BusinessKnowledgeEditor.vue';
+  import KnowledgeMigration from './components/KnowledgeMigration.vue';
   import TestAssetPage from './components/TestAssetPage.vue';
 
   import MSR from '@/api/http/index';
-  import type { BusinessDetail, BusinessRow, BusinessSubmission } from '@/api/modules/business-assets';
+  import type { BusinessDetail, BusinessRow, BusinessSubmission, BusinessVersion } from '@/api/modules/business-assets';
   import {
     archiveBusinessAsset,
     getBusinessAsset,
@@ -230,7 +275,7 @@
     submitBusinessAsset,
   } from '@/api/modules/business-assets';
   import useAppStore from '@/store/modules/app';
-  import { readBusinessImport } from '@/utils/assetImportTemplates';
+  import { type KnowledgeImport, readBusinessImport } from '@/utils/assetImportTemplates';
   import businessAssetError from '@/utils/businessAssetError';
   import { businessAssetTree, matchesBusinessCategory } from '@/utils/businessAssetTree';
   import { hasAnyPermission } from '@/utils/permission';
@@ -244,7 +289,7 @@
   const route = useRoute();
   const comparisonContent = ref('');
   const evidenceVisible = ref(false);
-  const evidenceUrl = ref('');
+  const selectedEvidence = ref('');
 
   const rows = ref<BusinessRow[]>([]);
   const keyword = ref('');
@@ -299,27 +344,6 @@
     );
   }
   let generation = 0;
-  function clearEvidence() {
-    if (evidenceUrl.value) URL.revokeObjectURL(evidenceUrl.value);
-    evidenceUrl.value = '';
-  }
-  async function previewEvidence(id: string) {
-    clearEvidence();
-    const project = app.currentProjectId;
-    try {
-      const result = await MSR.get<{ contentType: string; content: string }>({
-        url: `/external-executors/evidence/${encodeURIComponent(id)}`,
-        params: { projectId: project },
-      });
-      if (project !== app.currentProjectId) return;
-      const bytes = Uint8Array.from(atob(result.content), (c) => c.charCodeAt(0));
-      evidenceUrl.value = URL.createObjectURL(new Blob([bytes], { type: result.contentType }));
-      evidenceVisible.value = true;
-    } catch (failure) {
-      error.value = businessAssetError(failure, '证据读取失败，请检查权限或加密配置。');
-    }
-  }
-  onBeforeUnmount(clearEvidence);
   async function load() {
     const run = ++generation;
     error.value = '';
@@ -331,6 +355,67 @@
       if (run === generation) error.value = businessAssetError(failure, '业务资产加载失败，请检查权限或网络后重试。');
     } finally {
       if (run === generation) loading.value = false;
+    }
+  }
+  const detailTab = ref('understanding');
+  const basisRecordId = ref<string>();
+  function openBasisRecord(id: string) {
+    basisRecordId.value = id;
+    detailTab.value = 'reuse';
+  }
+  const importedKnowledge = ref<KnowledgeImport>();
+  const knowledgeVisible = ref(false);
+  const migrationVisible = ref(false);
+  const knowledgeAssetId = ref<string>();
+  const knowledgeVersion = ref<BusinessVersion>();
+  const knowledgeBase = ref(0);
+  const knowledgeSnapshot = computed(
+    () =>
+      current.value?.snapshot as unknown as {
+        knowledge?: unknown;
+        renderedMarkdown?: string;
+        supportRecordIds?: string[];
+      }
+  );
+  function createKnowledge() {
+    importedKnowledge.value = undefined;
+    knowledgeAssetId.value = undefined;
+    knowledgeVersion.value = undefined;
+    knowledgeBase.value = 0;
+    knowledgeVisible.value = true;
+  }
+  async function openReferencedVersion(reference: { assetId: string; versionId: string }) {
+    const run = ++detailGeneration;
+    const org = app.currentOrgId;
+    detail.value = undefined;
+    detailVisible.value = true;
+    detailLoading.value = true;
+    detailError.value = '';
+    try {
+      const value = await getBusinessAsset(globalScope, reference.assetId, { handleForbiddenLocally: true });
+      if (run !== detailGeneration || org !== app.currentOrgId) return;
+      if (!value.versions.some((v) => v.id === reference.versionId)) throw new Error('version');
+      detail.value = { ...value, currentVersionId: reference.versionId };
+    } catch (e) {
+      if (run === detailGeneration && org === app.currentOrgId)
+        detailError.value = businessAssetError(e, '引用版本不可访问');
+    } finally {
+      if (run === detailGeneration) detailLoading.value = false;
+    }
+  }
+  async function editKnowledge(row: BusinessRow) {
+    importedKnowledge.value = undefined;
+    const run = ++editorRequest;
+    const org = app.currentOrgId;
+    try {
+      const value = await getBusinessAsset(globalScope, row.id, { handleForbiddenLocally: true });
+      if (run !== editorRequest || org !== app.currentOrgId) return;
+      knowledgeAssetId.value = row.id;
+      knowledgeVersion.value = value.versions.find((v) => v.id === value.currentVersionId) || value.versions[0];
+      knowledgeBase.value = knowledgeVersion.value?.versionNo || 0;
+      knowledgeVisible.value = true;
+    } catch (e) {
+      error.value = businessAssetError(e, '无法读取知识，请重试。');
     }
   }
   function create() {
@@ -345,20 +430,26 @@
   }
   async function open(row: BusinessRow) {
     const run = ++detailGeneration;
-    const project = app.currentOrgId;
+    const org = app.currentOrgId;
+    const project = app.currentProjectId;
     detail.value = undefined;
     detailError.value = '';
     detailVisible.value = true;
     detailLoading.value = true;
     try {
-      const value = await getBusinessAsset(globalScope, row.id);
-      if (run === detailGeneration && project === app.currentOrgId) detail.value = value;
+      const value = await getBusinessAsset(project, row.id, { handleForbiddenLocally: true });
+      if (run === detailGeneration && org === app.currentOrgId && project === app.currentProjectId)
+        detail.value = value;
     } catch (failure) {
-      if (run === detailGeneration && project === app.currentOrgId)
+      if (run === detailGeneration && org === app.currentOrgId && project === app.currentProjectId)
         detailError.value = businessAssetError(failure, '无法读取业务理解，请刷新后重试。');
     } finally {
       if (run === detailGeneration) detailLoading.value = false;
     }
+  }
+  async function migrationCompleted() {
+    await load();
+    if (detail.value) await open({ id: detail.value.id } as BusinessRow);
   }
   async function edit(row: BusinessRow) {
     const run = ++editorRequest;
@@ -387,6 +478,7 @@
     }
   }
   async function editSelectedVersion() {
+    importedKnowledge.value = undefined;
     const run = ++editorRequest;
     const assetId = String(route.query.assetId || '');
     const versionId = String(route.query.versionId || '');
@@ -398,21 +490,10 @@
       const candidate = value.versions.find((v) => v.id === versionId);
       const active = value.versions.find((v) => v.id === value.currentVersionId);
       if (!candidate) throw new Error('version');
-      form.value = {
-        ...structuredClone(candidate.snapshot),
-        projectId: globalScope,
-        assetId,
-        operation: 'UPDATE',
-        baseVersion: active?.versionNo || 0,
-        idempotencyKey: crypto.randomUUID(),
-        source: undefined,
-        changeSummary: `整理合并 v${candidate.versionNo}`,
-      };
-      pages.value = form.value.scope.pageKeys.join('\n');
-      comparisonContent.value = active?.snapshot.document.content || '';
-      mergeSource.value = undefined;
-      saveError.value = '';
-      editorVisible.value = true;
+      knowledgeAssetId.value = assetId;
+      knowledgeVersion.value = candidate;
+      knowledgeBase.value = active?.versionNo || 0;
+      knowledgeVisible.value = true;
     } catch (failure) {
       error.value = businessAssetError(failure, '待整理版本不可访问，请刷新资产版本后重试。');
     }
@@ -479,7 +560,9 @@
         UNCLASSIFIED: '文档已保留，请补充业务范围完成归类。',
         CURRENT: '业务理解已保存为新版本',
       };
-      Message.success(messages[result.status] || '提交已保存');
+      Message.success(
+        result.status === 'CURRENT' ? messages[result.status] : '历史格式已保存为隔离草稿，请迁移后发布知识'
+      );
       editorVisible.value = false;
       await load();
     } catch (failure) {
@@ -504,6 +587,14 @@
         error.value = result.message;
         return;
       }
+      if (result.value.schemaVersion === '2.0') {
+        createKnowledge();
+        importedKnowledge.value = result.value;
+        knowledgeAssetId.value = result.value.assetId;
+        knowledgeBase.value = result.value.baseVersion;
+        return;
+      }
+      importedKnowledge.value = undefined;
       create();
       form.value = { ...result.value, projectId: globalScope, idempotencyKey: crypto.randomUUID(), source: undefined };
       pages.value = result.value.scope.pageKeys.join('\n');
@@ -538,14 +629,25 @@
       ++detailGeneration;
       form.value = empty();
       detail.value = undefined;
-      clearEvidence();
+      selectedEvidence.value = '';
       evidenceVisible.value = false;
       detailVisible.value = false;
+      knowledgeVisible.value = false;
+      migrationVisible.value = false;
       editorVisible.value = false;
       category.value = '';
       load();
     },
     { immediate: true }
+  );
+  watch(
+    () => app.currentProjectId,
+    () => {
+      detailGeneration += 1;
+      detail.value = undefined;
+      detailVisible.value = false;
+      detailLoading.value = false;
+    }
   );
   watch([() => app.currentOrgId, () => route.query.assetId, () => route.query.versionId], editSelectedVersion, {
     immediate: true,

@@ -1,0 +1,47 @@
+package io.metersphere.agent.service;
+
+import java.util.*;
+import java.util.regex.Pattern;
+
+/** Deterministic schema boundary; semantic instance detection is advisory only. */
+public final class BusinessKnowledgeContract {
+ private BusinessKnowledgeContract() {}
+ private static final Set<String> SOURCES=Set.of("USER","CASE","CONFIG","DATASET","AUTHORIZED_CHOICE");
+ private static final Pattern SECRET_FIELD=Pattern.compile("(?i)^(password|passwd|secret|authorization|accessToken|apiKey|privateKey|secretValue)$");
+ private static final Pattern SECRET=Pattern.compile("(?i)(?:password|passwd|secret|authorization|accessToken|apiKey|privateKey)\\s*[:=]\\s*[^\\s,;]+|Bearer\\s+[A-Za-z0-9._-]+|-----BEGIN .*PRIVATE KEY");
+ private static final Pattern INSTANCE=Pattern.compile("(?:活动\\s*(?:ID|id|编号)?\\s*[:：]?\\s*\\d{4,})|(?:\\d{4}-\\d{2}-\\d{2})|(?:\\d{8,})");
+ public static Map<String,Object> validate(Map<String,Object> knowledge) {
+  List<Map<String,String>> errors=new ArrayList<>(), warnings=new ArrayList<>();
+  if(knowledge==null)return Map.of("valid",false,"errors",List.of(Map.of("path","knowledge","code","REQUIRED","message","需要知识对象","suggestion","请填写知识结构")),"warnings",warnings);
+  check(knowledge,"knowledge",0,errors,warnings);
+  fields(knowledge,Set.of("classification","branches"),"knowledge",errors);
+  if(knowledge.get("classification") instanceof Map<?,?> c) {fields(c,Set.of("platform","module","page","function","testContent","clientType","端类型"),"knowledge.classification",errors); for(String required:List.of("platform","module","page","function"))string(c.get(required),"knowledge.classification."+required,errors); for(var k:c.keySet()) string(c.get(k),"knowledge.classification."+k,errors);}
+  else issue(errors,"knowledge.classification","TYPE","分类必须为对象");
+  var branches=list(knowledge.get("branches"),"knowledge.branches",errors); if(branches.isEmpty()) issue(errors,"knowledge.branches","REQUIRED","至少需要一个分支");
+  Set<String> keys=new HashSet<>(); int n=0;
+  for(Object item:branches){String p="knowledge.branches["+(n++)+"]";if(!(item instanceof Map<?,?> b)){issue(errors,p,"TYPE","分支必须为对象");continue;}
+   fields(b,Set.of("branchKey","purpose","businessExplanation","preconditions","parameters","steps","expectedOutcome","rules","applicability"),p,errors);
+   for(String k:List.of("branchKey","purpose","businessExplanation","expectedOutcome","applicability"))string(b.get(k),p+"."+k,errors);
+   unique(keys,b.get("branchKey"),p+".branchKey",errors);
+   for(String k:List.of("preconditions","rules"))for(Object v:list(b.get(k),p+"."+k,errors))string(v,p+"."+k,errors);
+   Set<String> params=new HashSet<>(); int i=0;
+   for(Object v:list(b.get("parameters"),p+".parameters",errors)){String q=p+".parameters["+(i++)+"]";if(!(v instanceof Map<?,?> m)){issue(errors,q,"TYPE","参数必须为对象");continue;}fields(m,Set.of("key","type","required","sourcePolicy","constraints"),q,errors);for(String k:List.of("key","type","sourcePolicy"))string(m.get(k),q+"."+k,errors);unique(params,m.get("key"),q+".key",errors);if(!(m.get("type") instanceof String t)||!Set.of("STRING","INTEGER","DECIMAL","BOOLEAN","DATE","ENUM","OBJECT","ARRAY").contains(t))issue(errors,q+".type","ENUM","请选择允许的参数类型");if(!(m.get("required") instanceof Boolean))issue(errors,q+".required","TYPE","必填标记必须为布尔值");if(!(m.get("sourcePolicy") instanceof String sourcePolicy)||!SOURCES.contains(sourcePolicy))issue(errors,q+".sourcePolicy","ENUM","请选择允许的参数来源");if(!(m.get("constraints") instanceof Map))issue(errors,q+".constraints","TYPE","约束必须为对象");}
+   Set<String> steps=new HashSet<>();i=0;var sl=list(b.get("steps"),p+".steps",errors);if(sl.isEmpty())issue(errors,p+".steps","REQUIRED","至少需要一个步骤");
+   for(Object v:sl){String q=p+".steps["+(i++)+"]";if(!(v instanceof Map<?,?> m)){issue(errors,q,"TYPE","步骤必须为对象");continue;}fields(m,Set.of("stepKey","actionTemplate","inputBindings","expectedCheckpoint"),q,errors);for(String k:List.of("stepKey","actionTemplate","expectedCheckpoint"))string(m.get(k),q+"."+k,errors);unique(steps,m.get("stepKey"),q+".stepKey",errors);Set<String> bindings=new HashSet<>();for(Object binding:list(m.get("inputBindings"),q+".inputBindings",errors)){unique(bindings,binding,q+".inputBindings",errors);if(!(binding instanceof String))issue(errors,q+".inputBindings","TYPE","绑定必须为参数键文本");else if(!params.contains(binding))issue(errors,q+".inputBindings","UNKNOWN_PARAMETER","绑定必须引用本分支参数");}}
+  }
+  return Map.of("valid",errors.isEmpty(),"errors",errors,"warnings",warnings);
+ }
+ public static void requireValid(Map<String,Object> k){if(!Boolean.TRUE.equals(validate(k).get("valid")))throw new BusinessGovernanceException("KNOWLEDGE_SCHEMA_INVALID","业务知识结构无效，请检查字段与参数绑定");}
+ public static String render(Map<String,Object> k){requireValid(k);StringBuilder s=new StringBuilder("# 业务知识\n\n");Map<?,?> c=(Map<?,?>)k.get("classification");for(String key:List.of("platform","module","page","function","testContent","clientType","端类型"))if(c.containsKey(key))s.append(escape(c.get(key))).append(" / ");s.append("\n\n");for(Object item:(List<?>)k.get("branches")){Map<?,?> b=(Map<?,?>)item;s.append("## ").append(escape(b.get("purpose"))).append("\n\n").append(escape(b.get("businessExplanation"))).append("\n\n");section(s,"适用范围",b.get("applicability"));section(s,"前置条件",b.get("preconditions"));s.append("### 输入参数\n\n");for(Object v:(List<?>)b.get("parameters")){Map<?,?> p=(Map<?,?>)v;s.append("- ").append(escape(p.get("key"))).append("（").append(escape(p.get("type"))).append("，来源：").append(escape(p.get("sourcePolicy"))).append("，必填：").append(p.get("required")).append("）\n");append(s,p.get("constraints"),1);}s.append("\n### 操作步骤\n\n");int i=1;for(Object v:(List<?>)b.get("steps")){Map<?,?> step=(Map<?,?>)v;s.append(i++).append(". ").append(escape(step.get("actionTemplate"))).append("\n   检查点：").append(escape(step.get("expectedCheckpoint"))).append("\n");}section(s,"预期终态与回查",b.get("expectedOutcome"));section(s,"稳定业务规则",b.get("rules"));}return s.toString();}
+ private static void section(StringBuilder s,String title,Object value){s.append("\n### ").append(title).append("\n\n");append(s,value,0);}
+ private static void append(StringBuilder s,Object v,int depth){if(v instanceof Map<?,?> m){for(var e:m.entrySet()){s.append("  ".repeat(depth)).append("- ").append(escape(e.getKey())).append(":\n");append(s,e.getValue(),depth+1);}}else if(v instanceof List<?> l){for(Object x:l)append(s,x,depth+1);}else s.append("  ".repeat(depth)).append("- ").append(escape(v)).append('\n');}
+ private static String escape(Object x){return String.valueOf(x).replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("[","\\[").replace("]","\\]").replace("`","\\`");}
+ @SuppressWarnings("unchecked") public static Map<String,Object> project(Map<String,Object> snapshot){if(snapshot==null)return Map.of("schemaVersion","2.0","projection","KNOWLEDGE","migrationRequired",true);Object k=snapshot.get("knowledge");if(!"2.0".equals(String.valueOf(snapshot.get("schemaVersion")))||!(k instanceof Map)||!Boolean.TRUE.equals(validate((Map<String,Object>)k).get("valid")))return Map.of("schemaVersion","2.0","projection","KNOWLEDGE","migrationRequired",true);var copy=(Map<String,Object>)copy(k);return Map.of("schemaVersion","2.0","projection","KNOWLEDGE","knowledge",copy,"renderedMarkdown",render(copy));}
+ private static Object copy(Object v){if(v instanceof Map<?,?> m){Map<String,Object> out=new TreeMap<>();m.forEach((k,x)->out.put((String)k,copy(x)));return out;}if(v instanceof List<?> l)return l.stream().map(BusinessKnowledgeContract::copy).toList();return v;}
+ private static void check(Object v,String p,int d,List<Map<String,String>> e,List<Map<String,String>> w){if(d>12){issue(e,p,"CAPACITY","结构层级过深");return;}if(v instanceof Map<?,?> m){if(m.size()>64)issue(e,p,"CAPACITY","字段数量过多");for(var x:m.entrySet()){if(!(x.getKey() instanceof String)||SECRET_FIELD.matcher(String.valueOf(x.getKey())).matches())issue(e,p,"SECRET","知识不得包含秘密字段");check(x.getValue(),p+"."+x.getKey(),d+1,e,w);}}else if(v instanceof List<?> l){if(l.size()>200)issue(e,p,"CAPACITY","列表长度超过限制");else for(int i=0;i<l.size();i++)check(l.get(i),p+"["+i+"]",d+1,e,w);}else if(v instanceof String s){if(s.length()>10000)issue(e,p,"CAPACITY","文本超过长度限制");if(SECRET.matcher(s).find())issue(e,p,"SECRET","知识不得包含秘密值");if(INSTANCE.matcher(s).find())issue(w,p,"INSTANCE_DATA_SUSPECTED","疑似运行实例，请人工确认并移至复用记录");}else if(v!=null&&!(v instanceof Number)&&!(v instanceof Boolean))issue(e,p,"TYPE","不支持的字段类型");}
+ private static void fields(Map<?,?> m,Set<String> allowed,String p,List<Map<String,String>> e){for(Object k:m.keySet())if(!(k instanceof String)||!allowed.contains(k))issue(e,p,"UNKNOWN_FIELD","包含未定义字段");}
+ private static void string(Object v,String p,List<Map<String,String>> e){if(!(v instanceof String s)||s.isBlank())issue(e,p,"REQUIRED","需要非空文本");}
+ private static List<?> list(Object v,String p,List<Map<String,String>> e){if(v instanceof List<?> l)return l;issue(e,p,"TYPE","需要列表");return List.of();}
+ private static void unique(Set<String> s,Object v,String p,List<Map<String,String>> e){if(!(v instanceof String key)||!key.matches("[A-Za-z][A-Za-z0-9_-]{0,63}"))issue(e,p,"KEY_FORMAT","键须以字母开头且最多64个字母数字下划线或连字符");if(v instanceof String x&&!s.add(x))issue(e,p,"DUPLICATE_KEY","键不可重复");}
+ private static void issue(List<Map<String,String>> out,String p,String code,String message){out.add(Map.of("path",p,"code",code,"message",message,"suggestion","请依据知识结构修改并重新校验"));}
+}

@@ -23,6 +23,13 @@ export interface BusinessSubmission {
   changeSummary: string;
 }
 export interface BusinessRow {
+  reuseRecordCount?: number;
+  recentVerification?: {
+    latestStatus?: string;
+    hasVerificationEvidence?: boolean;
+    totalExact?: boolean;
+    summaryScope?: string;
+  };
   restricted: boolean;
   pageKeys: string[];
   id: string;
@@ -68,6 +75,15 @@ export const listBusinessAssets = (
   );
 export const getBusinessAsset = (projectId: string, id: string, options: Partial<RequestOptions> = {}) =>
   MSR.get<BusinessDetail>({ url: `/business-assets/${encodeURIComponent(id)}`, params: { projectId } }, options);
+export const getBusinessAssetEvidence = (assetId: string, versionId: string, evidenceId: string) =>
+  MSR.get<{ contentType: string; content: string }>(
+    {
+      url: `/business-assets/${encodeURIComponent(assetId)}/versions/${encodeURIComponent(
+        versionId
+      )}/evidence/${encodeURIComponent(evidenceId)}`,
+    },
+    { handleForbiddenLocally: true }
+  );
 export const submitBusinessAsset = (data: BusinessSubmission) =>
   MSR.post<{ assetId: string; versionId: string; status: string; currentVersion: number }>({
     url: '/business-assets',

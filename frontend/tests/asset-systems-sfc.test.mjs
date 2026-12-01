@@ -44,9 +44,13 @@ function fixture(apiOverrides = {}) {
   vm.runInNewContext(script, {
     exports,
     require: (name) => {
-      if (name === 'vue') return { ...vue, onMounted: (fn) => mounted.push(fn), onBeforeUnmount: () => undefined };
+      if (name === 'vue') return { ...vue, onMounted: (fn) => mounted.push(fn), onBeforeUnmount: () => undefined, watch: (source, callback, options) => {
+        if (options?.immediate) mounted.push(() => callback(source(), undefined));
+        return () => undefined;
+      } };
       if (name === 'vue-router')
         return { useRoute: () => ({ query: {} }), useRouter: () => ({ push: () => undefined }) };
+      if (name.includes('store/modules/app')) return { default: () => ({ currentOrgId: 'org' }) };
       if (name.includes('assetSystems')) return api;
       if (name.includes('api/http'))
         return {
@@ -68,7 +72,10 @@ function fixture(apiOverrides = {}) {
     state,
     queries,
     writes,
-    init: () => Promise.all(mounted.map((fn) => fn())),
+    init: async () => {
+      await Promise.all(mounted.map((fn) => fn()));
+      await new Promise((resolve) => setImmediate(resolve));
+    },
     failSave: () => {
       rejectSave = true;
     },

@@ -45,3 +45,34 @@ test('batch result real Arco columns resize and retain paginated content',async(
  assert.match(wrapper.text(),/result-12/);
  wrapper.unmount();
 });
+
+test('real Arco preserves fixed operation column and full-width title wrapper',async()=>{
+ const header=load(base+'AssetColumnHeader.vue').default;
+ const table=load(base+'AssetTable.ts',{'@arco-design/web-vue':arco,'./AssetColumnHeader.vue':{__esModule:true,default:header}},false).default;
+ const wrapper=mount(table,{props:{tableKey:'layout-regression'},attrs:{data:[{id:'one',title:'Business'}],rowKey:'id'},slots:{columns:()=>[
+ vue.h(arco.TableColumn,{title:'业务理解',dataIndex:'title',width:240}),
+ vue.h(arco.TableColumn,{title:'操作',width:160,fixed:'right'},{cell:()=>vue.h('button','查看')})
+ ]},global:{plugins:[arco.default]}});
+ await flushPromises();
+ const titles=wrapper.findAll('.arco-table-th > .arco-table-cell .asset-column-heading');
+ assert.equal(titles.length,2);
+ const operation=wrapper.findAll('.arco-table-th').find(th=>th.text().includes('操作'));
+ assert.ok(operation.classes().includes('arco-table-col-fixed-right'));
+ assert.ok(wrapper.findAll('.arco-table-td').some(td=>td.classes().includes('arco-table-col-fixed-right')));
+ const css=parse(readFileSync(new URL(base+'AssetColumnHeader.vue',import.meta.url),'utf8')).descriptor.styles[0].content;
+ assert.match(css,/\.arco-table-th > \.arco-table-cell[^}]*display: flex;[^}]*width: 100%;[^}]*box-sizing: border-box;/s);
+ assert.match(css,/\.arco-table-th-title[^}]*width: 100%;[^}]*min-width: 0;[^}]*flex: 1;/s);
+ assert.match(css,/inset-block-start: 50%;/);
+ assert.match(css,/transform: translateY\(-50%\);/);
+ wrapper.unmount();
+});
+test('all existing operation columns fixed right and business title opens same detail',()=>{
+ const paths=['business-assets.vue','datasets.vue','shared-configuration.vue','cases.vue','catalog.vue','versions.vue','components/AssetSourceGovernance.vue','components/BusinessVersions.vue','components/SharedConfigurationVersions.vue','components/SystemCaseAssets.vue'];
+ for(const path of paths){
+ const source=readFileSync(new URL('../src/views/test-asset/'+path,import.meta.url),'utf8');
+ for(const tag of source.matchAll(/<a-table-column\b[^>]*\btitle="操作"[^>]*>/g)) assert.match(tag[0],/fixed="right"/,path);
+ }
+ const business=readFileSync(new URL('../src/views/test-asset/business-assets.vue',import.meta.url),'utf8');
+ assert.match(business,/<a-button type="text" @click="open\(record\)">{{ record.title }}<\/a-button>/);
+ assert.match(business,/<a-link @click="open\(record\)">查看<\/a-link>/);
+});

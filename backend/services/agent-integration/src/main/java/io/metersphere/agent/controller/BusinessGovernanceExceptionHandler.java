@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.*;
 @RestControllerAdvice(
     assignableTypes = {
       BusinessAssetController.class,
+      BusinessAssetEvidenceController.class,
+      BusinessKnowledgeController.class,
+      BusinessReuseRecordController.class,
       SharedConfigurationController.class,
       ExternalExecutorController.class
     })
@@ -34,7 +37,7 @@ public class BusinessGovernanceExceptionHandler {
       message = safe.getMessage();
       status = 400;
       if (code.endsWith("CONFLICT")) status = 409;
-      else if (code.endsWith("NOT_ACCESSIBLE")) status = 403;
+      else if (code.endsWith("NOT_ACCESSIBLE") || code.endsWith("ACCESS_DENIED") || code.endsWith("OWNERSHIP_MISMATCH")) status = 403;
       else if (code.equals("CONFIGURATION_KEY_UNAVAILABLE")) status = 503;
     } else if (error instanceof MSException) {
       code = "RESOURCE_NOT_ACCESSIBLE";

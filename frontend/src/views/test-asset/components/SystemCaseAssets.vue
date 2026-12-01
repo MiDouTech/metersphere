@@ -66,7 +66,7 @@
             >
             <a-table-column title="项目目录" data-index="assetCatalogName" :width="180" />
             <a-table-column title="ID" data-index="num" :width="110" />
-            <a-table-column title="操作" :width="140"
+            <a-table-column title="操作" :width="140" fixed="right"
               ><template #cell="{ record }"
                 ><a-link v-if="canUpdate" @click="openClassification([record.id])">分类 / 移动</a-link></template
               ></a-table-column

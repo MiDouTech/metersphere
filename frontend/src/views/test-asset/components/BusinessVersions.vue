@@ -59,7 +59,7 @@
         <a-table-column title="变化"
           ><template #cell="{ record }">{{ record.snapshot.changeSummary }}</template></a-table-column
         >
-        <a-table-column title="操作"
+        <a-table-column title="操作" fixed="right"
           ><template #cell="{ record }"
             ><a-space>
               <a-link @click="selected = record">查看与比较</a-link>

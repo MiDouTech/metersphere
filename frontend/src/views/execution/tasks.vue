@@ -1,5 +1,11 @@
 <template>
   <div>
+    <a-button
+      v-if="hasAnyPermission(['BUSINESS_ASSET:READ'])"
+      class="m-4"
+      @click="router.push({ path: '/execution/reuse-records' })"
+      >独立复用记录 / 关联真实执行</a-button
+    >
     <a-tabs
       v-if="!route.params.id"
       :active-key="route.query.view === 'schedule' ? 'schedule' : 'tasks'"

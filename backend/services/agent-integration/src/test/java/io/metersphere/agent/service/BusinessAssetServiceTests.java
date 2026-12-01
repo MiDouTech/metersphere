@@ -283,89 +283,30 @@ class BusinessAssetServiceTests {
   }
 
   @Test
-  void actualHttpControllerPersistsAndReturnsTheFrontendVersionContract() throws Exception {
-    var mvc =
-        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
-                new io.metersphere.agent.controller.BusinessAssetController(service))
-            .defaultRequest(
-                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/")
-                    .accept(org.springframework.http.MediaType.APPLICATION_JSON))
-            .setControllerAdvice(
-                new io.metersphere.agent.controller.BusinessGovernanceExceptionHandler())
-            .build();
-    var result =
-        mvc.perform(
-                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                        "/business-assets")
-                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                    .content(
-                        io.metersphere.sdk.util.JSON.toJSONString(
-                            request("http-one", null, 0, "first"))))
-            .andExpect(
-                org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-            .andReturn();
-    var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-    var saved = mapper.readTree(result.getResponse().getContentAsString());
-    String id = saved.get("assetId").asText();
-    String firstVersion = saved.get("versionId").asText();
-    mvc.perform(
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
-                    "/business-assets")
-                .param("projectId", "p"))
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                    "$[0].currentVersionId")
-                .value(firstVersion))
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                    "$[0].pageKeys[0]")
-                .value("page"));
-    service.submit(request("http-two", id, 1, "changed"));
-    mvc.perform(
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                    "/business-assets/" + id + "/current-version")
-                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                .content(
-                    io.metersphere.sdk.util.JSON.toJSONString(
-                        Map.of(
-                            "projectId",
-                            "p",
-                            "versionId",
-                            firstVersion,
-                            "revision",
-                            2,
-                            "reason",
-                            "验证版本回切"))))
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
-    mvc.perform(
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
-                    "/business-assets/" + id)
-                .param("projectId", "p"))
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                    "$.currentVersionId")
-                .value(firstVersion))
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
-                    "$.versions.length()")
-                .value(2));
-    var invalid =
-        mapper.readTree(
-            io.metersphere.sdk.util.JSON.toJSONString(request("invalid", null, 0, "content")));
-    ((com.fasterxml.jackson.databind.node.ObjectNode) invalid).put("title", "");
-    mvc.perform(
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                    "/business-assets")
-                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                .content(mapper.writeValueAsString(invalid)))
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.status()
-                .isBadRequest())
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code")
-                .value("VALIDATION_ERROR"));
-    assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM business_asset", Integer.class));
+  void actualHttpLegacyUploadIsRetainedAsDraftWithoutPublishingFacts() throws Exception {
+    Integer exists=jdbc.queryForObject("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME='business_knowledge_draft'",Integer.class);
+    if(exists==0) {
+      Path root=Path.of("").toAbsolutePath();while(!Files.exists(root.resolve("backend/framework/domain")))root=root.getParent();
+      String ddl=Files.readString(root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_169__business_knowledge_separation.sql"));
+      org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(jdbc.getDataSource().getConnection(),new org.springframework.core.io.ByteArrayResource(ddl.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+    var records=mock(BusinessReuseRecordService.class);
+    var knowledge=new BusinessKnowledgeService(jdbc,service,target.globalAccess(),mock(AgentBusinessAccess.class),records);
+    knowledge=BusinessAssetTransactionProxy.wrap(knowledge,jdbc);
+    var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
+        new io.metersphere.agent.controller.BusinessAssetController(service,knowledge))
+        .defaultRequest(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/").accept(org.springframework.http.MediaType.APPLICATION_JSON))
+        .setControllerAdvice(new io.metersphere.agent.controller.BusinessGovernanceExceptionHandler()).build();
+    var response=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/business-assets")
+        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+        .content(io.metersphere.sdk.util.JSON.toJSONString(request("http-legacy",null,0,"本轮活动34665"))))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.state").value("DRAFT"))
+        .andReturn();
+    String draft=new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.getResponse().getContentAsString()).get("draftId").asText();
+    assertNotNull(draft);
+    assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM business_asset",Integer.class));
+    assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM business_knowledge_draft",Integer.class));
   }
 
   @Test

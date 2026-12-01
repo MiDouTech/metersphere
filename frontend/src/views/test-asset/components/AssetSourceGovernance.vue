@@ -22,7 +22,7 @@
         <a-table-column title="隔离时间" :width="190"
           ><template #cell="{ record }">{{ new Date(record.quarantinedAt).toLocaleString() }}</template></a-table-column
         >
-        <a-table-column title="操作" :width="170"
+        <a-table-column title="操作" :width="170" fixed="right"
           ><template #cell="{ record }"
             ><a-popconfirm content="确认恢复到测试数据列表？原文件和历史不会改变。" @ok="restore(record)"
               ><a-button :disabled="!canWrite || !!restoring" :loading="restoring === record.id"

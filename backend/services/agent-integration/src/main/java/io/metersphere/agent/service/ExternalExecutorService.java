@@ -82,16 +82,18 @@ public class ExternalExecutorService {
           project);
     }
     Map<String, Object> protocol = new LinkedHashMap<>();
-    protocol.put("schemaVersion", "1.0");
+    protocol.put("schemaVersion", "2.0");
     protocol.put("readBeforeExecution", true);
     protocol.put("uploadUnderstanding", true);
+    protocol.put("projection", "KNOWLEDGE");
+    protocol.put("executionFacts", "Persist actual inputs, outcomes and evidence in separate reuse records; legacy knowledge requires explicit migration.");
     protocol.put("updateExistingAsset", true);
     protocol.put("excludeSecrets", true);
     protocol.put("uploadTool", "metersphere.business_asset.upload");
     protocol.put("source", Map.of("taskId", id, "executorId", executor));
     protocol.put(
         "requiredSections",
-        List.of("业务范围", "业务目标", "前置条件", "操作分支", "关联流程", "业务规则", "理解依据", "待确认内容", "本次变化"));
+        List.of("classification", "branches", "parameters", "steps", "expectedOutcome", "rules", "applicability"));
     protocol.put("grouping", "同一模块或前后关联流程使用同一文档，不同操作作为分支；先查询已有资产再更新，不为每次执行重复建档。");
     protocol.put(
         "correction", "执行中上报事件并定期拉取 metersphere.executor.commands；每个待处理指令须响应 APPLIED 或 FAILED。");
@@ -160,9 +162,9 @@ public class ExternalExecutorService {
         "versionNo",
         row.get("version_no"),
         "snapshot",
-        io.metersphere.sdk.util.JSON.parseObject(
+        BusinessKnowledgeService.projection(Map.of("snapshot",io.metersphere.sdk.util.JSON.parseObject(
             (String) row.get("snapshot_json"),
-            new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {}));
+            new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {}))));
   }
 
   public void refreshContext(
@@ -191,6 +193,9 @@ public class ExternalExecutorService {
     if (!"RUNNING".equals(status))
       throw new BusinessGovernanceException("EXECUTOR_SESSION_FINISHED", "会话已结束，不能替换任务上下文");
     assets.requireVersion(project, asset, version);
+    var selected = assets.versions(project, asset).stream().filter(v -> version.equals(v.get("id"))).findFirst().orElseThrow(AgentBusinessAccess::denied);
+    if (Boolean.TRUE.equals(BusinessKnowledgeService.projection(selected).get("migrationRequired")))
+      throw new BusinessGovernanceException("KNOWLEDGE_SCHEMA_UPGRADE_REQUIRED", "历史混存版本须先迁移为纯知识，不能用于更新执行上下文");
     var old =
         jdbc.queryForList(
             "SELECT version_id FROM external_executor_context WHERE session_id=? AND asset_id=? FOR"
@@ -429,6 +434,32 @@ public class ExternalExecutorService {
         evidenceCipher.encrypt(bytes, project + ":evidence:" + id),
         System.currentTimeMillis());
     return Map.of("evidenceId", id);
+  }
+
+  /** Resolve a referenced immutable-version evidence source, never the browser project selector. */
+  public Map<String, String> businessAssetEvidence(
+      String contextProject, String assetId, String versionId, String evidenceId) {
+    boundary(assetId, 64);
+    boundary(versionId, 64);
+    boundary(evidenceId, 64);
+    var version = assets.versions(contextProject, assetId).stream()
+        .filter(item -> versionId.equals(item.get("id"))).findFirst()
+        .orElseThrow(AgentBusinessAccess::denied);
+    Object snapshot = version.get("snapshot");
+    boolean referenced = snapshot instanceof Map<?, ?> document
+        && document.get("branches") instanceof List<?> branches
+        && branches.stream().anyMatch(item -> item instanceof Map<?, ?> branch
+            && branch.get("evidenceRefs") instanceof List<?> references
+            && references.contains(evidenceId));
+    if (!referenced) throw AgentBusinessAccess.denied();
+    var projects = jdbc.queryForList(
+        "SELECT s.project_id FROM external_executor_evidence e JOIN external_executor_session s"
+            + " ON s.id=e.session_id JOIN project p ON p.id=s.project_id WHERE e.id=?"
+            + " AND p.organization_id=(SELECT organization_id FROM business_asset WHERE id=?)",
+        String.class, evidenceId, assetId);
+    if (projects.size() != 1) throw AgentBusinessAccess.denied();
+    // Retain original source permissions, Token/session ownership and encryption AAD.
+    return evidence(projects.getFirst(), evidenceId);
   }
 
   public Map<String, String> evidence(String project, String id) {
