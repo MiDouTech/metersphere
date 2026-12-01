@@ -63,12 +63,6 @@
             <a-table-column title="模块" data-index="moduleKey" />
             <a-table-column title="流程" data-index="flowKey" />
             <a-table-column title="操作分支" data-index="branchCount" />
-            <a-table-column title="近期可见记录（最近100候选，非全量）" data-index="reuseRecordCount" />
-            <a-table-column title="近期验证（最近100候选）"
-              ><template #cell="{ record }">{{
-                record.recentVerification?.latestStatus || '暂无验证'
-              }}</template></a-table-column
-            >
             <a-table-column title="当前版本"
               ><template #cell="{ record }"
                 ><a-tag>V{{ record.versionNo }}</a-tag></template
@@ -108,7 +102,7 @@
         <a-alert v-if="detail.restricted"
           >此文档沿用历史创建者可见范围。如需项目共享，可合并到项目公共业务文档，原版本保留。</a-alert
         >
-        <h3>{{ current?.snapshot.title }}</h3>
+        <h3>{{ documentKnowledge?.title || current?.snapshot.title }}</h3>
         <a-tabs v-model:active-key="detailTab">
           <a-tab-pane key="understanding" title="业务知识">
             <template v-if="legacySnapshot">
@@ -127,26 +121,42 @@
             <a-alert v-else-if="!knowledgeSnapshot?.knowledge" type="warning"
               >此版本暂无可展示内容，请刷新后重试。</a-alert
             >
+            <article v-else-if="documentKnowledge" class="whitespace-pre-wrap break-words">
+              <h1>{{ documentKnowledge.title }}</h1>
+              <h2>流程</h2><p>{{ documentKnowledge.process }}</p> <h2>业务范围</h2
+              ><p>{{ documentKnowledge.businessScope }}</p> <h2>业务目标</h2
+              ><p>{{ documentKnowledge.businessGoal }}</p> <h2>前置条件</h2
+              ><ul
+                ><li v-for="(item, index) in documentKnowledge.preconditions" :key="index">{{ item }}</li></ul
+              >
+              <h2>操作分支</h2
+              ><section v-for="operation in documentKnowledge.operations" :key="operation.operationKey">
+                <h3>{{ operation.title }}</h3
+                ><p>{{ operation.description }}</p>
+                <section v-for="(step, index) in operation.steps" :key="step.stepKey"
+                  ><h4>step {{ index + 1 }} {{ step.title }}</h4
+                  ><p>{{ step.content }}</p
+                  ><p v-if="step.expectedCheckpoint">{{ step.expectedCheckpoint }}</p></section
+                >
+              </section>
+              <h2>关联流程</h2
+              ><div
+                v-for="(relation, relationIndex) in knowledgeSnapshot?.relatedProcessLinks || []"
+                :key="`${relation.assetId}:${relation.versionId || ''}`"
+                ><a-link v-if="relation.available" @click="openReferencedVersion(relation)">{{ relation.title }}</a-link
+                ><span v-else>关联流程不可访问</span
+                ><p v-if="documentKnowledge.relatedProcesses[relationIndex]?.description">{{
+                  documentKnowledge.relatedProcesses[relationIndex].description
+                }}</p></div
+              >
+              <h2>业务规则</h2
+              ><ul
+                ><li v-for="(item, index) in documentKnowledge.businessRules" :key="index">{{ item }}</li></ul
+              >
+            </article>
             <pre v-else class="whitespace-pre-wrap break-words">{{
               knowledgeSnapshot.renderedMarkdown || JSON.stringify(knowledgeSnapshot.knowledge, null, 2)
             }}</pre>
-            <a-button v-if="canWrite && legacySnapshot" @click="migrationVisible = true">迁移旧版本</a-button>
-          </a-tab-pane>
-          <a-tab-pane key="reuse" title="复用记录">
-            <BusinessReuseRecords
-              :asset-id="detail.id"
-              :initial-record-id="basisRecordId"
-              :version-id="current?.id"
-              :source-project-id="app.currentProjectId"
-              @version="openReferencedVersion"
-            />
-          </a-tab-pane>
-          <a-tab-pane key="basis" title="版本与依据">
-            <p>知识版本 {{ current?.versionNo }} / {{ current?.id }}</p>
-            <a-button v-for="id in knowledgeSnapshot?.supportRecordIds || []" :key="id" @click="openBasisRecord(id)"
-              >依据记录 {{ id }}（进入授权复用记录查看）</a-button
-            >
-            <a-empty v-if="!knowledgeSnapshot?.supportRecordIds?.length" description="此知识版本未关联依据记录" />
           </a-tab-pane>
           <a-tab-pane key="history" title="来源与变更"
             ><a-list>
@@ -175,12 +185,6 @@
       :base-version="knowledgeBase"
       :imported="importedKnowledge"
       @saved="load"
-    />
-    <KnowledgeMigration
-      v-model:visible="migrationVisible"
-      :asset-id="detail?.id"
-      :source-project-id="app.currentProjectId"
-      @completed="migrationCompleted"
     />
     <BusinessEvidencePreview
       v-model:visible="evidenceVisible"
@@ -271,11 +275,9 @@
   import { useRoute, useRouter } from 'vue-router';
   import { Message } from '@arco-design/web-vue';
 
-  import BusinessReuseRecords from './BusinessReuseRecords.vue';
   import AssetImportGuide from './components/AssetImportGuide.vue';
   import BusinessEvidencePreview from './components/BusinessEvidencePreview.vue';
   import BusinessKnowledgeEditor from './components/BusinessKnowledgeEditor.vue';
-  import KnowledgeMigration from './components/KnowledgeMigration.vue';
   import TestAssetPage from './components/TestAssetPage.vue';
 
   import MSR from '@/api/http/index';
@@ -370,25 +372,16 @@
     }
   }
   const detailTab = ref('understanding');
-  const basisRecordId = ref<string>();
-  function openBasisRecord(id: string) {
-    basisRecordId.value = id;
-    detailTab.value = 'reuse';
-  }
   const importedKnowledge = ref<KnowledgeImport>();
   const knowledgeVisible = ref(false);
-  const migrationVisible = ref(false);
   const knowledgeAssetId = ref<string>();
   const knowledgeVersion = ref<BusinessVersion>();
   const knowledgeBase = ref(0);
-  const knowledgeSnapshot = computed(
-    () =>
-      current.value?.snapshot as unknown as {
-        knowledge?: unknown;
-        renderedMarkdown?: string;
-        supportRecordIds?: string[];
-      }
-  );
+  const knowledgeSnapshot = computed(() => current.value?.snapshot);
+  const documentKnowledge = computed(() => {
+    const knowledge = knowledgeSnapshot.value?.knowledge;
+    return knowledge && 'operations' in knowledge ? knowledge : undefined;
+  });
   const legacySnapshot = computed(() => {
     const snapshot = current.value?.snapshot;
     return snapshot?.schemaVersion === '1.0' && snapshot.document && Array.isArray(snapshot.branches)
@@ -406,7 +399,7 @@
     knowledgeBase.value = 0;
     knowledgeVisible.value = true;
   }
-  async function openReferencedVersion(reference: { assetId: string; versionId: string }) {
+  async function openReferencedVersion(reference: { assetId: string; versionId?: string }) {
     const run = ++detailGeneration;
     const org = app.currentOrgId;
     detail.value = undefined;
@@ -416,32 +409,14 @@
     try {
       const value = await getBusinessAsset(globalScope, reference.assetId, { handleForbiddenLocally: true });
       if (run !== detailGeneration || org !== app.currentOrgId) return;
-      if (!value.versions.some((v) => v.id === reference.versionId)) throw new Error('version');
-      detail.value = { ...value, currentVersionId: reference.versionId };
+      if (reference.versionId && !value.versions.some((v) => v.id === reference.versionId)) throw new Error('version');
+      detail.value = { ...value, currentVersionId: reference.versionId || value.currentVersionId };
     } catch (e) {
       if (run === detailGeneration && org === app.currentOrgId)
         detailError.value = businessAssetError(e, '引用版本不可访问');
     } finally {
       if (run === detailGeneration) detailLoading.value = false;
     }
-  }
-  function openLegacyEditor(assetId: string, version: BusinessVersion, baseVersion: number) {
-    mergeSource.value = undefined;
-    comparisonContent.value = '';
-    form.value = {
-      ...JSON.parse(JSON.stringify(version.snapshot)),
-      projectId: globalScope,
-      operation: 'UPDATE',
-      assetId,
-      baseVersion,
-      idempotencyKey: crypto.randomUUID(),
-      changeSummary: '',
-      source: undefined,
-    };
-    pages.value = form.value.scope.pageKeys.join('\n');
-    saveError.value = '';
-    knowledgeVisible.value = false;
-    editorVisible.value = true;
   }
   async function editKnowledge(row: BusinessRow) {
     importedKnowledge.value = undefined;
@@ -452,10 +427,6 @@
       if (run !== editorRequest || org !== app.currentOrgId) return;
       knowledgeAssetId.value = row.id;
       knowledgeVersion.value = value.versions.find((v) => v.id === value.currentVersionId) || value.versions[0];
-      if (knowledgeVersion.value?.snapshot.schemaVersion === '1.0' && knowledgeVersion.value.snapshot.document) {
-        openLegacyEditor(row.id, knowledgeVersion.value, knowledgeVersion.value.versionNo);
-        return;
-      }
       knowledgeBase.value = knowledgeVersion.value?.versionNo || 0;
       knowledgeVisible.value = true;
     } catch (e) {
@@ -490,10 +461,6 @@
     } finally {
       if (run === detailGeneration) detailLoading.value = false;
     }
-  }
-  async function migrationCompleted() {
-    await load();
-    if (detail.value) await open({ id: detail.value.id } as BusinessRow);
   }
   async function edit(row: BusinessRow) {
     const run = ++editorRequest;
@@ -534,10 +501,6 @@
       const candidate = value.versions.find((v) => v.id === versionId);
       const active = value.versions.find((v) => v.id === value.currentVersionId);
       if (!candidate) throw new Error('version');
-      if (candidate.snapshot.schemaVersion === '1.0' && candidate.snapshot.document) {
-        openLegacyEditor(assetId, candidate, active?.versionNo || 0);
-        return;
-      }
       knowledgeAssetId.value = assetId;
       knowledgeVersion.value = candidate;
       knowledgeBase.value = active?.versionNo || 0;
@@ -567,6 +530,10 @@
       const sourceDetail = await getBusinessAsset(globalScope, source.id);
       const sourceVersion =
         sourceDetail.versions.find((v) => v.id === sourceDetail.currentVersionId) || sourceDetail.versions[0];
+      if (sourceVersion.snapshot.schemaVersion !== '1.0') {
+        saveError.value = '新版知识请通过章节编辑器人工整合';
+        return;
+      }
       await edit(target);
       if (project !== app.currentOrgId || form.value.assetId !== target.id) return;
       mergeSource.value = source;
@@ -628,7 +595,7 @@
         error.value = result.message;
         return;
       }
-      if (result.value.schemaVersion === '2.0') {
+      if ('knowledge' in result.value) {
         createKnowledge();
         importedKnowledge.value = result.value;
         knowledgeAssetId.value = result.value.assetId;
@@ -674,7 +641,6 @@
       evidenceVisible.value = false;
       detailVisible.value = false;
       knowledgeVisible.value = false;
-      migrationVisible.value = false;
       editorVisible.value = false;
       category.value = '';
       load();

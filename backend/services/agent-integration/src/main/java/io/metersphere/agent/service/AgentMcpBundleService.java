@@ -21,7 +21,7 @@ import java.util.zip.ZipOutputStream;
 @Service
 public class AgentMcpBundleService {
     private static final String PACKAGE_NAME = "metersphere-agent-skill";
-    private static final String VERSION = "1.6.1";
+    private static final String VERSION = "1.7.0";
     @jakarta.annotation.Resource private io.metersphere.agent.tool.AgentMcpToolRegistry registry;
     private static final String FILE_NAME = PACKAGE_NAME + "-" + VERSION + ".zip";
     private static final String TEST_BASE_URL = "https://msp.ebcone.net";
@@ -115,7 +115,7 @@ public class AgentMcpBundleService {
 
                 Business understanding follows the linked user's current project roles; no separate Token feature grant is needed.
                 Connect with metersphere.executor.connect and follow its assetProtocol JSON. Read pinned versions with executor.context.get before exploring.
-                Publish schema2 structured pure knowledge with business_asset.upload, baseVersion and stable requestId. Legacy schema1 writes are isolated drafts. Save actual inputs, outputs, outcomes and evidence separately with reuse_record.save against a real TASK, SUBMISSION or EXTERNAL_SESSION; freeze knowledge/config/dataset versions. Never use historical actual inputs as defaults or upload secret values. Reject sensitive uploads instead of encrypting them; business asset, migration and reuse supplement writes need no facts key.
+                Publish schema3 business document knowledge with business_asset.upload, baseVersion and stable requestId. Legacy schema1/schema2 writes are isolated drafts. Save actual inputs, outputs, outcomes and evidence separately with reuse_record.save against a real TASK, SUBMISSION or EXTERNAL_SESSION; freeze knowledge/config/dataset versions. Never use historical actual inputs as defaults or upload secret values. Reject sensitive uploads instead of encrypting them; business asset, migration and reuse supplement writes need no facts key.
                 Report progress/deviations with executor.event; poll executor.commands and respond APPLIED/FAILED. Explicit context replacement uses executor.context.refresh with reason and expectedVersionId. No frozen action plan or legacy Runner lease is required.
 
                 Search results with contentError must not be executed. CASE_BODY_INVALID means damaged historical content; CASE_CONTENT_READ_LIMIT means narrow the query and retry. Such rows have no usable steps; inspect top-level warnings instead of assuming zero steps.
@@ -211,10 +211,11 @@ public class AgentMcpBundleService {
         return """
                 # Workflows
 
-                - Knowledge: business_asset.knowledge_get returns projection=KNOWLEDGE without execution facts. Validate schema2 classification/branches, publish using business_asset.upload with requestId/baseVersion; handle VERSION_CONFLICT by retaining edits and rereading current knowledge. Legacy schema1 upload saves only an isolated draft.
+                - Knowledge: business_asset.knowledge_get returns projection=KNOWLEDGE without execution facts. Validate schema3 title/process/businessScope/businessGoal/preconditions/operations/relatedProcesses/businessRules, publish using business_asset.upload with requestId/baseVersion; handle VERSION_CONFLICT by retaining edits and rereading current knowledge. Legacy schema1/schema2 upload saves only an isolated draft. Business knowledge never embeds record summaries or supportRecordIds; use execution center and reuse_record tools separately.
                 - Records: reuse_record.save binds sourceType/sourceId to a real TASK, SUBMISSION or EXTERNAL_SESSION; requires confirm, expectedRevision and requestId. Pin knowledgeRefs assetId/versionId/branchKey and config/dataset versions. Actual inputs, steps and terminal PASS/FAIL/BLOCKED remain separate; evidence IDs come from executor.evidence, never URLs. Use reuse_record.get/list/evidence/request_status under source permissions.
                 - Migration: business_asset.migration_preview is review-only. Manually fill pure knowledge and approve facts fragments, then migration_commit with confirm, previewId, expectedRevision, requestId and each sourceVersionId/sourceHash. New plans and reuse supplements are ordinary JSON with no facts-key prerequisite; sensitive values must be removed, not encrypted. Human browser legacy viewing does not require migration. Originals remain immutable. Use migration_status/control for per-item failure, PAUSE/RESUME; check request_status after unknown writes.
-                - Example upload: {"sourceProjectId":"PROJECT","schemaVersion":"2.0","requestId":"knowledge-create-1","baseVersion":0,"knowledge":{"classification":{"platform":"Platform","module":"Module","page":"Page","function":"Function"},"branches":[{"branchKey":"create","purpose":"Create","businessExplanation":"Save current user input","preconditions":["Authorized"],"parameters":[{"key":"name","type":"STRING","required":true,"sourcePolicy":"USER","constraints":{"maxLength":20}}],"steps":[{"stepKey":"save","actionTemplate":"Fill the current name and save","inputBindings":["name"],"expectedCheckpoint":"Saved"}],"expectedOutcome":"Retrieve by identifier","rules":["Name has at most 20 characters"],"applicability":"Authorized users"}]}}
+                - Agent publication source is ownership metadata, not execution-record content. First call metersphere.executor.connect; replace REAL_SESSION_ID_FROM_CONNECT with its real sessionId and REAL_EXECUTOR_ID_FROM_CONNECT with the same connected executorId. Never invent these IDs. Legacy schema1/2 isolated drafts may omit source.
+                - Example upload: {"sourceProjectId":"PROJECT","source":{"taskId":"REAL_SESSION_ID_FROM_CONNECT","executorId":"REAL_EXECUTOR_ID_FROM_CONNECT"},"schemaVersion":"3.0","requestId":"document-example-create","baseVersion":0,"title":"退款审批业务说明","knowledge":{"title":"退款审批业务说明","process":"提交退款申请 → 审核 → 按规则处理退款","businessScope":"已支付订单的退款审批","businessGoal":"按业务规则完成审批并可查询审批结果","preconditions":["操作者具有审批权限"],"operations":[{"operationKey":"approve","title":"审批退款","description":"核对申请后作出业务审批决定","steps":[{"stepKey":"review","title":"核对申请","content":"查询本次需要处理的申请，核对订单状态和退款条件。"},{"stepKey":"approve","title":"提交审批","content":"根据当前申请情况填写审批意见并提交。","expectedCheckpoint":"审批决定可查询"}]}],"relatedProcesses":[],"businessRules":["退款金额不得超过原支付金额","审批意见最多200字"]}}
                 - Example record envelope: {"sourceProjectId":"PROJECT","requestId":"record-save-1","confirm":true,"data":{"sourceType":"EXTERNAL_SESSION","sourceId":"REAL_SESSION_ID","expectedRevision":0,"status":"RUNNING","knowledgeRefs":[{"assetId":"ASSET_ID","versionId":"VERSION_ID","branchKey":"create"}]}}. Supply real step facts/evidence required by validation; placeholder identifiers are not executable evidence.
                 - Monitor/correct: report executor.event observations, poll executor.commands, respond with executor.respond. If a business change requires new context during execution, use executor.context.refresh explicitly with a reason; it records the replacement and notifies the executor.
                 - Shared configuration: list metadata and references from the platform. An authorized executor resolves actual values through the session-bound configuration endpoint. Never paste passwords into understanding documents, screenshots, prompts, ordinary events or logs.
@@ -336,12 +337,12 @@ public class AgentMcpBundleService {
     }
     private String businessAssetProtocol() {
         return JSON.toJSONString(Map.ofEntries(
-            Map.entry("schemaVersion","2.0"),Map.entry("connectTool","metersphere.executor.connect"),
+            Map.entry("schemaVersion","3.0"),Map.entry("connectTool","metersphere.executor.connect"),
             Map.entry("readTool","metersphere.executor.context.get"),Map.entry("uploadTool","metersphere.business_asset.upload"),
             Map.entry("source","Use assetProtocol.source from the authenticated connection response"),
             Map.entry("grouping","One document per module or related business flow; different operations are branches"),
             Map.entry("versioning","Read current version, submit baseVersion, retain conflicts and all historical versions"),
-            Map.entry("projection","KNOWLEDGE"),Map.entry("recordTool","metersphere.reuse_record.save"),Map.entry("migrationTool","metersphere.business_asset.migration_preview"),Map.entry("sections",java.util.List.of("classification","branches","parameters","steps","expectedOutcome","rules","applicability")),
+            Map.entry("projection","KNOWLEDGE"),Map.entry("recordTool","metersphere.reuse_record.save"),Map.entry("migrationTool","metersphere.business_asset.migration_preview"),Map.entry("sections",java.util.List.of("title","process","businessScope","businessGoal","preconditions","operations","relatedProcesses","businessRules")),
             Map.entry("secrets","Use shared configuration references; never upload credential values")));
     }
 }

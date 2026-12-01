@@ -34,7 +34,7 @@
   import { computed, ref, watch } from 'vue';
   import { useRoute, useRouter } from 'vue-router';
 
-  import BusinessReuseRecords from '@/views/test-asset/BusinessReuseRecords.vue';
+  import BusinessReuseRecords from '@/views/execution/components/BusinessReuseRecords.vue';
 
   import MSR from '@/api/http';
   import useAppStore from '@/store/modules/app';
@@ -55,6 +55,7 @@
   const recordId = computed(() => (typeof route.query.recordId === 'string' ? route.query.recordId : undefined));
   const options = { handleForbiddenLocally: true, ignoreCancelToken: true };
   let generation = 0;
+  let selectionGeneration = 0;
   async function load() {
     const epoch = ++generation;
     assets.value = [];
@@ -78,23 +79,30 @@
   }
   async function selectAsset() {
     const epoch = generation;
+    const selectionEpoch = ++selectionGeneration;
+    const assetId = selected.value;
+    const isCurrent = () =>
+      epoch === generation && selectionEpoch === selectionGeneration && assetId === selected.value;
+    error.value = '';
     versionId.value = '';
     branchKeys.value = [];
     if (!selected.value) return;
     try {
       const value = await MSR.get<Record<string, any>>(
         {
-          url: `/business-assets/knowledge/assets/${encodeURIComponent(selected.value)}`,
+          url: `/business-assets/knowledge/assets/${encodeURIComponent(assetId)}`,
           params: { sourceProjectId: project.value },
         },
         options
       );
-      if (epoch !== generation) return;
+      if (!isCurrent()) return;
       versionId.value = value.versionId || value.currentVersionId || '';
-      branchKeys.value = (value.knowledge?.branches || []).map((b: Record<string, any>) => b.branchKey);
+      branchKeys.value = (value.knowledge?.operations || value.knowledge?.branches || []).map(
+        (b: Record<string, any>) => b.operationKey || b.branchKey
+      );
       await router.replace({ query: { ...route.query, assetId: selected.value } });
     } catch (failure) {
-      if (epoch === generation) error.value = businessAssetError(failure, '读取知识版本失败。');
+      if (isCurrent()) error.value = businessAssetError(failure, '读取知识版本失败。');
     }
   }
   function showVersion(value: { assetId: string; versionId: string }) {

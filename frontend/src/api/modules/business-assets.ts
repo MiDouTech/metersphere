@@ -1,5 +1,6 @@
 import MSR from '@/api/http/index';
 
+import type { KnowledgeDocument, LegacyKnowledge } from './business-knowledge';
 import type { RequestOptions } from '#/axios';
 
 export interface BusinessBranch {
@@ -23,13 +24,6 @@ export interface BusinessSubmission {
   changeSummary: string;
 }
 export interface BusinessRow {
-  reuseRecordCount?: number;
-  recentVerification?: {
-    latestStatus?: string;
-    hasVerificationEvidence?: boolean;
-    totalExact?: boolean;
-    summaryScope?: string;
-  };
   restricted: boolean;
   pageKeys: string[];
   id: string;
@@ -44,13 +38,32 @@ export interface BusinessRow {
   archived: boolean;
   currentVersionId: string | null;
 }
+export interface BusinessSnapshotBase {
+  title: string;
+  changeSummary: string;
+  scope?: BusinessSubmission['scope'];
+  renderedMarkdown?: string;
+  relatedProcessLinks?: { assetId: string; versionId?: string; title?: string; available: boolean }[];
+}
+export type BusinessSnapshot =
+  | (BusinessSnapshotBase & {
+      schemaVersion: '1.0';
+      document: BusinessSubmission['document'];
+      branches: BusinessBranch[];
+      knowledge?: never;
+    })
+  | (BusinessSnapshotBase & { schemaVersion: '2.0'; knowledge: LegacyKnowledge })
+  | (BusinessSnapshotBase & { schemaVersion: '3.0'; knowledge: KnowledgeDocument });
+export function businessSnapshotMarkdown(snapshot?: BusinessSnapshot): string {
+  return snapshot?.schemaVersion === '1.0' ? snapshot.document.content : snapshot?.renderedMarkdown || '';
+}
 export interface BusinessVersion {
   id: string;
   versionNo: number;
   baseVersion: number;
   status: string;
   createdAt: number;
-  snapshot: BusinessSubmission;
+  snapshot: BusinessSnapshot;
 }
 export interface BusinessDetail {
   restricted: boolean;

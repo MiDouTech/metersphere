@@ -291,7 +291,7 @@ class BusinessAssetServiceTests {
       org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(jdbc.getDataSource().getConnection(),new org.springframework.core.io.ByteArrayResource(ddl.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
     var records=mock(BusinessReuseRecordService.class);
-    var knowledge=new BusinessKnowledgeService(jdbc,service,target.globalAccess(),mock(AgentBusinessAccess.class),records);
+    var knowledge=new BusinessKnowledgeService(jdbc,service,target.globalAccess(),mock(AgentBusinessAccess.class));
     knowledge=BusinessAssetTransactionProxy.wrap(knowledge,jdbc);
     var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(
         new io.metersphere.agent.controller.BusinessAssetController(service,knowledge))

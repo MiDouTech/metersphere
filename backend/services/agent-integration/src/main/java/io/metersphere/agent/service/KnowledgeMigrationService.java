@@ -155,10 +155,10 @@ public class KnowledgeMigrationService {
           String source=Objects.toString(candidate.get("sourceProjectId"),context);
           String fragments=io.metersphere.sdk.util.JSON.toJSONString(Map.of("fragments",candidate.get("fragments"),"originalSnapshot",candidate.get("originalSnapshot")));
           var record=records.saveLegacy(source,asset,version,hash,fragments,"migration-record:"+id+":"+version);
-          var publish=new LinkedHashMap<String,Object>();publish.put("schemaVersion","2.0");publish.put("sourceProjectId",context);publish.put("assetId",asset);
+          var publish=new LinkedHashMap<String,Object>();publish.put("schemaVersion","3.0");publish.put("sourceProjectId",context);publish.put("assetId",asset);
           publish.put("baseVersion",candidate.get("baseVersion"));publish.put("knowledge",candidate.get("knowledge"));
           publish.put("stableRuleJustifications",candidate.get("stableRuleJustifications"));
-          publish.put("supportRecordIds",List.of(record.get("recordId")));publish.put("changeSummary","历史知识与运行事实分离迁移");
+          publish.put("changeSummary","历史业务知识正文升级");
           publish.put("requestId","migration-knowledge:"+id+":"+version);
           // Migration is an explicit authorized historical conversion; never fabricate executor source.
           var published=knowledge.publishMigration(publish);

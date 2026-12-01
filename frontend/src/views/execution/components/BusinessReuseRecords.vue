@@ -44,7 +44,9 @@
                 v-model="detail.sourceId"
                 :options="sessions.map((s) => ({ label: s.id, value: s.id }))"
               />
-              <a-form-item label="知识分支"><a-select v-model="newBranch" :options="branchKeys || []" /></a-form-item>
+              <a-form-item label="知识分支"
+                ><a-select v-model="newBranch" :options="branchKeys || []" :disabled="!singleKnowledgeRef"
+              /></a-form-item>
               <a-button @click="loadKnowledge">固定知识版本及步骤清单</a-button>
               <a-alert
                 >配置仅填写 id/version；数据填写
@@ -151,9 +153,29 @@
   const reason = ref('');
   const creating = ref(false);
   const sessions = ref<Value[]>([]);
-  const newBranch = ref('');
   const refKeys = ['knowledgeRefs', 'configRefs', 'datasetRefs', 'evidenceRefs'];
   const newRefs = reactive<Record<string, string>>({});
+  const singleKnowledgeRef = computed(() => {
+    try {
+      const refs = JSON.parse(newRefs.knowledgeRefs || '[]');
+      return Array.isArray(refs) &&
+        refs.length === 1 &&
+        refs[0]?.assetId === props.assetId &&
+        refs[0]?.versionId === props.versionId
+        ? refs[0]
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  const newBranch = computed({
+    get: () => singleKnowledgeRef.value?.branchKey || '',
+    set: (branchKey: string) => {
+      if (singleKnowledgeRef.value)
+        newRefs.knowledgeRefs = JSON.stringify([{ ...singleKnowledgeRef.value, branchKey }], null, 2);
+    },
+  });
+
   const inputs = reactive<Record<string, string>>({});
   const fields = [
     { key: 'actualInputs', label: '实际输入（JSON 对象）', example: '{"activityId":"本轮实际值"}' },
@@ -171,11 +193,13 @@
     { key: 'recoverySteps', label: '恢复步骤（JSON 字符串）', example: '"恢复后从回查步骤继续"' },
   ];
   let generation = 0;
+  let evidenceSequence = 0;
   let requestId = '';
   let lastBody = '';
   const editable = computed(() => detail.value?.sourceType === 'EXTERNAL_SESSION');
   const pretty = (value: unknown) => JSON.stringify(value ?? {}, null, 2);
   function clearImage() {
+    evidenceSequence += 1;
     if (imageUrl.value) URL.revokeObjectURL(imageUrl.value);
     imageUrl.value = '';
   }
@@ -196,7 +220,6 @@
     status.value = 'RUNNING';
     requestId = '';
     lastBody = '';
-    newBranch.value = props.branchKeys?.[0] || '';
     detail.value = {
       sourceType: 'EXTERNAL_SESSION',
       sourceProjectId: props.sourceProjectId,
@@ -208,7 +231,7 @@
       newRefs[key] = '[]';
     });
     newRefs.knowledgeRefs = pretty([
-      { assetId: props.assetId, versionId: props.versionId || '', branchKey: newBranch.value },
+      { assetId: props.assetId, versionId: props.versionId || '', branchKey: props.branchKeys?.[0] || '' },
     ]);
     fields.forEach((field) => {
       inputs[field.key] = ['steps', 'attempts'].includes(field.key) ? '[]' : '{}';
@@ -216,18 +239,20 @@
   }
   async function loadSessions() {
     const epoch = generation;
+    const sourceProjectId = detail.value?.sourceProjectId;
     try {
       const result = await MSR.get<Value[]>(
-        { url: '/external-executors', params: { projectId: detail.value?.sourceProjectId } },
+        { url: '/external-executors', params: { projectId: sourceProjectId } },
         options
       );
-      if (epoch === generation) sessions.value = result;
+      if (epoch === generation && sourceProjectId === detail.value?.sourceProjectId) sessions.value = result;
     } catch (failure) {
-      if (epoch === generation) detailError.value = businessAssetError(failure, '无法读取已有会话。');
+      if (epoch === generation && sourceProjectId === detail.value?.sourceProjectId)
+        detailError.value = businessAssetError(failure, '无法读取已有会话。');
     }
   }
   watch(
-    () => newRefs.knowledgeRefs,
+    () => [newRefs.knowledgeRefs, detail.value?.sourceProjectId],
     () => {
       if (creating.value && detail.value) {
         detail.value.supplement.frozenStepKeys = [];
@@ -239,8 +264,13 @@
   async function loadKnowledge() {
     if (!detail.value) return;
     const epoch = generation;
+    const fingerprint = newRefs.knowledgeRefs;
+    const { sourceProjectId } = detail.value;
+    const isCurrent = () =>
+      epoch === generation &&
+      fingerprint === newRefs.knowledgeRefs &&
+      sourceProjectId === detail.value?.sourceProjectId;
     try {
-      const fingerprint = newRefs.knowledgeRefs;
       const refs = JSON.parse(fingerprint);
       if (!Array.isArray(refs) || !refs.length) throw new Error('references');
       const frozen: string[] = [];
@@ -253,13 +283,15 @@
         const result = await MSR.get<Value>(
           {
             url: `/business-assets/knowledge/assets/${encodeURIComponent(reference.assetId)}`,
-            params: { sourceProjectId: detail.value.sourceProjectId, versionId: reference.versionId },
+            params: { sourceProjectId, versionId: reference.versionId },
           },
           options
         );
-        if (epoch !== generation || fingerprint !== newRefs.knowledgeRefs) return;
+        if (!isCurrent()) return;
         if (result.versionId && result.versionId !== reference.versionId) throw new Error('version');
-        const branch = (result.knowledge?.branches || []).find((b: Value) => b.branchKey === reference.branchKey);
+        const branch = (result.knowledge?.operations || result.knowledge?.branches || []).find(
+          (b: Value) => (b.operationKey || b.branchKey) === reference.branchKey
+        );
         if (!branch) throw new Error('branch');
         // eslint-disable-next-line no-restricted-syntax
         for (const step of branch.steps) {
@@ -268,13 +300,13 @@
               ? JSON.stringify([reference.assetId, reference.versionId, reference.branchKey, step.stepKey])
               : step.stepKey
           );
-          templates.push({ ...reference, stepKey: step.stepKey, expectedSnapshot: step.expectedCheckpoint });
+          templates.push({ ...reference, stepKey: step.stepKey, expectedSnapshot: step.expectedCheckpoint || '' });
         }
       }
       detail.value.supplement.frozenStepKeys = frozen;
       inputs.steps = pretty(templates);
     } catch (failure) {
-      if (epoch === generation) detailError.value = businessAssetError(failure, '固定知识版本失败，请检查版本及分支。');
+      if (isCurrent()) detailError.value = businessAssetError(failure, '固定知识版本失败，请检查版本及分支。');
     }
   }
   async function refresh() {
@@ -432,7 +464,10 @@
   async function viewEvidence(id: string) {
     if (!detail.value) return;
     const epoch = generation;
+    const { recordId } = detail.value;
     clearImage();
+    const sequence = evidenceSequence;
+    const active = () => epoch === generation && sequence === evidenceSequence && recordId === detail.value?.recordId;
     try {
       const result = await MSR.get<{ content: string; contentType: string }>(
         {
@@ -441,12 +476,12 @@
         },
         options
       );
-      if (epoch !== generation) return;
+      if (!active()) return;
       if (!['image/png', 'image/jpeg'].includes(result.contentType)) throw new Error();
       const bytes = Uint8Array.from(atob(result.content), (c) => c.charCodeAt(0));
       imageUrl.value = URL.createObjectURL(new Blob([bytes], { type: result.contentType }));
     } catch {
-      if (epoch === generation) detailError.value = '证据不可读取、已失效或不是 PNG/JPEG 图片。';
+      if (active()) detailError.value = '证据不可读取、已失效或不是 PNG/JPEG 图片。';
     }
   }
   watch(
@@ -460,6 +495,7 @@
     },
     { immediate: true }
   );
+  watch(() => detail.value?.recordId, clearImage, { flush: 'sync' });
   onBeforeUnmount(close);
 </script>
 

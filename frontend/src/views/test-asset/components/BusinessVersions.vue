@@ -84,10 +84,11 @@
       <div v-if="selected" class="grid grid-cols-2 gap-4">
         <section
           ><h3>所选 v{{ selected.versionNo }}</h3
-          ><pre class="whitespace-pre-wrap break-words">{{ selected.snapshot.document.content }}</pre>
+          ><pre class="whitespace-pre-wrap break-words">{{ businessSnapshotMarkdown(selected.snapshot) }}</pre>
         </section>
         <section
-          ><h3>当前版本</h3><pre class="whitespace-pre-wrap break-words">{{ current?.snapshot.document.content }}</pre>
+          ><h3>当前版本</h3
+          ><pre class="whitespace-pre-wrap break-words">{{ businessSnapshotMarkdown(current?.snapshot) }}</pre>
         </section>
       </div>
     </a-drawer>
@@ -100,7 +101,12 @@
 
   import MSR from '@/api/http/index';
   import type { BusinessDetail, BusinessRow, BusinessVersion } from '@/api/modules/business-assets';
-  import { getBusinessAsset, listBusinessAssets, selectBusinessVersion } from '@/api/modules/business-assets';
+  import {
+    businessSnapshotMarkdown,
+    getBusinessAsset,
+    listBusinessAssets,
+    selectBusinessVersion,
+  } from '@/api/modules/business-assets';
   import useAppStore from '@/store/modules/app';
   import businessAssetError from '@/utils/businessAssetError';
   import { hasAnyPermission } from '@/utils/permission';
@@ -131,6 +137,7 @@
   let catalogGeneration = 0;
   let legacyGeneration = 0;
   async function loadDetail() {
+    selected.value = undefined;
     const run = ++generation;
     detail.value = undefined;
     error.value = '';
@@ -197,7 +204,7 @@
   }
   function download(version: BusinessVersion) {
     const url = URL.createObjectURL(
-      new Blob([version.snapshot.document.content], { type: 'text/markdown;charset=utf-8' })
+      new Blob([businessSnapshotMarkdown(version.snapshot)], { type: 'text/markdown;charset=utf-8' })
     );
     const link = document.createElement('a');
     link.href = url;
