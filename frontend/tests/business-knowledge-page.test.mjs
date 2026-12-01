@@ -7,9 +7,10 @@ import vm from 'node:vm';
 import {parse,compileScript} from 'vue/compiler-sfc';
 const source=readFileSync(new URL('../src/views/test-asset/business-assets.vue',import.meta.url),'utf8');
 const js=ts.transpileModule(compileScript(parse(source).descriptor,{id:'knowledge'}).content,{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
-function mount(){
+function mount(legacy=false){
  const route=vue.reactive({query:{}});const app=vue.reactive({currentOrgId:'org',currentProjectId:'project'});
  const detail={id:'asset',currentVersionId:'v2',versions:[{id:'v1',versionNo:1,snapshot:{knowledge:{classification:{},branches:[]}}},{id:'v2',versionNo:2,snapshot:{knowledge:{classification:{},branches:[]}}}]};
+ if(legacy) detail.versions[1].snapshot={schemaVersion:'1.0',title:'Legacy title',scope:{systemKey:'system',moduleKey:'module',flowKey:'flow',pageKeys:['page']},document:{format:'markdown',content:'Original body <script>unsafe</script>'},branches:[{branchKey:'b',title:'Refund branch',understandingStatus:'OBSERVED',evidenceRefs:['evidence-1']}]};
  const requests=[];let delayed;const api={getBusinessAsset:async(...args)=>{requests.push(args);return delayed ? delayed : structuredClone(detail);},listBusinessAssets:async()=>[]};
  const exports={};const require=name=>{
  if(name==='vue')return vue;
@@ -39,3 +40,20 @@ test('template wiring keeps knowledge default, migration and records separate, n
 test('mounted basis navigation forwards precise record ID; migration completion refreshes detail', async()=>{const {state:s,mounted}=mount();s.openBasisRecord('record-123');assert.equal(s.basisRecordId.value,'record-123');assert.equal(s.detailTab.value,'reuse');await s.open({id:'asset'});await s.migrationCompleted();assert.equal(s.detail.value.id,'asset');assert.match(source,/:initial-record-id="basisRecordId"/);assert.match(source,/@completed="migrationCompleted"/);assert.match(source,/data-index="reuseRecordCount"/);assert.match(source,/recentVerification\?\.latestStatus/);mounted.unmount();});
 
 test('details use current project and late project responses cannot repopulate',async()=>{const m=mount();await m.state.open({id:'asset'});assert.equal(m.requests.at(-1)[0],'project');let resolve;m.delay(new Promise(r=>resolve=r));const pending=m.state.open({id:'asset'});m.app.currentProjectId='next';await vue.nextTick();resolve({id:'old',versions:[],relations:[{sourceId:'old'}]});await pending;assert.equal(m.state.detail.value,undefined);assert.equal(m.state.detailVisible.value,false);m.mounted.unmount();});
+
+test('mounted legacy detail retains document branches and evidence and opens isolated editor', async()=>{
+ const {state:s,mounted}=mount(true);
+ await s.open({id:'asset'});
+ assert.equal(s.legacySnapshot.value.title,'Legacy title');
+ assert.match(s.legacySnapshot.value.document.content,/Original body/);
+ assert.equal(s.legacySnapshot.value.branches[0].title,'Refund branch');
+ s.openEvidence(s.legacySnapshot.value.branches[0].evidenceRefs[0]);
+ assert.equal(s.selectedEvidence.value,'evidence-1');assert.equal(s.evidenceVisible.value,true);
+ await s.editKnowledge({id:'asset'});
+ assert.equal(s.editorVisible.value,true);assert.equal(s.knowledgeVisible.value,false);
+ assert.equal(s.form.value.title,'Legacy title');assert.equal(s.form.value.baseVersion,2);
+ assert.equal(s.form.value.branches[0].evidenceRefs[0],'evidence-1');
+ assert.match(source,/@click="openEvidence\(id\)"/);
+ assert.match(source,/legacySnapshot.document.content/);assert.doesNotMatch(source,/v-html/);
+ mounted.unmount();
+});

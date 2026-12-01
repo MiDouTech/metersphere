@@ -52,6 +52,6 @@ public class BusinessGovernanceExceptionHandler {
     }
     io.metersphere.agent.security.AgentSafeDiagnostics.failure(
         LOG, "BUSINESS_GOVERNANCE_FAILURE", "REQUEST", trace, code, error);
-    return ResponseEntity.status(status).body(new AgentApiErrorDTO(code, message, Map.of(), trace));
+    return ResponseEntity.status(status).body(new AgentApiErrorDTO(code, message, error instanceof BusinessGovernanceException safe?safe.details():Map.of(), trace));
   }
 }
