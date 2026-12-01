@@ -51,6 +51,10 @@ test('schema-only revision save, invalid fields and obsolete scope response',asy
 });
 test('real import templates parse, preserve text zeros, reject data arrays and malformed protocols',()=>{
  const mod=load('../src/utils/assetImportTemplates.ts',{},false);
+ const document = structuredClone(mod.businessSchema2Example);
+ assert.equal(mod.readBusinessImport('v3.json',JSON.stringify(document)).ok,true);
+ document.knowledge.operations[0].steps = null;
+ assert.equal(mod.readBusinessImport('broken-v3.json',JSON.stringify(document)).ok,false);
  assert.equal(mod.readBusinessImport('example.md',mod.businessMarkdownExample).ok,true);
  assert.equal(mod.readBusinessImport('example.json',JSON.stringify(mod.businessJsonExample)).ok,true);
  assert.equal(mod.readBusinessImport('data.json',JSON.stringify(mod.dataJsonExample)).ok,false);

@@ -217,6 +217,20 @@ class BusinessReuseRecordServiceTests {
     assertEquals(2,service.save(request).get("revision"));
     assertTrue(service.detail("project",(String)first.get("recordId")).get("datasetRefs").toString().contains("UNUSED"));
   }
+  @Test void v3OperationReferencesRetainIndependentRecordWithOptionalCheckpoint() {
+    twoRealSessionRootsKeepIndependentInputsAndFixedKnowledgeEvidence();
+    var knowledge=BusinessKnowledgeDocumentTests.fixture();
+    String snapshot=io.metersphere.sdk.util.JSON.toJSONString(Map.of("schemaVersion","3.0","knowledge",knowledge));
+    jdbc.update("UPDATE business_asset_version SET snapshot_json=?",snapshot);
+    var request=new LinkedHashMap<String,Object>();
+    request.put("sourceProjectId","project");request.put("sourceType","EXTERNAL_SESSION");request.put("sourceId","one");request.put("requestId","document-operation");request.put("expectedRevision",0);request.put("status","PASS");
+    request.put("knowledgeRefs",List.of(Map.of("assetId","asset","versionId","version","branchKey","create")));
+    request.put("frozenStepKeys",List.of("save"));
+    request.put("steps",List.of(Map.of("stepKey","save","attempt",1,"startedAt",1,"endedAt",2,"expectedSnapshot","本次确认保存成功","result","PASS")));
+    var result=service.save(request);assertEquals("PASS",result.get("status"));
+    assertEquals(snapshot,jdbc.queryForObject("SELECT snapshot_json FROM business_asset_version",String.class));
+    assertTrue(service.detail("project",(String)result.get("recordId")).get("knowledgeRefs").toString().contains("create"));
+  }
   @Test void sameNamedStepsAcrossBranchesRequireBothCompositeIdentities() {
     twoRealSessionRootsKeepIndependentInputsAndFixedKnowledgeEvidence();
     jdbc.update("UPDATE business_asset_version SET snapshot_json=?","{\"knowledge\":{\"branches\":[{\"branchKey\":\"save\",\"steps\":[{\"stepKey\":\"save\",\"expectedCheckpoint\":\"保存成功\"}]},{\"branchKey\":\"other\",\"steps\":[{\"stepKey\":\"save\",\"expectedCheckpoint\":\"回查成功\"}]}]}}");

@@ -142,3 +142,10 @@ test('project and permission changes discard legacy rows and stale failures', as
   assert.equal(state.versions.value.length, 0);
   assert.equal(state.total.value, 0);
 });
+
+test('switching business asset clears old comparison before detail response',async()=>{
+ const node=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='loadDetail');
+ const state={selected:{value:{id:'old-version'}},generation:0,detail:{value:{}},error:{value:''},assetId:{value:'new-asset'},loading:{value:false},globalScope:'project',inlineErrors:{},getBusinessAsset:async()=>({versions:[]}),businessAssetError:()=> 'safe'};
+ const load=runInNewContext(`with(state){${ts.transpileModule(node.getText(ast),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText};loadDetail}`,{state});
+ const pending=load();assert.equal(state.selected.value,undefined);await pending;
+});

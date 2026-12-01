@@ -8,16 +8,10 @@ import org.springframework.context.annotation.*;
 /** Native schema2 knowledge and independent factual records use the same services as the UI. */
 @Configuration
 public class BusinessKnowledgeMcpTools {
-  @Bean public AgentMcpToolHandler knowledgeGet(BusinessKnowledgeService k,BusinessReuseRecordService records){
-    return handler("metersphere.business_asset.knowledge_get",true,"Read pure schema2 knowledge by default. Historical instance inputs are never defaults; reuse records require their own current source permissions.",a->{
-      String context=text(a,"sourceProjectId"),asset=text(a,"assetId");
-      var result=new LinkedHashMap<>(k.knowledge(context,asset,(String)a.get("versionId")));
-      if(Boolean.TRUE.equals(a.get("includeExecutionFacts"))) {
-        var page=records.list(context,asset,1,5);List<Map<String,Object>> facts=new ArrayList<>();
-        for(Object item:(List<?>)page.get("records")){var row=(Map<?,?>)item;facts.add(records.detail(context,String.valueOf(row.get("recordId"))));}
-        result.put("executionRecords",facts);result.put("recordTotal",page.get("total"));result.put("recordTotalExact",page.get("totalExact"));result.put("recordNextCursor",page.get("nextCursor"));result.put("recordHasMore",page.get("hasMore"));
-      }
-      return result;
+  @Bean public AgentMcpToolHandler knowledgeGet(BusinessKnowledgeService k){
+    return handler("metersphere.business_asset.knowledge_get",true,"Read business knowledge only: title/process/scope/goal/preconditions/operations/related processes/rules. Execution records are managed separately in the execution center and reuse_record tools; includeExecutionFacts=true is not supported.",a->{
+      if(Boolean.TRUE.equals(a.get("includeExecutionFacts")))throw new BusinessGovernanceException("EXECUTION_RECORDS_SEPARATE","请使用独立复用记录接口读取执行事实，业务资产仅返回业务知识");
+      return k.knowledge(text(a,"sourceProjectId"),text(a,"assetId"),(String)a.get("versionId"));
     },"assetId");
   }
   @Bean public AgentMcpToolHandler knowledgeValidate(BusinessKnowledgeService k){return handler("metersphere.business_asset.validate",true,"Validate structured knowledge with path errors and advisory instance warnings; stable numeric rules are not deleted.",a->k.validate(body(a)));}
@@ -45,14 +39,14 @@ public class BusinessKnowledgeMcpTools {
     Map<String,Object> fields=new LinkedHashMap<>();
     for(String k:List.of("sourceProjectId","assetId","versionId","id","evidenceId"))fields.put(k,AgentMcpToolSchemas.string(1,64));
     fields.put("cursor",AgentMcpToolSchemas.string(1,512));fields.put("requestId",AgentMcpToolSchemas.requestId());fields.put("operation",AgentMcpToolSchemas.enumString(List.of("DRAFT","PUBLISH","MIGRATION_COMMIT","MIGRATION_PAUSE","MIGRATION_RESUME")));
-    fields.put("data",AgentMcpToolSchemas.objectAny());fields.put("confirm",Map.of("type","boolean"));fields.put("includeExecutionFacts",Map.of("type","boolean"));
+    fields.put("data",AgentMcpToolSchemas.objectAny());fields.put("confirm",Map.of("type","boolean"));fields.put("includeExecutionFacts",Map.of("type","boolean","const",false));
     for(String k:List.of("page","size"))fields.put(k,Map.of("type","integer","minimum",1,"maximum",k.equals("size")?100:1000000));
     var needed=new ArrayList<>(List.of("sourceProjectId"));needed.addAll(List.of(required));
     var schema=AgentMcpToolSchemas.object(fields,needed);
     return new AgentMcpToolHandler(){
       public String name(){return name;} public String requiredScope(){return "USER_RBAC";}
       public String description(){return description;} public Map<String,Object> inputSchema(){return schema;}
-      public Map<String,Object> annotations(){return Map.of("readOnlyHint",read,"destructiveHint",!read,"authorization","USER_RBAC","schemaVersion","2.0");}
+      public Map<String,Object> annotations(){return Map.of("readOnlyHint",read,"destructiveHint",!read,"authorization","USER_RBAC","schemaVersion","3.0");}
       public Object execute(Map<String,Object> args){AgentMcpArgumentValidation.validate(schema,args);return action.apply(args);}
     };
   }
