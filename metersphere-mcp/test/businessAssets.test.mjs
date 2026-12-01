@@ -5,12 +5,12 @@ import { businessAssetTools } from '../dist/tools/businessAssets.js';
 import { MsApiError, MeterSphereClient } from '../dist/client.js';
 import { createExecutionTaskTool } from '../dist/tools/testPlanExecution.js';
 
-test('understanding upload requires authenticated source and preserves immutable version intent', () => {
+test('legacy upload preserves provided authenticated source and allows isolated draft omission', () => {
   const tool = businessAssetTools.find((item) => item.name === 'metersphere.business_asset.upload');
   const schema = z.object(tool.inputSchema);
   const request = { projectId: 'p', schemaVersion: '1.0', operation: 'UPDATE', assetId: 'asset', baseVersion: 2, idempotencyKey: 'stable', scope: { systemKey: 'system', moduleKey: 'module', pageKeys: ['page'], flowKey: '' }, title: '业务理解', document: { format: 'markdown', content: '实际观察' }, branches: [], changeSummary: '补充分支', source: { taskId: 'session', executorId: 'executor' } };
   assert.deepEqual(schema.parse(request), request);
-  assert.equal(schema.safeParse({ ...request, source: undefined }).success, false);
+  assert.equal(schema.safeParse({ ...request, source: undefined }).success, true);
   assert.equal(schema.safeParse({ ...request, baseVersion: -1 }).success, false);
 });
 test('executor adapter forwards events without inventing actions or requiring a legacy lease', async () => {

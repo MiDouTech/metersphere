@@ -306,15 +306,18 @@ ORDER BY k.update_time DESC,k.id LIMIT 1000
   }
 
   public Map<String, Object> submit(BusinessAssetSubmission request) {
-    return persistSubmission(request, false);
+    return persistSubmission(request, false, false);
   }
 
   /** Only the reviewed historical-migration service may publish without a fabricated executor. */
   Map<String, Object> submitHistoricalKnowledge(BusinessAssetSubmission request) {
-    return persistSubmission(request, true);
+    return persistSubmission(request, true, false);
   }
 
-  private Map<String, Object> persistSubmission(BusinessAssetSubmission request, boolean historicalMigration) {
+  /** Document publication is validated by the knowledge facade; optional metadata never blocks it. */
+  Map<String,Object> submitDocument(BusinessAssetSubmission request,boolean historicalMigration){return persistSubmission(request,historicalMigration,true);}
+
+  private Map<String, Object> persistSubmission(BusinessAssetSubmission request, boolean historicalMigration,boolean documentMode) {
     String user = authorize(request.projectId(), true);
     if (!request.projectId().isBlank()) requireSourceProject(user, request.projectId(), WRITE);
     validate(request, historicalMigration);
@@ -339,10 +342,10 @@ ORDER BY k.update_time DESC,k.id LIMIT 1000
           new TypeReference<Map<String, Object>>() {});
     }
     var scope = request.scope();
-    String identity = identity(scope);
     String id = request.assetId();
+    String identity = documentMode ? DigestUtils.sha256Hex("document:"+(id==null||id.isBlank()?UUID.randomUUID().toString():id)) : identity(scope);
     if (id == null || id.isBlank()) {
-      var matches =
+      var matches = documentMode ? List.<String>of() :
           jdbc.queryForList(
               "SELECT id FROM business_asset WHERE organization_id=? AND identity_key=?",
               String.class,
@@ -379,8 +382,8 @@ ORDER BY k.update_time DESC,k.id LIMIT 1000
             Integer.class,
             id);
     boolean conflict = request.baseVersion() != current;
-    boolean unclassified = scope.systemKey().isBlank() || scope.moduleKey().isBlank();
-    if (!unclassified) {
+    boolean unclassified = !documentMode && (scope.systemKey().isBlank() || scope.moduleKey().isBlank());
+    if (!unclassified && !documentMode) {
       Long sameScope =
           jdbc.queryForObject(
               "SELECT COUNT(*) FROM business_asset WHERE organization_id=? AND identity_key=? AND"
@@ -611,7 +614,7 @@ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     var scope =
         JSON.parseObject(
             JSON.toJSONString(snapshot.get("scope")), BusinessAssetSubmission.Scope.class);
-    String restoredIdentity = identity(scope);
+    String restoredIdentity = "3.0".equals(snapshot.get("schemaVersion")) ? DigestUtils.sha256Hex("document:"+id) : identity(scope);
     Long duplicate =
         jdbc.queryForObject(
             "SELECT COUNT(*) FROM business_asset WHERE organization_id=? AND identity_key=? AND"

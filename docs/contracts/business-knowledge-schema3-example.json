@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "3.0",
+  "requestId": "document-example-create",
+  "baseVersion": 0,
+  "title": "退款审批业务说明",
+  "knowledge": {
+    "title": "退款审批业务说明",
+    "process": "提交退款申请 → 审核 → 按规则处理退款",
+    "businessScope": "已支付订单的退款审批",
+    "businessGoal": "按业务规则完成审批并可查询审批结果",
+    "preconditions": [
+      "操作者具有审批权限"
+    ],
+    "operations": [
+      {
+        "operationKey": "approve",
+        "title": "审批退款",
+        "description": "核对申请后作出业务审批决定",
+        "steps": [
+          {
+            "stepKey": "review",
+            "title": "核对申请",
+            "content": "查询本次需要处理的申请，核对订单状态和退款条件。"
+          },
+          {
+            "stepKey": "approve",
+            "title": "提交审批",
+            "content": "根据当前申请情况填写审批意见并提交。",
+            "expectedCheckpoint": "审批决定可查询"
+          }
+        ]
+      }
+    ],
+    "relatedProcesses": [],
+    "businessRules": [
+      "退款金额不得超过原支付金额",
+      "审批意见最多200字"
+    ]
+  }
+}
