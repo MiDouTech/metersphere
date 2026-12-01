@@ -28,7 +28,7 @@ public class BusinessAssetController {
       @RequestParam(required = false) String projectId,
       @RequestParam(defaultValue = "") String keyword,
       @RequestParam(defaultValue = "false") boolean archived) {
-    return knowledge.list(projectId, keyword, archived);
+    return knowledge.browserList(projectId, keyword, archived);
   }
 
   @GetMapping("/legacy-unassigned")
@@ -48,13 +48,13 @@ public class BusinessAssetController {
   @GetMapping("/{id}")
   public Map<String, Object> detail(
       @RequestParam(required = false) String projectId, @PathVariable String id) {
-    return knowledge.detail(projectId, id);
+    return knowledge.browserDetail(projectId, id);
   }
 
   @GetMapping("/{id}/versions")
   public List<Map<String, Object>> versions(
       @RequestParam(required = false) String projectId, @PathVariable String id) {
-    return knowledge.versions(projectId, id);
+    return knowledge.browserVersions(projectId, id);
   }
 
   @PostMapping
@@ -82,7 +82,7 @@ public class BusinessAssetController {
 
   @PostMapping("/{id}/current-version")
   public void select(@PathVariable String id, @Valid @RequestBody Selection request) {
-    knowledge.select(
+    knowledge.browserSelect(
         request.projectId(), id, request.versionId(), request.revision(), request.reason());
   }
 

@@ -38,13 +38,15 @@ class BusinessReuseRecordServiceTests {
     service=new BusinessReuseRecordService(jdbc,global,new AgentBusinessAccess(jdbc),cipher,external,catalog);
     sourceRbac();
   }
-  @Test void legacyKeepsSourceAndEncryptsFragmentsAndReplaysExactRequest() {
+  @Test void legacyKeepsPlainFragmentsWithoutKeyAndReplaysExactRequest() {
+    ReflectionTestUtils.setField(service,"cipher",new AgentFactCipher());
     var first=service.saveLegacy("project","asset","version","hash","activity-34665","request");
     assertEquals(first,service.saveLegacy("project","asset","version","hash","activity-34665","request"));
     assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM business_reuse_record",Integer.class));
     var row=jdbc.queryForMap("SELECT source_type,source_id,supplement_json FROM business_reuse_record");
     assertEquals("LEGACY_UNATTRIBUTED",row.get("source_type")); assertNull(row.get("source_id"));
-    assertFalse(String.valueOf(row.get("supplement_json")).contains("activity-34665"));
+    assertTrue(String.valueOf(row.get("supplement_json")).contains("activity-34665"));
+    assertTrue(service.detail("project",(String)first.get("recordId")).toString().contains("activity-34665"));
     assertThrows(BusinessGovernanceException.class,()->service.saveLegacy("project","asset","version","hash","different","request"));
   }
   @Test void crossOrganizationVersionCannotCreateRecord() {
@@ -117,7 +119,7 @@ class BusinessReuseRecordServiceTests {
       var record=service.detail("project",ids.get(i));
       assertEquals("version",((Map<?,?>)((List<?>)record.get("knowledgeRefs")).getFirst()).get("versionId"));
       assertTrue(record.get("supplement").toString().contains(i==0?"activity-one":"activity-two"));
-      assertFalse(jdbc.queryForObject("SELECT supplement_json FROM business_reuse_record WHERE id=?",String.class,ids.get(i)).contains("activity-"));
+      assertTrue(jdbc.queryForObject("SELECT supplement_json FROM business_reuse_record WHERE id=?",String.class,ids.get(i)).contains("activity-"));
     }
   }
   @Test void externalSaveRejectsCredentialValuesBeforePersistence() {
@@ -311,4 +313,10 @@ class BusinessReuseRecordServiceTests {
     verify(catalog).content("project","PERSONAL:image");
     assertThrows(RuntimeException.class,()->service.evidence("project","record","other"));
   }
+ @Test void ordinaryExternalRecordsDoNotNeedKeyAndOldEncryptedSupplementsRemainReadable() {
+  ReflectionTestUtils.setField(service,"cipher",new AgentFactCipher());twoRealSessionRootsKeepIndependentInputsAndFixedKnowledgeEvidence();
+  var oldCipher=new AgentFactCipher();ReflectionTestUtils.setField(oldCipher,"encodedKey",Base64.getEncoder().encodeToString(new byte[32]));
+  String id=jdbc.queryForObject("SELECT record_id FROM business_reuse_operation WHERE request_id='save-one'",String.class);String ordinary=jdbc.queryForObject("SELECT supplement_json FROM business_reuse_record WHERE id=?",String.class,id);assertFalse(ordinary.startsWith("factenc:"));
+  jdbc.update("UPDATE business_reuse_record SET supplement_json=? WHERE id=?",oldCipher.protectAll(ordinary),id);ReflectionTestUtils.setField(service,"cipher",oldCipher);assertTrue(service.detail("project",id).toString().contains("activity-one"));
+ }
 }

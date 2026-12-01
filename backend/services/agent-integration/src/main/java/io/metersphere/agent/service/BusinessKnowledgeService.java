@@ -29,6 +29,29 @@ public class BusinessKnowledgeService {
     this.jdbc=jdbc; this.assets=assets; this.global=global; this.access=access; this.records=records;
   }
 
+  /** Human browser compatibility: legacy assets stay usable without mandatory migration. */
+  public List<Map<String,Object>> browserList(String context,String keyword,boolean archived) {
+    if(AgentTokenContext.get()!=null)return list(context,keyword,archived);
+    return assets.list(context,keyword,archived).stream().<Map<String,Object>>map(row->{
+      var result=new LinkedHashMap<String,Object>(row);result.putAll(recordSummary(context,String.valueOf(row.get("id"))));return result;
+    }).toList();
+  }
+  public Map<String,Object> browserDetail(String context,String id) {
+    if(AgentTokenContext.get()!=null)return detail(context,id);
+    var result=new LinkedHashMap<>(detail(context,id));result.put("versions",browserVersions(context,id));
+    var original=assets.detail(context,id);result.put("audit",read(io.metersphere.agent.security.AgentSensitiveDataSanitizer.sanitizeJson(JSON.toJSONString(Map.of("audit",original.getOrDefault("audit",List.of()))))).get("audit"));return result;
+  }
+  public List<Map<String,Object>> browserVersions(String context,String id) {
+    if(AgentTokenContext.get()!=null)return versions(context,id);
+    return assets.versions(context,id).stream().map(version->{
+      if(!Boolean.TRUE.equals(projection(version).get("migrationRequired"))) {
+        var result=new LinkedHashMap<String,Object>(version);result.put("snapshot",projection(version));result.remove("actorId");return result;
+      }
+      var result=read(io.metersphere.agent.security.AgentSensitiveDataSanitizer.sanitizeJson(JSON.toJSONString(version)));
+      var snapshot=new LinkedHashMap<>(object(result.get("snapshot")));snapshot.put("projection","LEGACY_COMPATIBILITY");snapshot.put("migrationRequired",true);result.put("snapshot",snapshot);return result;
+    }).toList();
+  }
+
   public Map<String,Object> validate(Map<String,Object> request) {
     global.authorize(context(request), BusinessAssetService.WRITE);
     var result=new LinkedHashMap<>(BusinessKnowledgeContract.validate(object(request.get("knowledge"))));
@@ -145,6 +168,7 @@ public class BusinessKnowledgeService {
 
   public Map<String,Object> draft(Map<String,Object> request) {
     String context=context(request); var actor=global.authorize(context,BusinessAssetService.WRITE);
+    rejectSensitiveUpload(request);
     return operation(context,"DRAFT",key(request),request,()->{
       var payload=new LinkedHashMap<>(request);
       if(BusinessAssetSafety.containsSecret(JSON.toJSONString(payload))) throw failure("KNOWLEDGE_SECRET_REJECTED","草稿不能包含密码、Token或秘密实际值");
@@ -199,6 +223,7 @@ public class BusinessKnowledgeService {
   }
   private Map<String,Object> publishInternal(Map<String,Object> request,boolean historicalMigration) {
     String context=context(request); global.authorize(context,BusinessAssetService.WRITE);
+    rejectSensitiveUpload(request);
     return operation(context,historicalMigration?"MIGRATION_PUBLISH":"PUBLISH",key(request),request,()->{
       if(!"2.0".equals(request.get("schemaVersion"))) throw failure("KNOWLEDGE_SCHEMA_UPGRADE_REQUIRED","请先整理为2.0纯知识结构，旧格式只能保存草稿");
       Map<String,Object> knowledge=object(request.get("knowledge"));BusinessKnowledgeContract.requireValid(knowledge);
@@ -242,6 +267,11 @@ public class BusinessKnowledgeService {
     });
   }
 
+  public void browserSelect(String context,String assetId,String version,int revision,String reason) {
+    if(AgentTokenContext.get()!=null){select(context,assetId,version,revision,reason);return;}
+    assets.select(context,assetId,version,revision,reason);
+  }
+
   public void select(String context,String assetId,String version,int revision,String reason) {
     var selected=assets.versions(context,assetId).stream().filter(v->version.equals(v.get("id"))).findFirst().orElseThrow(AgentBusinessAccess::denied);
     if(Boolean.TRUE.equals(projection(selected).get("migrationRequired"))) throw failure("KNOWLEDGE_SCHEMA_UPGRADE_REQUIRED","历史混存版本须先迁移，不能设为默认知识");
@@ -269,6 +299,10 @@ public class BusinessKnowledgeService {
     }
     guardWrite();var result=action.get();
     jdbc.update("INSERT INTO business_knowledge_operation VALUES(?,?,?,?,?,?,?)",scope.organizationId(),scope.actorId(),operation,key,hash,JSON.toJSONString(result),System.currentTimeMillis());return result;
+  }
+  static void rejectSensitiveUpload(Map<String,Object> request) {
+    var path=BusinessAssetSafety.secretPath(request);
+    if(path.isPresent())throw new BusinessGovernanceException("KNOWLEDGE_SECRET_REJECTED","业务资产不能上传密码、Token、Cookie或密钥实际值，请移除并使用配置引用").atField(path.get());
   }
   private void guardWrite(){if(AgentTokenContext.get()!=null&&!writesEnabled)throw failure("MCP_BUSINESS_WRITE_DISABLED","MCP业务写入当前已停用");}
 
