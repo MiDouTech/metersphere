@@ -59,15 +59,15 @@ public class KnowledgeMigrationService {
       item.put("originalSnapshot",snapshot);items.add(item);
     }
     if(io.metersphere.sdk.util.JSON.toJSONString(items).length()>5000000) throw failure("MIGRATION_BATCH_LIMIT","本批原文过大，请选择更少资产预览");
-    if(!cipher.configured())throw failure("QUALITY_FACTS_KEY_NOT_CONFIGURED","历史事实加密未配置，请管理员配置既有执行事实密钥");
     String id=UUID.randomUUID().toString(),hash=hash(items);long now=System.currentTimeMillis();
     var result=transaction.execute(tx->{
-      jdbc.update("INSERT INTO business_knowledge_migration VALUES(?,?,?,?,1,'PREVIEW',?,?,?,?)",id,scope.organizationId(),scope.actorId(),context,hash,cipher.protectAll(io.metersphere.sdk.util.JSON.toJSONString(Map.of("items",items))),now,now);
+      jdbc.update("INSERT INTO business_knowledge_migration VALUES(?,?,?,?,1,'PREVIEW',?,?,?,?)",id,scope.organizationId(),scope.actorId(),context,hash,io.metersphere.sdk.util.JSON.toJSONString(Map.of("items",items)),now,now);
       return Map.<String,Object>of("previewId",id,"id",id,"revision",1,"state","PREVIEW","items",publicItems(items),"warnings",List.of("建议结构不自动提炼业务结论，请人工填写纯知识并核对事实片段；原版本始终保留"));
     });return result;
   }
 
   public Map<String,Object> commit(Map<String,Object> request) {
+    rejectSensitiveUpload(request);
     String context=context(request),id=text(request,"previewId",64);
     var receipt=transaction.execute(tx->knowledge.operation(context,"MIGRATION_COMMIT",key(request),request,()->{
       var row=load(context,id,true);
@@ -83,6 +83,7 @@ public class KnowledgeMigrationService {
         Map<String,Object> content=object(input.get("knowledge"));BusinessKnowledgeContract.requireValid(content);
         acknowledgeWarnings(content,items(input.get("stableRuleJustifications")));
         Object fragments=input.get("fragments");
+        if(io.metersphere.agent.security.BusinessAssetSafety.containsSecret(io.metersphere.sdk.util.JSON.toJSONString(fragments)))throw failure("KNOWLEDGE_SECRET_REJECTED","事实片段不能包含密码、Token或Cookie实际值，请移除后重试");
         if(!(fragments instanceof List<?> f)||f.size()>200||io.metersphere.sdk.util.JSON.toJSONString(fragments).length()>1000000)throw failure("MIGRATION_SCHEMA_INVALID","事实片段须为不超过200项的有界列表");
         for(Object fragment:(List<?>)fragments) {
           var fragmentFields=object(fragment);
@@ -93,7 +94,7 @@ public class KnowledgeMigrationService {
         candidate.put("stableRuleJustifications",items(input.get("stableRuleJustifications")));approved.add(candidate);
         jdbc.update("INSERT INTO business_knowledge_migration_item(batch_id,source_version_id,source_hash,state,update_time) VALUES(?,?,?,'PENDING',?)",id,version,input.get("sourceHash"),System.currentTimeMillis());
       }
-      jdbc.update("UPDATE business_knowledge_migration SET revision=revision+1,state='RUNNING',plan_json=?,update_time=? WHERE id=?",cipher.protectAll(io.metersphere.sdk.util.JSON.toJSONString(Map.of("items",approved))),System.currentTimeMillis(),id);
+      jdbc.update("UPDATE business_knowledge_migration SET revision=revision+1,state='RUNNING',plan_json=?,update_time=? WHERE id=?",io.metersphere.sdk.util.JSON.toJSONString(Map.of("items",approved)),System.currentTimeMillis(),id);
       return Map.<String,Object>of("id",id);
     }));
     process(context,String.valueOf(receipt.get("id")));return job(context,id);

@@ -111,15 +111,26 @@
         <h3>{{ current?.snapshot.title }}</h3>
         <a-tabs v-model:active-key="detailTab">
           <a-tab-pane key="understanding" title="业务知识">
-            <a-alert v-if="!knowledgeSnapshot?.knowledge" type="warning"
-              >此版本需要迁移；历史实例不在默认知识视图展示。</a-alert
+            <template v-if="legacySnapshot">
+              <a-alert>历史格式文档可直接查看；迁移为结构化知识是可选操作。</a-alert>
+              <pre class="whitespace-pre-wrap break-words">{{ legacySnapshot.document.content }}</pre>
+              <h4>操作分支</h4>
+              <section v-for="branch in legacySnapshot.branches" :key="branch.branchKey">
+                <h5>{{ branch.title }}</h5>
+                <p>{{ branch.understandingStatus }}</p>
+                <a-button v-for="id in branch.evidenceRefs" :key="id" @click="openEvidence(id)"
+                  >查看证据 {{ id }}</a-button
+                >
+              </section>
+              <a-empty v-if="!legacySnapshot.branches.length" description="此版本暂无操作分支" />
+            </template>
+            <a-alert v-else-if="!knowledgeSnapshot?.knowledge" type="warning"
+              >此版本暂无可展示内容，请刷新后重试。</a-alert
             >
             <pre v-else class="whitespace-pre-wrap break-words">{{
               knowledgeSnapshot.renderedMarkdown || JSON.stringify(knowledgeSnapshot.knowledge, null, 2)
             }}</pre>
-            <a-button v-if="canWrite && !knowledgeSnapshot?.knowledge" @click="migrationVisible = true"
-              >迁移旧版本</a-button
-            >
+            <a-button v-if="canWrite && legacySnapshot" @click="migrationVisible = true">迁移旧版本</a-button>
           </a-tab-pane>
           <a-tab-pane key="reuse" title="复用记录">
             <BusinessReuseRecords
@@ -181,6 +192,7 @@
       <form aria-label="业务理解编辑" @submit.prevent="save">
         <fieldset :disabled="saving" class="editor-fields"
           ><legend>业务理解内容</legend>
+          <p>保存仅创建隔离草稿，不会修改当前生效版本；可在资产版本中查看草稿并按需迁移。</p>
           <p v-if="saveError" role="alert">{{ saveError }}</p>
           <details v-if="comparisonContent"
             ><summary>当前生效业务理解（合并对照）</summary
@@ -377,6 +389,16 @@
         supportRecordIds?: string[];
       }
   );
+  const legacySnapshot = computed(() => {
+    const snapshot = current.value?.snapshot;
+    return snapshot?.schemaVersion === '1.0' && snapshot.document && Array.isArray(snapshot.branches)
+      ? snapshot
+      : undefined;
+  });
+  function openEvidence(id: string) {
+    selectedEvidence.value = id;
+    evidenceVisible.value = true;
+  }
   function createKnowledge() {
     importedKnowledge.value = undefined;
     knowledgeAssetId.value = undefined;
@@ -403,6 +425,24 @@
       if (run === detailGeneration) detailLoading.value = false;
     }
   }
+  function openLegacyEditor(assetId: string, version: BusinessVersion, baseVersion: number) {
+    mergeSource.value = undefined;
+    comparisonContent.value = '';
+    form.value = {
+      ...JSON.parse(JSON.stringify(version.snapshot)),
+      projectId: globalScope,
+      operation: 'UPDATE',
+      assetId,
+      baseVersion,
+      idempotencyKey: crypto.randomUUID(),
+      changeSummary: '',
+      source: undefined,
+    };
+    pages.value = form.value.scope.pageKeys.join('\n');
+    saveError.value = '';
+    knowledgeVisible.value = false;
+    editorVisible.value = true;
+  }
   async function editKnowledge(row: BusinessRow) {
     importedKnowledge.value = undefined;
     const run = ++editorRequest;
@@ -412,6 +452,10 @@
       if (run !== editorRequest || org !== app.currentOrgId) return;
       knowledgeAssetId.value = row.id;
       knowledgeVersion.value = value.versions.find((v) => v.id === value.currentVersionId) || value.versions[0];
+      if (knowledgeVersion.value?.snapshot.schemaVersion === '1.0' && knowledgeVersion.value.snapshot.document) {
+        openLegacyEditor(row.id, knowledgeVersion.value, knowledgeVersion.value.versionNo);
+        return;
+      }
       knowledgeBase.value = knowledgeVersion.value?.versionNo || 0;
       knowledgeVisible.value = true;
     } catch (e) {
@@ -461,7 +505,7 @@
       if (run !== editorRequest || project !== app.currentOrgId) return;
       const version = value.versions.find((v) => v.id === value.currentVersionId) || value.versions[0];
       form.value = {
-        ...structuredClone(version.snapshot),
+        ...JSON.parse(JSON.stringify(version.snapshot)),
         projectId: globalScope,
         operation: 'UPDATE',
         assetId: row.id,
@@ -490,6 +534,10 @@
       const candidate = value.versions.find((v) => v.id === versionId);
       const active = value.versions.find((v) => v.id === value.currentVersionId);
       if (!candidate) throw new Error('version');
+      if (candidate.snapshot.schemaVersion === '1.0' && candidate.snapshot.document) {
+        openLegacyEditor(assetId, candidate, active?.versionNo || 0);
+        return;
+      }
       knowledgeAssetId.value = assetId;
       knowledgeVersion.value = candidate;
       knowledgeBase.value = active?.versionNo || 0;
@@ -548,21 +596,14 @@
     const submission = JSON.parse(JSON.stringify(form.value)) as BusinessSubmission;
     const project = app.currentOrgId;
     try {
-      const result = mergeSource.value
+      await (mergeSource.value
         ? await MSR.post<{ status: string }>({
             url: `/business-assets/${mergeSource.value.id}/merge`,
             data: { sourceRevision: mergeSource.value.revision, target: submission },
           })
-        : await submitBusinessAsset(submission);
+        : await submitBusinessAsset(submission));
       if (project !== app.currentOrgId || submission.idempotencyKey !== form.value.idempotencyKey) return;
-      const messages: Record<string, string> = {
-        CONFLICT: '内容已保留为冲突版本，请到资产版本比较并合并。',
-        UNCLASSIFIED: '文档已保留，请补充业务范围完成归类。',
-        CURRENT: '业务理解已保存为新版本',
-      };
-      Message.success(
-        result.status === 'CURRENT' ? messages[result.status] : '历史格式已保存为隔离草稿，请迁移后发布知识'
-      );
+      Message.success('历史格式已保存为隔离草稿，当前生效版本未改变');
       editorVisible.value = false;
       await load();
     } catch (failure) {

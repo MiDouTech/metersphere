@@ -695,7 +695,7 @@ public class BuiltinAgentMcpToolConfig {
       jakarta.validation.Validator validator) {
     return tool(
         "metersphere.business_asset.upload",
-        "Publish schema2 structured pure knowledge with baseVersion CAS and stable requestId. Legacy schema1 uploads are isolated drafts and do not replace current knowledge. Actual execution inputs and outcomes belong to reuse records; never send secrets.",
+        "Publish schema2 structured pure knowledge with baseVersion CAS and stable requestId. Legacy schema1 uploads are isolated drafts and do not replace current knowledge. Actual execution inputs and outcomes belong to reuse records; reject secret values instead of encrypting them. Business asset writes require no facts key.",
         AgentTokenScope.BUSINESS_ASSET_WRITE,
         false,
         businessUploadSchema(),

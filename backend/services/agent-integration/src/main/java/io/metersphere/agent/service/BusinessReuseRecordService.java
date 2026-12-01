@@ -79,12 +79,12 @@ public class BusinessReuseRecordService {
     else if(!requestedStatus.equals(normalizeStatus(String.valueOf(facts.get("status")))))
       throw error("SOURCE_STATUS_MISMATCH","记录状态必须与原执行结果一致");
     String id=optional(request,"recordId"); long now=System.currentTimeMillis(); int revision;
-    String protectedFacts=protect(supplement);
+    String storedFacts=encodeSupplement(supplement);
     if(id==null) {
       if(number(request.getOrDefault("expectedRevision",0))!=0) throw conflict();
       id=UUID.randomUUID().toString(); revision=1;
       jdbc.update("INSERT INTO business_reuse_record(id,organization_id,source_project_id,source_type,source_id,status,revision,refs_json,supplement_json,actor_id,create_time,update_time) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-          id,scope.organizationId(),context,type,source,requestedStatus,revision,write(refs),protectedFacts,scope.actorId(),now,now);
+          id,scope.organizationId(),context,type,source,requestedStatus,revision,write(refs),storedFacts,scope.actorId(),now,now);
       for(var ref:items(refs.get("knowledgeRefs"))) jdbc.update("INSERT INTO business_reuse_knowledge_ref VALUES(?,?,?,?)",id,text(ref,"assetId"),text(ref,"versionId"),text(ref,"branchKey"));
     } else {
       var old=load(scope.organizationId(),id);
@@ -96,7 +96,7 @@ public class BusinessReuseRecordService {
       if(number(old.get("revision"))!=expected) throw conflict();
       jdbc.update("INSERT INTO business_reuse_revision(record_id,revision,status,supplement_json,actor_id,reason,create_time) VALUES(?,?,?,?,?,?,?)",id,expected,old.get("status"),old.get("supplement_json"),scope.actorId(),reason,now);
       if(jdbc.update("UPDATE business_reuse_record SET status=?,revision=?,supplement_json=?,update_time=? WHERE id=? AND organization_id=? AND revision=?",
-          requestedStatus,revision,protectedFacts,now,id,scope.organizationId(),expected)!=1) throw conflict();
+          requestedStatus,revision,storedFacts,now,id,scope.organizationId(),expected)!=1) throw conflict();
     }
     jdbc.update("INSERT INTO business_reuse_operation(organization_id,actor_id,operation,request_id,request_hash,record_id,revision,status) VALUES(?,?,'SAVE',?,?,?,?,?)",
         scope.organizationId(),scope.actorId(),requestId,hash,id,revision,requestedStatus);
@@ -207,7 +207,7 @@ public class BusinessReuseRecordService {
     if(AgentTokenContext.get()!=null&&!writesEnabled) throw error("MCP_BUSINESS_WRITE_DISABLED","MCP业务写入当前已停用");
     String id=UUID.randomUUID().toString(); long now=System.currentTimeMillis();
     jdbc.update("INSERT INTO business_reuse_record(id,organization_id,source_project_id,source_type,source_id,status,revision,refs_json,supplement_json,actor_id,create_time,update_time) VALUES(?,?,?,'LEGACY_UNATTRIBUTED',NULL,'BLOCKED',1,?,?,?,?,?)",
-        id,scope.organizationId(),context,write(Map.of("knowledgeRefs",List.of(Map.of("assetId",assetId,"versionId",versionId)))),protect(Map.of("sourceVersionId",versionId,"sourceHash",sourceHash,"fragments",fragments)),scope.actorId(),now,now);
+        id,scope.organizationId(),context,write(Map.of("knowledgeRefs",List.of(Map.of("assetId",assetId,"versionId",versionId)))),encodeSupplement(Map.of("sourceVersionId",versionId,"sourceHash",sourceHash,"fragments",fragments)),scope.actorId(),now,now);
     jdbc.update("INSERT INTO business_reuse_operation VALUES(?,?,'LEGACY',?,?,?,1,'BLOCKED')",scope.organizationId(),scope.actorId(),requestId,hash,id);
     jdbc.update("INSERT INTO business_reuse_knowledge_ref VALUES(?,?,?,'')",id,assetId,versionId);
     return Map.of("recordId",id,"revision",1,"status","BLOCKED");
@@ -389,10 +389,10 @@ public class BusinessReuseRecordService {
     return composite?write(List.of(text(step,"assetId"),text(step,"versionId"),text(step,"branchKey"),text(step,"stepKey"))):text(step,"stepKey");
   }
 
-  private String protect(Map<String,Object> facts) {
+  private String encodeSupplement(Map<String,Object> facts) {
     if(facts.isEmpty()) return null;
-    if(!cipher.configured()) throw error("QUALITY_FACTS_KEY_NOT_CONFIGURED","执行事实加密尚未配置");
-    return cipher.protectAll(write(Map.of("payload",facts)));
+    if(containsSecret(facts))throw error("RECORD_SECRET_REFERENCE_REQUIRED","记录不能包含密码、Token或Cookie实际值，请使用配置版本引用");
+    return write(Map.of("payload",facts));
   }
 
   private boolean containsSecret(Object value) {
