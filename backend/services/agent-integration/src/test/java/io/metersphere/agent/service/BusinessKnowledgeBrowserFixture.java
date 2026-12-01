@@ -17,9 +17,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @EnabledIfSystemProperty(named="knowledge.browser.fixture",matches="true")
 class BusinessKnowledgeBrowserFixture extends KnowledgeMigrationServiceTests {
   @Test void serve() throws Exception {
+    var cipher=new io.metersphere.agent.security.AgentFactCipher();
+    var realRecords=new BusinessReuseRecordService(jdbc,global,permissions,cipher,org.mockito.Mockito.mock(ExternalExecutorService.class),org.mockito.Mockito.mock(EvidenceCatalogService.class));
+    knowledge=BusinessAssetTransactionProxy.wrap(new BusinessKnowledgeService(jdbc,service,global,permissions,realRecords),jdbc);
+    migration=new KnowledgeMigrationService(jdbc,global,service,knowledge,realRecords,cipher,new org.springframework.jdbc.datasource.DataSourceTransactionManager(jdbc.getDataSource()));
     service.submit(request("browser-legacy",null,0,"BROWSER_LEGACY_PRIVATE_MARKER"));
     var mvc=MockMvcBuilders.standaloneSetup(new BusinessAssetController(service,knowledge),
-        new BusinessKnowledgeController(knowledge,migration),new BusinessReuseRecordController(records))
+        new BusinessKnowledgeController(knowledge,migration),new BusinessReuseRecordController(realRecords))
         .defaultRequest(MockMvcRequestBuilders.get("/").accept(MediaType.APPLICATION_JSON))
         .setControllerAdvice(new BusinessGovernanceExceptionHandler()).build();
     var server=HttpServer.create(new InetSocketAddress("127.0.0.1",18783),0);
@@ -42,7 +46,7 @@ class BusinessKnowledgeBrowserFixture extends KnowledgeMigrationServiceTests {
     server.start();
     Path root=Path.of("").toAbsolutePath();while(!Files.exists(root.resolve("frontend")))root=root.getParent();
     Path stop=root.resolve(".build/knowledge-browser-fixture-stop");
-    System.out.println("LOCAL_KNOWLEDGE_FIXTURE_READY identity=mock records=mock database=real-H2 controllers=real");
+    System.out.println("LOCAL_KNOWLEDGE_FIXTURE_READY identity=mock records=real database=real-H2 controllers=real factsKey=absent");
     try {long deadline=System.currentTimeMillis()+900000;while(!Files.exists(stop)&&System.currentTimeMillis()<deadline)Thread.sleep(100);}
     finally {server.stop(0);}
   }
