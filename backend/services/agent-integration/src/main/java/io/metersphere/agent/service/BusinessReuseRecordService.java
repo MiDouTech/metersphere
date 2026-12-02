@@ -287,7 +287,7 @@ public class BusinessReuseRecordService {
       var rows=jdbc.queryForList("SELECT v.snapshot_json FROM business_asset_version v JOIN business_asset a ON a.id=v.asset_id WHERE v.id=? AND a.id=? AND a.organization_id=?",version,asset,org);
       if(rows.size()!=1) throw AgentBusinessAccess.denied();
       var snapshot=read(String.valueOf(rows.getFirst().get("snapshot_json")));
-      Object k=snapshot.get("knowledge"); if(!(k instanceof Map<?,?> m)||items(m.get("branches")).stream().noneMatch(b->branch.equals(b.get("branchKey")))) throw invalid();
+      Object k=snapshot.get("knowledge"); if(!(k instanceof Map<?,?> m)||BusinessKnowledgeContract.branches(BusinessKnowledgeService.object(m)).stream().noneMatch(b->branch.equals(b.get("branchKey")))) throw invalid();
     }
     for(var ref:items(refs.get("configRefs"))) {
       if(!Set.of("id","version","purpose").containsAll(ref.keySet())) throw invalid();
@@ -354,11 +354,11 @@ public class BusinessReuseRecordService {
       if(snapshots.size()!=1) throw invalid();
       var snapshot=read(snapshots.getFirst());
       if(!(snapshot.get("knowledge") instanceof Map<?,?> knowledge)) throw invalid();
-      for(var branch:items(knowledge.get("branches"))) if(text(ref,"branchKey").equals(branch.get("branchKey")))
+      for(var branch:BusinessKnowledgeContract.branches(BusinessKnowledgeService.object(knowledge))) if(text(ref,"branchKey").equals(branch.get("branchKey")))
         for(var step:items(branch.get("steps"))) {
           String identity=composite?write(List.of(text(ref,"assetId"),text(ref,"versionId"),text(ref,"branchKey"),text(step,"stepKey"))):text(step,"stepKey");
           required.add(identity);
-          if(step.containsKey("expectedCheckpoint"))expectedCheckpoints.put(identity,step.get("expectedCheckpoint"));
+          if(step.get("expectedCheckpoint") instanceof String checkpoint&&!checkpoint.isBlank())expectedCheckpoints.put(identity,checkpoint);
         }
     }
     if(!(facts.get("frozenStepKeys") instanceof List<?> frozenKeys)||!new HashSet<>(frozenKeys).equals(required)) throw error("RECORD_STEPS_INCOMPLETE","冻结步骤必须与引用知识分支一致");

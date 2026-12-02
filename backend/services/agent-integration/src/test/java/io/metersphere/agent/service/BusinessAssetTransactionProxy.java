@@ -17,7 +17,7 @@ final class BusinessAssetTransactionProxy {
     factory.addAdvice(
         new TransactionInterceptor(
             new DataSourceTransactionManager(jdbc.getDataSource()),
-            new AnnotationTransactionAttributeSource()));
+            new AnnotationTransactionAttributeSource(false)));
     return (T) factory.getProxy();
   }
 }

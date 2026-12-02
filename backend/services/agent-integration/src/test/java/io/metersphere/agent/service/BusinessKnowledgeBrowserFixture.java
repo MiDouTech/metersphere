@@ -19,7 +19,7 @@ class BusinessKnowledgeBrowserFixture extends KnowledgeMigrationServiceTests {
   @Test void serve() throws Exception {
     var cipher=new io.metersphere.agent.security.AgentFactCipher();
     var realRecords=new BusinessReuseRecordService(jdbc,global,permissions,cipher,org.mockito.Mockito.mock(ExternalExecutorService.class),org.mockito.Mockito.mock(EvidenceCatalogService.class));
-    knowledge=BusinessAssetTransactionProxy.wrap(new BusinessKnowledgeService(jdbc,service,global,permissions,realRecords),jdbc);
+    knowledge=BusinessAssetTransactionProxy.wrap(new BusinessKnowledgeService(jdbc,service,global,permissions),jdbc);
     migration=new KnowledgeMigrationService(jdbc,global,service,knowledge,realRecords,cipher,new org.springframework.jdbc.datasource.DataSourceTransactionManager(jdbc.getDataSource()));
     service.submit(request("browser-legacy",null,0,"BROWSER_LEGACY_PRIVATE_MARKER"));
     var mvc=MockMvcBuilders.standaloneSetup(new BusinessAssetController(service,knowledge),

@@ -20,21 +20,18 @@ public class BusinessKnowledgeService {
   private final BusinessAssetService assets;
   private final GlobalAssetAccess global;
   private final AgentBusinessAccess access;
-  private final BusinessReuseRecordService records;
   @org.springframework.beans.factory.annotation.Value("${agent.mcp.business-writes-enabled:true}")
   private boolean writesEnabled = true;
 
   public BusinessKnowledgeService(JdbcTemplate jdbc, BusinessAssetService assets,
-      GlobalAssetAccess global, AgentBusinessAccess access, BusinessReuseRecordService records) {
-    this.jdbc=jdbc; this.assets=assets; this.global=global; this.access=access; this.records=records;
+      GlobalAssetAccess global, AgentBusinessAccess access) {
+    this.jdbc=jdbc; this.assets=assets; this.global=global; this.access=access;
   }
 
   /** Human browser compatibility: legacy assets stay usable without mandatory migration. */
   public List<Map<String,Object>> browserList(String context,String keyword,boolean archived) {
     if(AgentTokenContext.get()!=null)return list(context,keyword,archived);
-    return assets.list(context,keyword,archived).stream().<Map<String,Object>>map(row->{
-      var result=new LinkedHashMap<String,Object>(row);result.putAll(recordSummary(context,String.valueOf(row.get("id"))));return result;
-    }).toList();
+    return assets.list(context,keyword,archived);
   }
   public Map<String,Object> browserDetail(String context,String id) {
     if(AgentTokenContext.get()!=null)return detail(context,id);
@@ -45,7 +42,7 @@ public class BusinessKnowledgeService {
     if(AgentTokenContext.get()!=null)return versions(context,id);
     return assets.versions(context,id).stream().map(version->{
       if(!Boolean.TRUE.equals(projection(version).get("migrationRequired"))) {
-        var result=new LinkedHashMap<String,Object>(version);result.put("snapshot",projection(version));result.remove("actorId");return result;
+        var result=new LinkedHashMap<String,Object>(version);result.put("snapshot",relatedProjection(context,projection(version)));result.remove("actorId");return result;
       }
       var result=read(io.metersphere.agent.security.AgentSensitiveDataSanitizer.sanitizeJson(JSON.toJSONString(version)));
       var snapshot=new LinkedHashMap<>(object(result.get("snapshot")));snapshot.put("projection","LEGACY_COMPATIBILITY");snapshot.put("migrationRequired",true);result.put("snapshot",snapshot);return result;
@@ -54,7 +51,7 @@ public class BusinessKnowledgeService {
 
   public Map<String,Object> validate(Map<String,Object> request) {
     global.authorize(context(request), BusinessAssetService.WRITE);
-    var result=new LinkedHashMap<>(BusinessKnowledgeContract.validate(object(request.get("knowledge"))));
+    var result=new LinkedHashMap<>(validatePayload(request));
     if(Boolean.TRUE.equals(result.get("valid"))) result.put("renderedMarkdown",BusinessKnowledgeContract.render(object(request.get("knowledge"))));
     return result;
   }
@@ -75,23 +72,13 @@ public class BusinessKnowledgeService {
         safe.put("pageKeys",List.of()); safe.put("branchCount",0); safe.put("migrationRequired",true);
       } else {
         safe.put("title",projected.get("title"));
-        var classification=object(object(projected.get("knowledge")).get("classification"));
-        safe.put("systemKey",classification.get("platform")); safe.put("moduleKey",classification.get("module"));
-        safe.put("flowKey",classification.get("function")); safe.put("pageKeys",List.of(classification.get("page")));
-        safe.put("branchCount",items(object(projected.get("knowledge")).get("branches")).size());
+        var scope=object(projected.get("scope"));safe.put("systemKey",scope.getOrDefault("systemKey",""));safe.put("moduleKey",scope.getOrDefault("moduleKey",""));safe.put("flowKey",scope.getOrDefault("flowKey",""));safe.put("pageKeys",scope.getOrDefault("pageKeys",List.of()));safe.put("branchCount",BusinessKnowledgeContract.branches(object(projected.get("knowledge"))).size());
         if(keyword!=null&&!keyword.isBlank()&&!JSON.toJSONString(projected).toLowerCase(Locale.ROOT).contains(keyword.toLowerCase(Locale.ROOT))) continue;
       }
-      safe.put("projection","KNOWLEDGE"); safe.put("schemaVersion","2.0");
-      var usage=recordSummary(context,String.valueOf(row.get("id")));
-      safe.putAll(usage); result.add(safe);
+      safe.put("projection","KNOWLEDGE");
+      safe.put("schemaVersion",projected.get("schemaVersion"));result.add(safe);
     }
     return result;
-  }
-
-  private Map<String,Object> recordSummary(String context,String id) {
-    // Records remain separately authorized; metadata must never pull actual inputs into a list.
-    var summary=records.knowledgeSummary(context,id);
-    return Map.of("reuseRecordCount",summary.getOrDefault("total",0),"recentVerification",summary);
   }
 
   public Map<String,Object> detail(String context,String id) {
@@ -100,24 +87,21 @@ public class BusinessKnowledgeService {
     for(String field:List.of("id","revision","archived","currentVersionId","restricted"))if(raw.containsKey(field))safe.put(field,raw.get(field));
     List<Map<String,Object>> relations=new ArrayList<>();
     for(var relation:items(raw.get("relations"))) {
-      try {
-        assets.requireReadable(context,String.valueOf(relation.get("sourceId")));
-        assets.requireReadable(context,String.valueOf(relation.get("targetId")));
+      if (visibleAsset(context,String.valueOf(relation.get("sourceId")))
+          && visibleAsset(context,String.valueOf(relation.get("targetId")))) {
         relations.add(Map.of("sourceId",relation.get("sourceId"),"targetId",relation.get("targetId"),"relationType",relation.get("relationType")));
-      } catch(io.metersphere.sdk.exception.MSException inaccessible) {
-        // Project-scoped traceability never discloses an asset whose reader assignment was revoked.
       }
     }
     safe.put("relations",relations);
     safe.put("versions",versions(context,id));
     safe.put("audit",items(raw.get("audit")).stream().map(a->{var x=new LinkedHashMap<>(a);x.remove("reason");return x;}).toList());
-    safe.put("schemaVersion","2.0"); safe.put("projection","KNOWLEDGE");
+    safe.put("schemaVersion","3.0"); safe.put("projection","KNOWLEDGE");
     return safe;
   }
 
   public List<Map<String,Object>> versions(String context,String id) {
     return assets.versions(context,id).stream().map(v->{
-      Map<String,Object> out=new LinkedHashMap<>(v); out.put("snapshot",projection(v));
+      Map<String,Object> out=new LinkedHashMap<>(v); out.put("snapshot",relatedProjection(context,projection(v)));
       // Change summaries belong to the controlled historical audit, not the knowledge channel.
       out.remove("actorId"); return out;
     }).toList();
@@ -131,7 +115,7 @@ public class BusinessKnowledgeService {
     var found=all.stream().filter(v->target.equals(v.get("id"))).findFirst();
     if(found.isEmpty() && !all.isEmpty() && target.isBlank()) found=Optional.of(all.getFirst());
     var row=found.orElseThrow(AgentBusinessAccess::denied);
-    var result=new LinkedHashMap<>(projection(row));
+    var result=new LinkedHashMap<>(relatedProjection(context,projection(row)));
     result.put("assetId",id);result.put("versionId",row.get("id"));result.put("versionNo",row.get("versionNo"));
     return result;
   }
@@ -168,17 +152,17 @@ public class BusinessKnowledgeService {
 
   public Map<String,Object> draft(Map<String,Object> request) {
     String context=context(request); var actor=global.authorize(context,BusinessAssetService.WRITE);
-    rejectSensitiveUpload(request);
+    rejectSensitiveUpload(request);rejectExecutionFields(request);if("3.0".equals(request.get("schemaVersion")))documentEnvelope(request);
     return operation(context,"DRAFT",key(request),request,()->{
       var payload=new LinkedHashMap<>(request);
       if(BusinessAssetSafety.containsSecret(JSON.toJSONString(payload))) throw failure("KNOWLEDGE_SECRET_REJECTED","草稿不能包含密码、Token或秘密实际值");
-      var validation=BusinessKnowledgeContract.validate(object(request.get("knowledge")));
+      var validation=validatePayload(request);
       if(items(validation.get("errors")).stream().anyMatch(e->String.valueOf(e.get("code")).contains("SECRET"))) throw failure("KNOWLEDGE_SECRET_REJECTED","知识草稿不能包含秘密实际值");
       String asset=optional(request,"assetId"),id=optional(request,"draftId");
       if(asset!=null) assets.requireReadable(context,asset);
       long now=System.currentTimeMillis(); int revision;
       String schema=Objects.toString(request.get("schemaVersion"),"1.0");
-      if(!Set.of("1.0","2.0").contains(schema)) throw failure("KNOWLEDGE_SCHEMA_INVALID","不支持的知识格式版本");
+      if(!Set.of("1.0","2.0","3.0").contains(schema)) throw failure("KNOWLEDGE_SCHEMA_INVALID","不支持的知识格式版本");
       if(JSON.toJSONString(payload).length()>1000000) throw failure("KNOWLEDGE_SCHEMA_INVALID","草稿内容过大");
       if(id==null) {
         id=UUID.randomUUID().toString(); revision=1;
@@ -191,15 +175,16 @@ public class BusinessKnowledgeService {
             asset,schema,revision,JSON.toJSONString(payload),now,id,expected)!=1) throw conflict();
       }
       var result=new LinkedHashMap<String,Object>();result.put("draftId",id);result.put("revision",revision);result.put("state","DRAFT");result.put("validation",validation);
-      if(!"2.0".equals(schema)) result.put("warning","旧格式仅保存为隔离草稿，整理为结构化纯知识后才可发布");
+      if(!"3.0".equals(schema)) result.put("warning","旧格式仅保存为隔离草稿，请参考原文人工补齐v3业务知识章节后发布");
       return result;
     });
   }
 
   public List<Map<String,Object>> drafts(String context,String asset) {
     var scope=global.authorize(context,BusinessAssetService.WRITE);
-    return BusinessAssetRows.canonical(jdbc.queryForList("SELECT id AS draftId,asset_id AS assetId,schema_version AS schemaVersion,revision,state,update_time AS updateTime FROM business_knowledge_draft WHERE organization_id=? AND actor_id=? AND (?='' OR asset_id=?) ORDER BY update_time DESC LIMIT 100",
-        scope.organizationId(),scope.actorId(),Objects.toString(asset,""),Objects.toString(asset,"")),"draftId","assetId","schemaVersion","revision","state","updateTime");
+    var rows=BusinessAssetRows.canonical(jdbc.queryForList("SELECT id AS draftId,asset_id AS assetId,schema_version AS schemaVersion,revision,state,update_time AS updateTime,payload_json AS payloadJson FROM business_knowledge_draft WHERE organization_id=? AND actor_id=? AND state='DRAFT' AND (?='' OR asset_id=?) ORDER BY update_time DESC LIMIT 100",
+        scope.organizationId(),scope.actorId(),Objects.toString(asset,""),Objects.toString(asset,"")),"draftId","assetId","schemaVersion","revision","state","updateTime","payloadJson");
+    return rows.stream().map(row->{Map<String,Object> out=new LinkedHashMap<>(row);var payload=read(String.valueOf(out.remove("payloadJson")));Object candidate=payload.get("title");if(!(candidate instanceof String t)||t.isBlank())candidate=object(payload.get("knowledge")).get("title");String title=candidate instanceof String headline&&!headline.isBlank()?headline:"未命名草稿";title=io.metersphere.agent.security.AgentSensitiveDataSanitizer.sanitize(title);out.put("title",title.substring(0,title.offsetByCodePoints(0,Math.min(255,title.codePointCount(0,title.length())))));return out;}).toList();
   }
   public Map<String,Object> readDraft(String context,String id) {
     var row=draftRow(context,id);var out=new LinkedHashMap<>(read(String.valueOf(row.get("payload_json"))));
@@ -212,7 +197,7 @@ public class BusinessKnowledgeService {
   }
 
   public Map<String,Object> upload(Map<String,Object> request) {
-    return "2.0".equals(request.get("schemaVersion"))?publish(request):draft(request);
+    return "3.0".equals(request.get("schemaVersion"))?publish(request):draft(request);
   }
 
   public Map<String,Object> publish(Map<String,Object> request) {
@@ -222,49 +207,60 @@ public class BusinessKnowledgeService {
     return publishInternal(request,true);
   }
   private Map<String,Object> publishInternal(Map<String,Object> request,boolean historicalMigration) {
-    String context=context(request); global.authorize(context,BusinessAssetService.WRITE);
-    rejectSensitiveUpload(request);
+    String context=context(request);global.authorize(context,BusinessAssetService.WRITE);rejectSensitiveUpload(request);documentEnvelope(request);
     return operation(context,historicalMigration?"MIGRATION_PUBLISH":"PUBLISH",key(request),request,()->{
-      if(!"2.0".equals(request.get("schemaVersion"))) throw failure("KNOWLEDGE_SCHEMA_UPGRADE_REQUIRED","请先整理为2.0纯知识结构，旧格式只能保存草稿");
+      if(!"3.0".equals(request.get("schemaVersion")))throw failure("KNOWLEDGE_SCHEMA_UPGRADE_REQUIRED","请按v3业务知识章节填写，旧格式可保存为隔离草稿");
       Map<String,Object> knowledge=object(request.get("knowledge"));BusinessKnowledgeContract.requireValid(knowledge);
-      acknowledgeWarnings(knowledge,items(request.get("stableRuleJustifications")));
+      if(!BusinessKnowledgeDocument.matches(knowledge))throw failure("KNOWLEDGE_SCHEMA_INVALID","需要v3业务知识正文");
+      String title=text(knowledge,"title",255);
+      if(request.containsKey("title")&&!title.equals(request.get("title")))throw failure("KNOWLEDGE_SCHEMA_INVALID","业务标题与正文标题不一致");
       String id=optional(request,"assetId");int base=number(request.get("baseVersion"));
       if(id!=null) {
-        var detail=assets.detail(context,id);
-        int current=assets.versions(context,id).stream().filter(v->Objects.equals(v.get("id"),detail.get("currentVersionId"))).mapToInt(v->((Number)v.get("versionNo")).intValue()).findFirst().orElse(0);
-        if(current!=base) throw conflict();
-      } else if(base!=0) throw conflict();
+        var detail=assets.detail(context,id);int current=assets.versions(context,id).stream().filter(v->Objects.equals(v.get("id"),detail.get("currentVersionId"))).mapToInt(v->((Number)v.get("versionNo")).intValue()).findFirst().orElse(0);if(current!=base)throw conflict();
+      }else if(base!=0)throw conflict();
       String draftId=optional(request,"draftId");
-      if(draftId!=null) {
-        var row=draftRow(context,draftId);
-        int expected=number(request.containsKey("expectedRevision")?request.get("expectedRevision"):request.get("revision"));
-        if(((Number)row.get("revision")).intValue()!=expected||!"DRAFT".equals(row.get("state"))) throw conflict();
-        if(!Objects.equals(optional(row,"asset_id"),id))throw failure("DRAFT_ASSET_MISMATCH","草稿所属资产与发布目标不一致");
-      }
-      List<String> support=stringList(request.get("supportRecordIds"));
-      var supports=records.supportSummaries(context,support);
-      var classification=object(knowledge.get("classification"));
-      String title=String.join(" → ",List.of(text(classification,"platform",128),text(classification,"module",128),text(classification,"page",128),text(classification,"function",128)));
-      if(title.length()>255) throw failure("KNOWLEDGE_SCHEMA_INVALID","分类组合后的名称不能超过255字，请缩短分类名称");
-      var scope=new BusinessAssetSubmission.Scope(text(classification,"platform",128),text(classification,"module",128),List.of(text(classification,"page",128)),text(classification,"function",128));
-      List<BusinessAssetSubmission.Branch> branches=items(knowledge.get("branches")).stream().map(b->new BusinessAssetSubmission.Branch(text(b,"branchKey",64),text(b,"purpose",255),"UNCONFIRMED",List.<String>of())).toList();
-      BusinessAssetSubmission.Source source=null;
-      if(request.get("source") instanceof Map<?,?> raw) {var s=object(raw);source=new BusinessAssetSubmission.Source(text(s,"taskId",64),text(s,"executorId",64));}
-      String reason=Objects.toString(request.get("changeSummary"),"发布结构化业务知识");
-      if(reason.isBlank()||reason.length()>1000||BusinessAssetSafety.containsSecret(reason)) throw failure("KNOWLEDGE_SCHEMA_INVALID","请填写不含秘密的变更摘要，最多1000字");
+      if(draftId!=null){var row=draftRow(context,draftId);int expected=number(request.containsKey("expectedRevision")?request.get("expectedRevision"):request.get("revision"));if(((Number)row.get("revision")).intValue()!=expected||!"DRAFT".equals(row.get("state")))throw conflict();if(!Objects.equals(optional(row,"asset_id"),id))throw failure("DRAFT_ASSET_MISMATCH","草稿所属资产与发布目标不一致");}
+      requireRelated(context,knowledge);
+      Map<String,Object> metadata=object(request.get("scope"));
+      if(!request.containsKey("scope")&&id!=null){var versions=assets.versions(context,id);String pointer=Objects.toString(assets.detail(context,id).get("currentVersionId"),"");var old=versions.stream().filter(v->pointer.equals(v.get("id"))).findFirst().orElse(versions.isEmpty()?Map.of():versions.getFirst());metadata=object(object(old.get("snapshot")).get("scope"));}
+      if(request.containsKey("scope")&&!(request.get("scope") instanceof Map))throw failure("KNOWLEDGE_SCHEMA_INVALID","分类元数据须为对象");
+      var pages=metadata.getOrDefault("pageKeys",List.of());if(!(pages instanceof List<?> pageList)||pageList.size()>100||pageList.stream().anyMatch(v->!(v instanceof String x)||x.isBlank()||x.length()>128))throw failure("KNOWLEDGE_SCHEMA_INVALID","页面分类元数据无效");
+      var scope=new BusinessAssetSubmission.Scope(scopeText(metadata,"systemKey"),scopeText(metadata,"moduleKey"),stringList(pages),scopeText(metadata,"flowKey"));
+      List<BusinessAssetSubmission.Branch> branches=BusinessKnowledgeContract.branches(knowledge).stream().map(v->new BusinessAssetSubmission.Branch(text(v,"branchKey",64),text(v,"purpose",255),"UNCONFIRMED",List.<String>of())).toList();
+      BusinessAssetSubmission.Source source=null;if(request.get("source") instanceof Map<?,?> raw){var v=object(raw);source=new BusinessAssetSubmission.Source(text(v,"taskId",64),text(v,"executorId",64));}
+      String reason=Objects.toString(request.get("changeSummary"),"发布业务知识正文");if(reason.isBlank()||reason.length()>1000||BusinessAssetSafety.containsSecret(reason))throw failure("KNOWLEDGE_SCHEMA_INVALID","请填写不含秘密的变更摘要，最多1000字");
       var normalized=new BusinessAssetSubmission(context,"1.0",id==null?"CREATE":"UPDATE",id,base,"knowledge:"+DigestUtils.sha256Hex(key(request)),scope,title,new BusinessAssetSubmission.Document("markdown",BusinessKnowledgeContract.render(knowledge)),branches,reason,source);
-      var result=historicalMigration?assets.submitHistoricalKnowledge(normalized):assets.submit(normalized);
-      if(!"CURRENT".equals(result.get("status"))) throw conflict();
-      var snapshot=read(JSON.toJSONString(normalized));snapshot.put("schemaVersion","2.0");snapshot.put("knowledge",knowledge);
-      snapshot.put("supportRecordIds",support);snapshot.put("supportSummaries",supports);snapshot.put("stableRuleJustifications",items(request.get("stableRuleJustifications")));
-      snapshot.remove("source");
-      String hash=hash(knowledge),version=String.valueOf(result.get("versionId"));
-      String snapshotJson=JSON.toJSONString(snapshot);
-      jdbc.update("UPDATE business_asset_version SET snapshot_json=?,content_hash=?,schema_version='2.0',publication_state='PUBLISHED',knowledge_hash=? WHERE id=?",
-          snapshotJson,DigestUtils.sha256Hex(snapshotJson),hash,version);
-      if(draftId!=null) jdbc.update("UPDATE business_knowledge_draft SET state='PUBLISHED',published_version_id=?,revision=revision+1,update_time=? WHERE id=?",version,System.currentTimeMillis(),draftId);
-      var out=new LinkedHashMap<>(result);out.put("schemaVersion","2.0");out.put("projection","KNOWLEDGE");out.put("knowledgeHash",hash);return out;
+      var result=assets.submitDocument(normalized,historicalMigration);if(!"CURRENT".equals(result.get("status")))throw conflict();
+      var snapshot=read(JSON.toJSONString(normalized));snapshot.put("schemaVersion","3.0");snapshot.put("knowledge",knowledge);snapshot.remove("source");snapshot.remove("branches");
+      String hash=hash(knowledge),version=String.valueOf(result.get("versionId")),json=JSON.toJSONString(snapshot);
+      jdbc.update("UPDATE business_asset_version SET snapshot_json=?,content_hash=?,schema_version='3.0',publication_state='PUBLISHED',knowledge_hash=? WHERE id=?",json,DigestUtils.sha256Hex(json),hash,version);
+      if(draftId!=null)jdbc.update("UPDATE business_knowledge_draft SET state='PUBLISHED',published_version_id=?,revision=revision+1,update_time=? WHERE id=?",version,System.currentTimeMillis(),draftId);
+      var out=new LinkedHashMap<>(result);out.put("schemaVersion","3.0");out.put("projection","KNOWLEDGE");out.put("knowledgeHash",hash);return out;
     });
+  }
+  private static Map<String,Object> validatePayload(Map<String,Object> request){var k=object(request.get("knowledge"));return "3.0".equals(request.get("schemaVersion"))?BusinessKnowledgeDocument.validate(k):BusinessKnowledgeContract.validate(k);}
+  private static String scopeText(Map<String,Object> metadata,String key){Object v=metadata.getOrDefault(key,"");if(!(v instanceof String text)||text.length()>128)throw failure("KNOWLEDGE_SCHEMA_INVALID","分类元数据无效");return text;}
+  private static void rejectExecutionFields(Object value){
+    Set<String> forbidden=Set.of("supportRecordIds","supportSummaries","reuseRecordCount","recentVerification","executionRecords","actualInputs","businessOutputs","actualOutcome","includeExecutionFacts");
+    if(value instanceof Map<?,?> map){for(var entry:map.entrySet()){if(forbidden.contains(Objects.toString(entry.getKey(),"")))throw failure("KNOWLEDGE_SCHEMA_INVALID","业务知识不接受执行记录，请使用独立复用记录");rejectExecutionFields(entry.getValue());}}
+    else if(value instanceof List<?> list)for(Object item:list)rejectExecutionFields(item);
+  }
+  private static void documentEnvelope(Map<String,Object> request){
+    Set<String> fields=Set.of("sourceProjectId","projectId","schemaVersion","knowledge","title","scope","baseVersion","assetId","requestId","idempotencyKey","draftId","expectedRevision","revision","changeSummary","source","operation","stableRuleJustifications");
+    for(String key:request.keySet())if(!fields.contains(key))throw failure("KNOWLEDGE_SCHEMA_INVALID","业务知识请求不接受执行记录或未知字段");
+  }
+  private void requireRelated(String context,Map<String,Object> knowledge){for(var ref:items(knowledge.get("relatedProcesses"))){String id=text(ref,"assetId",64);assets.requireReadable(context,id);if(ref.containsKey("versionId")&&assets.versions(context,id).stream().noneMatch(v->Objects.equals(v.get("id"),ref.get("versionId"))))throw AgentBusinessAccess.denied();}}
+  private boolean visibleAsset(String context,String id) {
+    var viewer=global.context(context);
+    Integer visible=jdbc.queryForObject("SELECT COUNT(*) FROM business_asset a WHERE a.id=? AND a.organization_id=? AND (NOT EXISTS(SELECT 1 FROM business_asset_reader r WHERE r.asset_id=a.id) OR EXISTS(SELECT 1 FROM business_asset_reader r WHERE r.asset_id=a.id AND r.user_id=?))",Integer.class,id,viewer.organizationId(),viewer.actorId());
+    return visible!=null && visible==1;
+  }
+  private Map<String,Object> relatedProjection(String context,Map<String,Object> projection){
+    var out=new LinkedHashMap<String,Object>(projection);List<Map<String,Object>> links=new ArrayList<>();
+    for(var ref:items(object(projection.get("knowledge")).get("relatedProcesses"))){var link=new LinkedHashMap<String,Object>();link.put("assetId",ref.get("assetId"));if(ref.containsKey("versionId"))link.put("versionId",ref.get("versionId"));
+      try{String id=text(ref,"assetId",64);var viewer=global.context(context);Integer visible=jdbc.queryForObject("SELECT COUNT(*) FROM business_asset a WHERE a.id=? AND a.organization_id=? AND (NOT EXISTS(SELECT 1 FROM business_asset_reader r WHERE r.asset_id=a.id) OR EXISTS(SELECT 1 FROM business_asset_reader r WHERE r.asset_id=a.id AND r.user_id=?))",Integer.class,id,viewer.organizationId(),viewer.actorId());if(visible==null||visible!=1)throw AgentBusinessAccess.denied();var detail=assets.detail(context,id);var versions=assets.versions(context,id);String version=Objects.toString(ref.getOrDefault("versionId",detail.get("currentVersionId")),"");var selected=versions.stream().filter(v->version.equals(v.get("id"))).findFirst();if(selected.isEmpty()&&!ref.containsKey("versionId")&&version.isBlank()&&!versions.isEmpty())selected=Optional.of(versions.getFirst());if(selected.isEmpty())throw AgentBusinessAccess.denied();String title=Objects.toString(object(selected.get().get("snapshot")).get("title"),id);link.put("title",io.metersphere.agent.security.AgentSensitiveDataSanitizer.sanitize(title));link.put("available",true);link.put("archived",detail.getOrDefault("archived",false));}catch(io.metersphere.sdk.exception.MSException denied){link.put("available",false);}links.add(link);
+    }
+    out.put("relatedProcessLinks",links);return out;
   }
 
   public void browserSelect(String context,String assetId,String version,int revision,String reason) {
@@ -307,15 +303,12 @@ public class BusinessKnowledgeService {
   private void guardWrite(){if(AgentTokenContext.get()!=null&&!writesEnabled)throw failure("MCP_BUSINESS_WRITE_DISABLED","MCP业务写入当前已停用");}
 
   static Map<String,Object> projection(Map<String,Object> row) {
-    Map<String,Object> raw=object(row.get("snapshot"));var projected=new LinkedHashMap<>(BusinessKnowledgeContract.project(raw));
-    var classification=object(object(projected.get("knowledge")).get("classification"));
-    String title=Boolean.TRUE.equals(projected.get("migrationRequired"))?"待整理的历史业务资产":String.join(" → ",List.of(Objects.toString(classification.get("platform"),""),Objects.toString(classification.get("module"),""),Objects.toString(classification.get("page"),""),Objects.toString(classification.get("function"),"")));
-    projected.put("title",title);
-    projected.put("document",Map.of("format","markdown","content",Objects.toString(projected.get("renderedMarkdown"),"该历史版本尚未整理为纯知识，请使用迁移入口查看并拆分原文。")));
-    projected.put("branches",items(object(projected.get("knowledge")).get("branches")).stream().map(b->Map.of("branchKey",b.get("branchKey"),"title",b.get("purpose"),"understandingStatus","UNCONFIRMED","evidenceRefs",List.of())).toList());
-    projected.put("scope",Map.of("systemKey",Objects.toString(classification.get("platform"),""),"moduleKey",Objects.toString(classification.get("module"),""),"flowKey",Objects.toString(classification.get("function"),""),"pageKeys",classification.isEmpty()?List.of():List.of(classification.get("page"))));
-    projected.put("supportRecordIds",stringList(raw.get("supportRecordIds")));
-    return projected;
+    Map<String,Object> raw=object(row.get("snapshot"));var projected=new LinkedHashMap<>(BusinessKnowledgeContract.project(raw));var knowledge=object(projected.get("knowledge"));boolean document=BusinessKnowledgeDocument.matches(knowledge);
+    var classification=object(knowledge.get("classification"));String fallback=String.join(" → ",List.of(Objects.toString(classification.get("platform"),""),Objects.toString(classification.get("module"),""),Objects.toString(classification.get("page"),""),Objects.toString(classification.get("function"),"")));
+    String title=Boolean.TRUE.equals(projected.get("migrationRequired"))?"待整理的历史业务资产":Objects.toString(document?knowledge.get("title"):raw.getOrDefault("title",fallback),fallback);projected.put("title",title);
+    projected.put("document",Map.of("format","markdown","content",Objects.toString(projected.get("renderedMarkdown"),"该历史版本可在人工业务资产页面查看原文。")));
+    projected.put("branches",BusinessKnowledgeContract.branches(knowledge).stream().map(v->Map.of("branchKey",v.get("branchKey"),"title",v.get("purpose"),"understandingStatus","UNCONFIRMED","evidenceRefs",List.of())).toList());
+    projected.put("scope",document?object(raw.get("scope")):Map.of("systemKey",Objects.toString(classification.get("platform"),""),"moduleKey",Objects.toString(classification.get("module"),""),"flowKey",Objects.toString(classification.get("function"),""),"pageKeys",classification.isEmpty()?List.of():List.of(classification.get("page"))));return projected;
   }
   static void acknowledgeWarnings(Map<String,Object> knowledge,List<Map<String,Object>> justifications) {
     for(var warning:items(BusinessKnowledgeContract.validate(knowledge).get("warnings"))) {

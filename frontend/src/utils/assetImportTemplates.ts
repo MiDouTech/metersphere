@@ -2,13 +2,13 @@ import type { BusinessSubmission } from '@/api/modules/business-assets';
 import type { Knowledge } from '@/api/modules/business-knowledge';
 
 export interface KnowledgeImport {
-  schemaVersion: '2.0';
+  schemaVersion: '2.0' | '3.0';
+  scope?: Record<string, unknown>;
   knowledge: Knowledge;
   baseVersion: number;
   assetId?: string;
   title?: string;
   changeSummary?: string;
-  supportRecordIds?: string[];
 }
 
 export const dataExampleRows = [
@@ -21,19 +21,30 @@ export const dataCsvExample = `${dataExampleRows.map((row) => row.map(csvCell).j
 export const dataJsonExample = dataExampleRows
   .slice(1)
   .map((row) => Object.fromEntries(dataExampleRows[0].map((name, index) => [name, row[index]])));
-export const businessMarkdownExample = `# 订单退款审批（示例）
+export const businessMarkdownExample = `# Refund approval example
 
-## 适用范围
-演示订单系统 / 退款模块 / 退款申请与审批页面。
+## 流程
+Submit and review a refund request.
 
-## 业务流程
-1. 申请人提交退款单，填写原因与金额。
-2. 审批人核对订单和退款金额。
-3. 审批通过后进入退款处理；驳回则保留原因。
+## 业务范围
+Refund applications and approvals.
 
-## 规则与待确认事项
-本文件是格式案例，不是真实业务规则。退款上限、角色与审批条件需要业务人员确认。
-编号应作为文本保存，例如 00300001；敏感凭据不得放入普通业务文档。
+## 业务目标
+Apply approved business rules.
+
+## 前置条件
+- Approval permission is required.
+
+## 操作分支
+### Approve refund
+#### step 1 Review application
+Review the order and requested amount.
+
+## 关联流程
+
+## 业务规则
+- Example only; business owner approval required.
+- Markdown imports remain isolated drafts. Complete the new editor chapters and validate before publishing.
 `;
 export const businessJsonExample: BusinessSubmission = {
   projectId: '',
@@ -51,50 +62,32 @@ export const businessJsonExample: BusinessSubmission = {
   changeSummary: '导入业务理解案例，实际规则待确认',
 };
 export const businessSchema2Example = {
-  source: { taskId: 'replace-real-task-id', executorId: 'replace-real-executor-id' },
-  schemaVersion: '2.0',
+  schemaVersion: '3.0',
   sourceProjectId: 'replace-project-id',
-  operation: 'CREATE',
   baseVersion: 0,
   requestId: 'replace-unique-request-id',
-  idempotencyKey: 'replace-unique-request-id',
-  scope: {
-    systemKey: '订单系统',
-    moduleKey: '退款',
-    pageKeys: ['审批'],
-    flowKey: '退款审批',
-  },
-  title: '退款审批知识格式示例（待业务确认）',
+  title: 'Refund approval example',
   knowledge: {
-    classification: {
-      platform: '订单系统',
-      module: '退款',
-      page: '审批',
-      function: '退款审批',
-    },
-    branches: [
+    title: 'Refund approval example',
+    process: 'Submit and review a refund request.',
+    businessScope: 'Refund applications',
+    businessGoal: 'Handle requests according to approved rules.',
+    preconditions: ['Approval permission is required'],
+    operations: [
       {
-        branchKey: 'approve',
-        purpose: '审批退款',
-        businessExplanation: '核对退款申请并按规则审批',
-        preconditions: ['具备审批权限'],
-        parameters: [],
+        operationKey: 'approve',
+        title: 'Approve refund',
         steps: [
-          {
-            stepKey: 'review',
-            actionTemplate: '核对申请后按业务规则审批',
-            inputBindings: [],
-            expectedCheckpoint: '审批状态与决策一致',
-          },
+          { stepKey: 'review', title: 'Review application', content: 'Review the order and amount before approval.' },
         ],
-        expectedOutcome: '审批结论可回查',
-        rules: ['示例规则需业务确认'],
-        applicability: '退款审批功能',
       },
     ],
+    relatedProcesses: [],
+    businessRules: ['Example only; business owner approval required'],
   },
-  changeSummary: '格式示例，业务规则待确认',
+  changeSummary: 'Document structure example',
 };
+
 export const configurationJsonExample = [
   {
     name: '演示订单系统-测试环境',
@@ -120,7 +113,7 @@ export const importTemplates = {
     content: businessMarkdownExample,
   },
   businessSchema2: {
-    fileName: '业务知识-schema2案例.json',
+    fileName: '业务知识-schema3案例.json',
     type: 'application/json',
     content: JSON.stringify(businessSchema2Example, null, 2),
   },
@@ -150,6 +143,37 @@ export function downloadImportTemplate(key: keyof typeof importTemplates) {
 export function knowledgeShapeError(value: unknown): string {
   const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
   if (!object(value)) return 'knowledge：需要对象';
+  if ('operations' in value) {
+    // eslint-disable-next-line no-restricted-syntax
+    for (const key of ['title', 'process', 'businessScope', 'businessGoal']) {
+      if (typeof value[key] !== 'string') return `knowledge.${key}: text required`;
+    }
+    // eslint-disable-next-line no-restricted-syntax
+    for (const key of ['preconditions', 'businessRules']) {
+      if (!Array.isArray(value[key]) || !(value[key] as unknown[]).every((v) => typeof v === 'string'))
+        return `knowledge.${key}: text array required`;
+    }
+    if (!Array.isArray(value.operations) || !Array.isArray(value.relatedProcesses))
+      return 'operations/relatedProcesses: array required';
+    // eslint-disable-next-line no-restricted-syntax
+    for (const operation of value.operations) {
+      if (
+        !object(operation) ||
+        typeof operation.operationKey !== 'string' ||
+        typeof operation.title !== 'string' ||
+        !Array.isArray(operation.steps)
+      )
+        return 'operations: invalid shape';
+      // eslint-disable-next-line no-restricted-syntax
+      for (const step of operation.steps) {
+        if (!object(step) || !['stepKey', 'title', 'content'].every((key) => typeof step[key] === 'string'))
+          return 'steps: invalid shape';
+      }
+    }
+    if (!value.relatedProcesses.every((r) => object(r) && typeof r.assetId === 'string'))
+      return 'relatedProcesses: invalid shape';
+    return '';
+  }
   if (!object(value.classification)) return 'knowledge.classification：需要对象';
   if (!Array.isArray(value.branches)) return 'knowledge.branches：需要数组';
   for (let b = 0; b < value.branches.length; b += 1) {
@@ -198,7 +222,7 @@ export function readBusinessImport(
     return { ok: false, message: '业务资产支持 .md 或 .json；测试数据文件请在“测试数据”页面上传。' };
   try {
     const parsed = JSON.parse(content);
-    if (parsed?.schemaVersion === '2.0') {
+    if (['2.0', '3.0'].includes(parsed?.schemaVersion)) {
       const shapeError = knowledgeShapeError(parsed.knowledge);
       if (shapeError) return { ok: false, message: shapeError };
       if (!parsed.knowledge || typeof parsed.knowledge !== 'object' || Array.isArray(parsed.knowledge))
@@ -212,7 +236,8 @@ export function readBusinessImport(
       return {
         ok: true,
         value: {
-          schemaVersion: '2.0',
+          scope: parsed.scope,
+          schemaVersion: parsed.schemaVersion,
           knowledge: parsed.knowledge,
           baseVersion: parsed.baseVersion,
           assetId: parsed.assetId,

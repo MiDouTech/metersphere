@@ -82,18 +82,18 @@ public class ExternalExecutorService {
           project);
     }
     Map<String, Object> protocol = new LinkedHashMap<>();
-    protocol.put("schemaVersion", "2.0");
+    protocol.put("schemaVersion", "3.0");
     protocol.put("readBeforeExecution", true);
     protocol.put("uploadUnderstanding", true);
     protocol.put("projection", "KNOWLEDGE");
-    protocol.put("executionFacts", "Persist actual inputs, outcomes and evidence in separate reuse records; legacy knowledge requires explicit migration.");
+    protocol.put("executionFacts", "Persist actual inputs, outcomes and evidence in separate reuse records; business assets never embed execution records.");
     protocol.put("updateExistingAsset", true);
     protocol.put("excludeSecrets", true);
     protocol.put("uploadTool", "metersphere.business_asset.upload");
     protocol.put("source", Map.of("taskId", id, "executorId", executor));
     protocol.put(
         "requiredSections",
-        List.of("classification", "branches", "parameters", "steps", "expectedOutcome", "rules", "applicability"));
+        List.of("title", "process", "businessScope", "businessGoal", "preconditions", "operations", "relatedProcesses", "businessRules"));
     protocol.put("grouping", "同一模块或前后关联流程使用同一文档，不同操作作为分支；先查询已有资产再更新，不为每次执行重复建档。");
     protocol.put(
         "correction", "执行中上报事件并定期拉取 metersphere.executor.commands；每个待处理指令须响应 APPLIED 或 FAILED。");
