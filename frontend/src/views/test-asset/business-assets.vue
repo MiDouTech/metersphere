@@ -55,13 +55,15 @@
           <template #columns>
             <a-table-column title="业务理解"
               ><template #cell="{ record }"
-                ><a-button type="text" @click="open(record)">{{ record.title }}</a-button>
+                ><a-button class="business-title" type="text" :title="record.title" @click="open(record)"
+                  ><span class="business-title-text">{{ record.title }}</span></a-button
+                >
                 <a-tag v-if="record.restricted">历史私有</a-tag></template
               ></a-table-column
             >
-            <a-table-column title="系统" data-index="systemKey" />
-            <a-table-column title="模块" data-index="moduleKey" />
-            <a-table-column title="流程" data-index="flowKey" />
+            <a-table-column title="系统" data-index="systemKey" ellipsis tooltip />
+            <a-table-column title="模块" data-index="moduleKey" ellipsis tooltip />
+            <a-table-column title="流程" data-index="flowKey" ellipsis tooltip />
             <a-table-column title="操作分支" data-index="branchCount" />
             <a-table-column title="当前版本"
               ><template #cell="{ record }"
@@ -689,6 +691,18 @@
   .business-tree h3 {
     margin-block: 0 16px;
     font-size: 14px;
+  }
+  .business-title {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .business-title-text {
+    display: block;
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .business-list {
     min-inline-size: 0;
