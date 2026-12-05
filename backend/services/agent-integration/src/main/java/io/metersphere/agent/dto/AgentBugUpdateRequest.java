@@ -24,12 +24,33 @@ public class AgentBugUpdateRequest {
     private Long expectedResolveTime;
     @com.fasterxml.jackson.annotation.JsonIgnore
     private boolean expectedResolveTimePresent;
-    @com.fasterxml.jackson.annotation.JsonSetter("expectedResolveTime")
     public void setExpectedResolveTime(Long value) {
         this.expectedResolveTime = value;
         this.expectedResolveTimePresent = true;
     }
 
+
+    @com.fasterxml.jackson.annotation.JsonSetter("expectedResolveTime")
+    public void readExpectedResolveTime(com.fasterxml.jackson.databind.JsonNode value) {
+        var args=new java.util.HashMap<String,Object>();
+        Object timestamp=value==null || value.isNull()?null:
+                value.isNumber()?value.numberValue():value.asText();
+        args.put("expectedResolveTime",timestamp);
+        validateExpectedResolveTime(args);
+        setExpectedResolveTime(timestamp==null?null:((Number)timestamp).longValue());
+    }
+
+    public static void validateExpectedResolveTime(java.util.Map<String,Object> args) {
+        Object value=args.get("expectedResolveTime");
+        if(value==null)return;
+        if(!(value instanceof Number number))throw new io.metersphere.sdk.exception.MSException("AGENT_VALIDATION_ERROR");
+        try {
+            long timestamp=new java.math.BigDecimal(number.toString()).longValueExact();
+            if(timestamp<0 || timestamp>253402271999999L)throw new ArithmeticException();
+        } catch(ArithmeticException | NumberFormatException invalid) {
+            throw new io.metersphere.sdk.exception.MSException("AGENT_VALIDATION_ERROR");
+        }
+    }
 
     @Schema(description = "描述；空则不改")
     private String description;

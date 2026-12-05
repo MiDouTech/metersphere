@@ -243,6 +243,10 @@ public class AgentMcpStreamableService {
         if (agentMcpToolRegistry.isWriteTool(name) && StringUtils.isBlank(effectiveIdempotencyKey)) {
             throw new MSException("IDEMPOTENCY_KEY_REQUIRED");
         }
+        if ("metersphere.bug.batch_update".equals(name)) {
+            var result=genericWrites.executeBugBatch(arguments,item->callToolInternal("metersphere.bug.update",item));
+            return Map.of("content",java.util.List.of(Map.of("type","text","text",JSON.toJSONString(result))),"structuredContent",Map.of("result",result));
+        }
         if(AgentGenericMcpWriteService.handles(name)) {
             Map<String,Object> original=arguments;
             return genericWrites.execute(name,original,()->callToolInternal(name,original));

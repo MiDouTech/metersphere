@@ -93,6 +93,7 @@ export function loadConfig(): MsConfig {
 
 export class MeterSphereClient {
   constructor(private readonly config: MsConfig) {}
+  get defaultProjectId() { return this.config.projectId; }
 
   async readBugImage(args: Record<string, unknown>) {
     // A dedicated read path preserves the server's image bytes and structured failure details.
@@ -594,6 +595,8 @@ export class MeterSphereClient {
   }
 
   updateBug(payload: {
+    requestId: string;
+    expectedUpdateTime?: number;
     expectedResolveTime?: number | null;
     projectId?: string;
     bugId: string;
@@ -603,7 +606,7 @@ export class MeterSphereClient {
     templateId?: string;
     customFields?: Record<string, string>;
   }) {
-    return this.request("POST", "/api/agent/v1/bug/update", {
+    return this.callNativeTool("metersphere.bug.update", {
       ...payload,
       projectId: payload.projectId ?? this.config.projectId,
     });

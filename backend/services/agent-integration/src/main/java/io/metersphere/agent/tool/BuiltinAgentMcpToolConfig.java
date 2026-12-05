@@ -903,7 +903,7 @@ public class BuiltinAgentMcpToolConfig {
             for(Field field:current.getDeclaredFields()){
                 if(java.lang.reflect.Modifier.isStatic(field.getModifiers())||field.isSynthetic()||field.isAnnotationPresent(com.fasterxml.jackson.annotation.JsonIgnore.class))continue;
                 Map<String,Object> schema=new LinkedHashMap<>(fieldSchema(field.getGenericType()));
-                if(type == AgentBugUpdateRequest.class && field.getName().equals("expectedResolveTime")) { schema.put("type", List.of("integer", "null")); schema.put("minimum", 0); }
+                if(type == AgentBugUpdateRequest.class && field.getName().equals("expectedResolveTime")) { schema.put("type", List.of("integer", "null")); schema.put("minimum", 0); schema.put("maximum",253402271999999L); }
                 var requestPattern=field.getAnnotation(jakarta.validation.constraints.Pattern.class);
                 if(requestPattern!=null)schema.put("pattern",requestPattern.regexp());
                 Size size=field.getAnnotation(Size.class);
@@ -946,6 +946,7 @@ public class BuiltinAgentMcpToolConfig {
 
     private static <T> T convert(Map<String, Object> arguments, Class<T> clazz) {
         try {
+            if(clazz == AgentBugUpdateRequest.class) AgentBugUpdateRequest.validateExpectedResolveTime(arguments);
             return JSON.parseObject(JSON.toJSONString(arguments), clazz);
         } catch (Exception invalid) {
             throw new MSException("AGENT_VALIDATION_ERROR");

@@ -343,7 +343,7 @@ public class AgentBugWriteService {
     }
 
     public AgentBugDTO update(AgentBugUpdateRequest request) {
-        if (request.getExpectedResolveTime() != null && request.getExpectedResolveTime() < 0) {
+        if (request.getExpectedResolveTime() != null && (request.getExpectedResolveTime() < 0 || request.getExpectedResolveTime() > 253402271999999L)) {
             throw new MSException("AGENT_VALIDATION_ERROR");
         }
         String projectId = resolveAndAssertProject(request.getProjectId());
@@ -352,6 +352,9 @@ public class AgentBugWriteService {
         String userId = requireUserId();
         request.setProjectId(projectId);
         Project project = requireProject(projectId);
+        // Serialize against every database writer before reading the version and merged fields.
+        var locked=jdbc.queryForList("SELECT id FROM bug WHERE id=? AND project_id=? AND deleted=0 FOR UPDATE",String.class,request.getBugId(),projectId);
+        if(locked.size()!=1)throw AgentBusinessAccess.denied();
         BugDetailDTO existing = bugService.get(request.getBugId(), userId, "zh_CN");
         if (!StringUtils.equals(existing.getProjectId(), projectId)) {
             throw new MSException(AgentErrorCode.RESOURCE_PROJECT_MISMATCH, "缺陷不属于指定项目");
@@ -396,6 +399,9 @@ public class AgentBugWriteService {
         editRequest.setCustomFields(buildCustomFields(templateDTO, mergedCustom, userId));
 
         Bug bug = bugService.addOrUpdate(editRequest, new ArrayList<>(), userId, project.getOrganizationId(), true);
+        if(existingBug.getUpdateTime()!=null && existingBug.getUpdateTime()<Long.MAX_VALUE) {
+            jdbc.update("UPDATE bug SET update_time=GREATEST(update_time,?) WHERE id=?",existingBug.getUpdateTime()+1,bug.getId());
+        }
         attachTempFiles(bug.getId(), projectId, request.getAttachmentIds());
         relateAdditionalCases(projectId, bug.getId(), request.getAddCaseIds(), null);
         if (CollectionUtils.isNotEmpty(request.getRemoveRelationIds())) {
@@ -526,6 +532,7 @@ public class AgentBugWriteService {
         dto.setId(detail.getId());
         dto.setNum(detail.getNum());
         dto.setTitle(detail.getTitle());
+        dto.setExpectedResolveTime(detail.getExpectedResolveTime());
         dto.setProjectId(detail.getProjectId());
         dto.setStatus(detail.getStatus());
         dto.setHandleUser(detail.getHandleUser());
