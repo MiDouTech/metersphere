@@ -20,6 +20,17 @@ public class AgentBugUpdateRequest {
     @Schema(description = "标题；空则不改")
     private String title;
 
+    @Schema(description = "Unix milliseconds; omitted preserves, null clears")
+    private Long expectedResolveTime;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private boolean expectedResolveTimePresent;
+    @com.fasterxml.jackson.annotation.JsonSetter("expectedResolveTime")
+    public void setExpectedResolveTime(Long value) {
+        this.expectedResolveTime = value;
+        this.expectedResolveTimePresent = true;
+    }
+
+
     @Schema(description = "描述；空则不改")
     private String description;
 
