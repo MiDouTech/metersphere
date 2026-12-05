@@ -20,6 +20,7 @@ public class AgentBugDTO {
     private String createUserName;
     private Long createTime;
     private Long updateTime;
+    private Long expectedResolveTime;
     private String description;
     private List<Map<String, Object>> images;
     private Boolean imagesComplete;

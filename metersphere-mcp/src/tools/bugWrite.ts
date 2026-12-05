@@ -60,9 +60,11 @@ export const createBugTool = {
 };
 
 export const updateBugInputSchema = {
+  requestId: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/),
+  expectedUpdateTime: z.number().int().nonnegative().optional(),
   projectId: z.string().optional(),
   bugId: z.string(),
-  expectedResolveTime: z.number().int().nonnegative().nullable().optional().describe("Unix milliseconds; omit preserves, null clears"),
+  expectedResolveTime: z.number().int().nonnegative().max(253402271999999).nullable().optional().describe("Unix milliseconds; omit preserves, null clears"),
   title: z.string().optional(),
   description: z.string().optional(),
   tags: z.array(z.string()).optional(),
@@ -77,16 +79,14 @@ export const updateBugTool = {
   name: "update_bug",
   description: "Update defect title/description/tags/custom fields (including status and handlers).",
   inputSchema: updateBugInputSchema,
-  handler: async (client: MeterSphereClient, args: Record<string, unknown>) => {
-    const result = await client.updateBug(args as Parameters<MeterSphereClient["updateBug"]>[0]);
-    return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
-  },
+  handler: async (client: MeterSphereClient, args: Record<string, unknown>) =>
+    client.callNativeTool("metersphere.bug.update", { ...args, projectId: args.projectId ?? client.defaultProjectId }),
 };
 
 export const relateBugCaseInputSchema = {
   projectId: z.string().optional(),
   bugId: z.string(),
-  expectedResolveTime: z.number().int().nonnegative().nullable().optional().describe("Unix milliseconds; omit preserves, null clears"),
+  expectedResolveTime: z.number().int().nonnegative().max(253402271999999).nullable().optional().describe("Unix milliseconds; omit preserves, null clears"),
   caseIds: z.array(z.string()).min(1),
   caseType: z.string().optional(),
 };
@@ -117,13 +117,10 @@ export const getExecLogTool = {
 
 export const batchUpdateBugsTool = {
   name: "batch_update_bugs",
-  description: "Update 1-100 bugs sequentially. Earlier successes persist if a later update fails.",
-  inputSchema: { updates: z.array(z.object(updateBugInputSchema)).min(1).max(100) },
-  handler: async (client: MeterSphereClient, args: Record<string, unknown>) => {
-    const results = [];
-    for (const update of args.updates as Parameters<MeterSphereClient["updateBug"]>[0][]) {
-      results.push(await client.updateBug(update));
-    }
-    return { content: [{ type: "text" as const, text: JSON.stringify(results, null, 2) }] };
-  },
+  description: "Update 1-100 distinct bugs. Stops on failure and returns per-item results. Retry identical payload with the same requestId.",
+  inputSchema: { requestId: updateBugInputSchema.requestId,
+    updates: z.array(z.object(updateBugInputSchema).omit({ requestId: true })).min(1).max(100) },
+  handler: async (client: MeterSphereClient, args: Record<string, unknown>) =>
+    client.callNativeTool("metersphere.bug.batch_update", { ...args,
+      updates: (args.updates as Record<string, unknown>[]).map(item => ({...item, projectId: item.projectId ?? client.defaultProjectId})) }),
 };
