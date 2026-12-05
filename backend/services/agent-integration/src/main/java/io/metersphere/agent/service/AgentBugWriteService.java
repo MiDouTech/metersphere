@@ -343,6 +343,9 @@ public class AgentBugWriteService {
     }
 
     public AgentBugDTO update(AgentBugUpdateRequest request) {
+        if (request.getExpectedResolveTime() != null && request.getExpectedResolveTime() < 0) {
+            throw new MSException("AGENT_VALIDATION_ERROR");
+        }
         String projectId = resolveAndAssertProject(request.getProjectId());
         access.project(projectId,io.metersphere.sdk.constants.PermissionConstants.PROJECT_BUG_UPDATE,true);
         assertRemovalRelations(request.getBugId(),request.getRemoveRelationIds());
@@ -374,6 +377,9 @@ public class AgentBugWriteService {
         editRequest.setDescription(request.getDescription() != null
                 ? request.getDescription()
                 : StringUtils.defaultString(existing.getDescription()));
+        if (request.isExpectedResolveTimePresent()) {
+            editRequest.setExpectedResolveTime(request.getExpectedResolveTime());
+        }
         editRequest.setTags(request.getTags() != null ? request.getTags() : existing.getTags());
 
         Map<String, String> mergedCustom = new LinkedHashMap<>();

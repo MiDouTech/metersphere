@@ -592,6 +592,7 @@ export class MeterSphereClient {
   }
 
   updateBug(payload: {
+    expectedResolveTime?: number | null;
     projectId?: string;
     bugId: string;
     title?: string;

@@ -266,6 +266,20 @@ public class BuiltinAgentMcpToolConfig {
     }
 
     @Bean
+    public AgentMcpToolHandler bugBatchUpdateTool(AgentBugWriteService service) {
+        return tool("metersphere.bug.batch_update", "Update 1-100 bugs sequentially; earlier successes persist on failure.", AgentTokenScope.BUG_WRITE, false,
+                objectSchema(Map.of("updates", Map.of("type", "array", "minItems", 1, "maxItems", 100,
+                        "items", dtoSchema(AgentBugUpdateRequest.class))), List.of("updates")),
+                args -> {
+                    if (!(args.get("updates") instanceof List<?> updates) || updates.isEmpty() || updates.size() > 100
+                            || updates.stream().anyMatch(item -> !(item instanceof Map))) {
+                        throw new MSException("AGENT_VALIDATION_ERROR");
+                    }
+                    return updates.stream().map(item -> service.update(convert((Map<String, Object>) item, AgentBugUpdateRequest.class))).toList();
+                });
+    }
+
+    @Bean
     public AgentMcpToolHandler projectCreateTool(AgentProjectService service) {
         return tool("metersphere.project.create", "Create project", AgentTokenScope.PROJECT_WRITE, false,
                 dtoSchema(AgentProjectCreateRequest.class),
@@ -813,8 +827,9 @@ public class BuiltinAgentMcpToolConfig {
         List<String> required=new java.util.ArrayList<>();
         for(Class<?> current=type;current!=null&&current!=Object.class;current=current.getSuperclass()){
             for(Field field:current.getDeclaredFields()){
-                if(java.lang.reflect.Modifier.isStatic(field.getModifiers())||field.isSynthetic())continue;
+                if(java.lang.reflect.Modifier.isStatic(field.getModifiers())||field.isSynthetic()||field.isAnnotationPresent(com.fasterxml.jackson.annotation.JsonIgnore.class))continue;
                 Map<String,Object> schema=new LinkedHashMap<>(fieldSchema(field.getGenericType()));
+                if(type == AgentBugUpdateRequest.class && field.getName().equals("expectedResolveTime")) { schema.put("type", List.of("integer", "null")); schema.put("minimum", 0); }
                 var requestPattern=field.getAnnotation(jakarta.validation.constraints.Pattern.class);
                 if(requestPattern!=null)schema.put("pattern",requestPattern.regexp());
                 Size size=field.getAnnotation(Size.class);

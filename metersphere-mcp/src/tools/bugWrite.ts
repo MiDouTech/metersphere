@@ -62,6 +62,7 @@ export const createBugTool = {
 export const updateBugInputSchema = {
   projectId: z.string().optional(),
   bugId: z.string(),
+  expectedResolveTime: z.number().int().nonnegative().nullable().optional().describe("Unix milliseconds; omit preserves, null clears"),
   title: z.string().optional(),
   description: z.string().optional(),
   tags: z.array(z.string()).optional(),
@@ -85,6 +86,7 @@ export const updateBugTool = {
 export const relateBugCaseInputSchema = {
   projectId: z.string().optional(),
   bugId: z.string(),
+  expectedResolveTime: z.number().int().nonnegative().nullable().optional().describe("Unix milliseconds; omit preserves, null clears"),
   caseIds: z.array(z.string()).min(1),
   caseType: z.string().optional(),
 };
@@ -110,5 +112,18 @@ export const getExecLogTool = {
   handler: async (client: MeterSphereClient, args: Record<string, unknown>) => {
     const result = await client.getExecLog(String(args.id));
     return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
+  },
+};
+
+export const batchUpdateBugsTool = {
+  name: "batch_update_bugs",
+  description: "Update 1-100 bugs sequentially. Earlier successes persist if a later update fails.",
+  inputSchema: { updates: z.array(z.object(updateBugInputSchema)).min(1).max(100) },
+  handler: async (client: MeterSphereClient, args: Record<string, unknown>) => {
+    const results = [];
+    for (const update of args.updates as Parameters<MeterSphereClient["updateBug"]>[0][]) {
+      results.push(await client.updateBug(update));
+    }
+    return { content: [{ type: "text" as const, text: JSON.stringify(results, null, 2) }] };
   },
 };
