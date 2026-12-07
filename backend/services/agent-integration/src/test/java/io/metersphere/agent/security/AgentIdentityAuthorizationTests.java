@@ -73,6 +73,8 @@ class AgentIdentityAuthorizationTests {
         db.execute(create + "agent_token(id VARCHAR(128) PRIMARY KEY,user_id VARCHAR(128),enable BOOLEAN,status VARCHAR(128),revoked_at BIGINT,expire_time BIGINT,scopes VARCHAR(128),project_ids VARCHAR(128),project_id VARCHAR(128))");
         db.execute(create + "project(id VARCHAR(128) PRIMARY KEY,deleted INT,enable INT,organization_id VARCHAR(128))");
         db.execute(create + "user(id VARCHAR(128) PRIMARY KEY,enable INT,deleted INT)");
+        db.execute(create + "organization(id VARCHAR(128) PRIMARY KEY,enable INT,deleted INT)");
+        db.update("INSERT INTO organization VALUES('org',1,0)");
         db.execute(create + "user_role(id VARCHAR(128) PRIMARY KEY,enabled INT,type VARCHAR(128))");
         db.execute(create + "user_role_relation(user_id VARCHAR(128),role_id VARCHAR(128),source_id VARCHAR(128))");
         db.execute(create + "user_role_permission(role_id VARCHAR(128),permission_id VARCHAR(128))");
@@ -111,6 +113,7 @@ class AgentIdentityAuthorizationTests {
     @Test void configurationMcpKeepsEncryptedHistoryAndPinsSessionWhileRecheckingCurrentRoles() throws Exception {
         var db = database();
         db.update("INSERT INTO user_role_permission VALUES('reader','SHARED_CONFIGURATION:READ'),('reader','SHARED_CONFIGURATION:WRITE')");
+        db.update("INSERT INTO user_role_permission VALUES('reader','AI_EXECUTION:RUN')");
         var root = java.nio.file.Path.of("").toAbsolutePath();
         while (!java.nio.file.Files.exists(root.resolve("backend/framework/domain"))) root = root.getParent();
         var migrations = root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl");
@@ -119,6 +122,14 @@ class AgentIdentityAuthorizationTests {
             if (!statement.isBlank()) db.execute(statement);
         for(String statement:java.nio.file.Files.readString(migrations.resolve("V3.7.2_157__shared_configuration_secret_type.sql")).split(";"))
             if(!statement.isBlank())db.execute(statement);
+        // This fixture predates V162: shared configuration is organization-global, with org RBAC.
+        db.execute("ALTER TABLE shared_configuration ADD organization_id VARCHAR(64) NOT NULL");
+        db.execute("ALTER TABLE shared_configuration DROP INDEX uk_shared_configuration");
+        db.update("INSERT INTO user_role VALUES('org-config-reader',1,'ORGANIZATION')");
+        db.update("INSERT INTO user_role_relation VALUES('actor','org-config-reader','org')");
+        db.update("INSERT INTO user_role_permission VALUES('org-config-reader','SHARED_CONFIGURATION:READ'),('org-config-reader','SHARED_CONFIGURATION:WRITE'),('org-config-reader','SHARED_CONFIGURATION:RESOLVE')");
+        // Existing source-project validation reads organization business metadata as well.
+        db.update("INSERT INTO user_role_permission VALUES('org-config-reader','BUSINESS_ASSET:READ')");
         db.execute("CREATE TABLE "
                 + "external_executor_session(id VARCHAR(128),project_id VARCHAR(128),token_id VARCHAR(128),actor_id VARCHAR(128),status VARCHAR(128))");
         AgentToken token = new AgentToken(); token.setId("token"); token.setUserId("actor"); token.setScopes("FUNCTIONAL_READ");
@@ -144,9 +155,13 @@ class AgentIdentityAuthorizationTests {
         var resolve = java.util.Map.<String,Object>of("projectId","project","id",id,"sessionId","session");
         var pinned = (java.util.Map<?,?>)tools.configurationResolve().execute(resolve);
         assertEquals(1,pinned.get("version"));assertEquals(payload,pinned.get("value"));
+        db.update("DELETE FROM user_role_permission WHERE permission_id='AI_EXECUTION:RUN'");
+        assertThrows(MSException.class, () -> tools.configurationResolve().execute(resolve));
+        db.update("INSERT INTO user_role_permission VALUES('reader','AI_EXECUTION:RUN')");
         db.update("DELETE FROM user_role_permission WHERE permission_id='SHARED_CONFIGURATION:RESOLVE'");
         assertThrows(MSException.class, () -> tools.configurationResolve().execute(resolve));
-        db.update("INSERT INTO user_role_permission VALUES('reader','SHARED_CONFIGURATION:RESOLVE')");
+        db.update("INSERT INTO user_role_permission VALUES('org-config-reader','SHARED_CONFIGURATION:RESOLVE')");
+        assertDoesNotThrow(() -> tools.configurationResolve().execute(resolve));
         db.update("UPDATE external_executor_session SET status='COMPLETED'");
         assertThrows(MSException.class, () -> tools.configurationResolve().execute(resolve));
     }

@@ -28,7 +28,7 @@ public class AgentShiroFilterChainExtender implements ShiroFilterChainExtender {
     @Override
     public void extend(Map<String, Filter> filters, Map<String, String> chain) {
         filters.put("agentToken", agentTokenFilter);
-        for (String endpoint : java.util.List.of("business-assets", "shared-configurations", "external-executors")) {
+        for (String endpoint : java.util.List.of("business-assets", "shared-configurations", "external-executors", "execution-runs", "reuse-records")) {
             chain.put("/" + endpoint + "/**", "agentToken, authc");
             chain.put("/api/" + endpoint + "/**", "agentToken, authc");
         }

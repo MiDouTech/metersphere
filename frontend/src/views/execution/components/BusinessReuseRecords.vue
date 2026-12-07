@@ -48,6 +48,9 @@
                 ><a-select v-model="newBranch" :options="branchKeys || []" :disabled="!singleKnowledgeRef"
               /></a-form-item>
               <a-button @click="loadKnowledge">固定知识版本及步骤清单</a-button>
+              <a-form-item v-if="newRefs.knowledgeRefs === '[]'" label="本次检查点标识（JSON 数组，无知识引用时填写）"
+                ><a-textarea v-model="ownScope"
+              /></a-form-item>
               <a-alert
                 >配置仅填写 id/version；数据填写
                 id/versionId/recordKeys/usageStatus/reuseConditions；证据必须为原来源真实 ID。不得填写秘密值。</a-alert
@@ -130,6 +133,8 @@
     versionId?: string;
     branchKeys?: string[];
     initialRecordId?: string;
+    sourceType?: string;
+    sourceId?: string;
   }>();
   const emit = defineEmits<{ (e: 'version', value: { assetId: string; versionId: string }): void }>();
   type Value = Record<string, any>;
@@ -152,6 +157,7 @@
   const status = ref('RUNNING');
   const reason = ref('');
   const creating = ref(false);
+  const ownScope = ref('[]');
   const sessions = ref<Value[]>([]);
   const refKeys = ['knowledgeRefs', 'configRefs', 'datasetRefs', 'evidenceRefs'];
   const newRefs = reactive<Record<string, string>>({});
@@ -220,19 +226,20 @@
     status.value = 'RUNNING';
     requestId = '';
     lastBody = '';
+    ownScope.value = '[]';
     detail.value = {
-      sourceType: 'EXTERNAL_SESSION',
+      sourceType: props.sourceType || 'EXTERNAL_SESSION',
       sourceProjectId: props.sourceProjectId,
-      sourceId: '',
+      sourceId: props.sourceId || '',
       revision: 0,
       supplement: {},
     };
     refKeys.forEach((key) => {
       newRefs[key] = '[]';
     });
-    newRefs.knowledgeRefs = pretty([
-      { assetId: props.assetId, versionId: props.versionId || '', branchKey: props.branchKeys?.[0] || '' },
-    ]);
+    newRefs.knowledgeRefs = props.assetId
+      ? pretty([{ assetId: props.assetId, versionId: props.versionId || '', branchKey: props.branchKeys?.[0] || '' }])
+      : '[]';
     fields.forEach((field) => {
       inputs[field.key] = ['steps', 'attempts'].includes(field.key) ? '[]' : '{}';
     });
@@ -326,7 +333,9 @@
           url: '/reuse-records',
           params: {
             sourceProjectId: props.sourceProjectId,
-            assetId: props.assetId,
+            assetId: props.assetId || undefined,
+            sourceType: props.sourceType,
+            sourceId: props.sourceId,
             page: page.value,
             size: 20,
             cursor: cursors.value[page.value - 1],
@@ -418,6 +427,7 @@
         refKeys.forEach((key) => {
           body[key] = JSON.parse(newRefs[key]);
         });
+        if (!body.knowledgeRefs.length) body.frozenStepKeys = JSON.parse(ownScope.value);
       }
       if (editable.value)
         fields.forEach((field) => {

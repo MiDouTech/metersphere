@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
       BusinessAssetEvidenceController.class,
       BusinessKnowledgeController.class,
       BusinessReuseRecordController.class,
+      AgentRunLifecycleController.class,
       SharedConfigurationController.class,
       ExternalExecutorController.class
     })
@@ -45,6 +46,7 @@ public class BusinessGovernanceExceptionHandler {
       status = 403;
     } else if (error instanceof org.springframework.web.bind.MethodArgumentNotValidException
         || error instanceof org.springframework.http.converter.HttpMessageNotReadableException
+        || error instanceof org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
         || error instanceof org.springframework.web.bind.MissingServletRequestParameterException) {
       code = "VALIDATION_ERROR";
       message = "提交字段不符合要求，请检查必填项、长度和格式";

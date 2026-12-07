@@ -1,0 +1,97 @@
+[ {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs/source/TASK/old-attempt?projectId=p"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs/b3ea24ad-fc9a-4000-a656-82e65b47a189?projectId=p"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs/source/EXTERNAL_SESSION/b3ea24ad-fc9a-4000-a656-82e65b47a189?projectId=p"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs/b3ea24ad-fc9a-4000-a656-82e65b47a189/operations/no-change?projectId=p"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs/283280ca-88e4-4205-acf5-17888785d9cf?projectId=p"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs/source/EXTERNAL_SESSION/283280ca-88e4-4205-acf5-17888785d9cf?projectId=p"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20&status=FAILED"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20&sourceType=EXTERNAL_SESSION&status=FAILED"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20&sourceType=EXTERNAL_SESSION&keyword=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84%E6%B5%8B%E8%AF%95%E4%BB%BB%E5%8A%A1&status=FAILED"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20&sourceType=EXTERNAL_SESSION&status=FAILED"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20&sourceType=EXTERNAL_SESSION&status=FAILED&createdAfter=2051193600000"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20&sourceType=EXTERNAL_SESSION&status=FAILED"
+}, {
+  "status" : 200,
+  "method" : "POST",
+  "path" : "/fixture/fault?status=403"
+}, {
+  "status" : 403,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20&sourceType=EXTERNAL_SESSION&status=FAILED"
+}, {
+  "status" : 200,
+  "method" : "POST",
+  "path" : "/fixture/fault?status=403"
+}, {
+  "status" : 403,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20&sourceType=EXTERNAL_SESSION&status=FAILED"
+}, {
+  "status" : 200,
+  "method" : "POST",
+  "path" : "/fixture/fault?status=500"
+}, {
+  "status" : 500,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20&sourceType=EXTERNAL_SESSION&status=FAILED"
+}, {
+  "status" : 200,
+  "method" : "POST",
+  "path" : "/fixture/fault?status=0"
+}, {
+  "status" : 200,
+  "method" : "GET",
+  "path" : "/execution-runs?projectId=p&size=20&sourceType=EXTERNAL_SESSION&status=FAILED"
+} ]

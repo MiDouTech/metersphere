@@ -11,6 +11,28 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class BusinessReuseRecordServiceTests {
+  @Test void sourceReadDiscoversArchiveCreatedAfterInitialNotReady(){
+    noKnowledgeReferencesStillAllowRunningFactsAndGlobalListing();
+    jdbc.execute("CREATE TABLE agent_run_lifecycle(session_id varchar(64),title varchar(255),previous_session_id varchar(64),phase varchar(24),outcome varchar(24),scope_json longtext,materials_json longtext,result_json longtext)");
+    jdbc.execute("CREATE TABLE agent_execution_archive(id varchar(64),source_type varchar(32),run_id varchar(64),state varchar(24))");
+    assertEquals("NOT_READY",((Map<?,?>)service.sourceFacts("project","EXTERNAL_SESSION","standalone").get("archive")).get("state"));
+    jdbc.update("INSERT INTO agent_execution_archive VALUES('new-archive','EXTERNAL_SESSION','standalone','PENDING')");
+    assertEquals("new-archive",((Map<?,?>)service.sourceFacts("project","EXTERNAL_SESSION","standalone").get("archive")).get("id"));
+  }
+  @Test void noKnowledgeReferencesStillAllowRunningFactsAndGlobalListing() {
+    jdbc.execute("CREATE TABLE external_executor_session(id varchar(64),project_id varchar(64),actor_id varchar(64),token_id varchar(64),status varchar(32))");
+    jdbc.update("INSERT INTO external_executor_session VALUES('standalone','project','actor','token','RUNNING')");
+    when(external.monitor(anyString(),anyString())).thenReturn(Map.of("events",List.of()));
+    var request=new LinkedHashMap<String,Object>();
+    request.put("sourceProjectId","project");request.put("sourceType","EXTERNAL_SESSION");request.put("sourceId","standalone");request.put("requestId","without-knowledge");request.put("status","RUNNING");
+    request.put("frozenStepKeys",List.of("check-login"));request.put("steps",List.of());
+    var receipt=service.save(request);
+    assertEquals(List.of(),service.detail("project",(String)receipt.get("recordId")).get("knowledgeRefs"));
+    assertEquals(1,((List<?>)service.list("project",null,1,20).get("records")).size());
+    jdbc.update("INSERT INTO external_executor_session VALUES('another','project','actor','token','RUNNING')");
+    request.put("sourceId","another");request.put("requestId","another-record");service.save(request);
+    assertEquals(1,((List<?>)service.list("project",null,1,20,null,"EXTERNAL_SESSION","standalone").get("records")).size());
+  }
   JdbcTemplate jdbc;
   BusinessReuseRecordService service;
   GlobalAssetAccess global;

@@ -1,0 +1,198 @@
+{
+  "spec": "docs/implementation/测试Agent执行留痕与业务知识闭环-实现方案-v1.0-20261207.md",
+  "base": "69a6c26312f448d197d8f4ad34d4c816365d3e06",
+  "files": [
+    {
+      "path": "backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_171__agent_run_lifecycle.sql",
+      "sha256": "1753E7361D9B3E8DFDDDFD35DD7A7123C2221832407AC46CCF83E33AD212E3AF"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/config/AgentShiroFilterChainExtender.java",
+      "sha256": "35E3CD47C178FE3093DAECCC63FA5AC388E6FD2A078BC80AB2D94DF44ED5EF37"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/controller/AgentRunLifecycleController.java",
+      "sha256": "CED9D539B0CB49F5C5520266FBAA98FF79DD9D517078AD8D661B9949AFCCCAF2"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/controller/BusinessGovernanceExceptionHandler.java",
+      "sha256": "1A2E31540E5C6CA63F596ACE03A059ADD7B4D83C88AA7D04094A4024135A06FA"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/controller/BusinessReuseRecordController.java",
+      "sha256": "0AC9C8C58CD5779F3153DE8AB9F309CDE1CB099E278D92711BDCC468CCF2E970"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/service/AgentDirectExecutionService.java",
+      "sha256": "7D0AD630C9DB1AC3D411D559C8A27EBF67A6884B243C084453D01F9F1CBD4371"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/service/AgentExecutionArchiveService.java",
+      "sha256": "8B51843929A29D1A065386F7BFB6591CA29BDC3124E9B75E07BE479C6BDFFBDB"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/service/AgentMcpBundleService.java",
+      "sha256": "52570383DB957162CF47B8B79FBB9667788D2CBA48E5E138C8B8B6785514B7CC"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/service/AgentRunLifecycleService.java",
+      "sha256": "65B78D03E27595808085400806EC3A8C6BD10DCADC29C71ABA7668B6B6857BC0"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/service/BusinessReuseRecordService.java",
+      "sha256": "CAEE9157087CD579FFEC8CB2E9935EFD8DD175629C05CD74F39788D5397C79C6"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/service/ExternalExecutorService.java",
+      "sha256": "501B7B8087BC053052839C3DA76543F22714F11C913F2CA7633720624465D223"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/tool/AgentRunLifecycleTools.java",
+      "sha256": "97AE4F372F6593D709D3504464CBD50A23043D190BAC3306770AF11B68CA0F79"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/tool/BusinessKnowledgeMcpTools.java",
+      "sha256": "11038095D8D780A843BE1666159246D8CC5378A7CE0B039B3D0AE376E6D81BDC"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/tool/functional/AgentDirectExecutionTools.java",
+      "sha256": "A0350BC56E954599E3D128E7E849810EB4C4FB86A3FD1E9A13502F951C126956"
+    },
+    {
+      "path": "backend/services/agent-integration/src/main/java/io/metersphere/agent/tool/functional/AgentExecutionArchiveTools.java",
+      "sha256": "F6271785A7D66C4C3927380D91DD1849A55D9D44F6D8CD8FD57C1D5003ED26C5"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/security/AgentIdentityAuthorizationTests.java",
+      "sha256": "091325A0C1C1F129B05057BEBA960C9FDA9E9621FEEA6B26F707B446F7134CAD"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentMcpBundleServiceTests.java",
+      "sha256": "D9A6DAB609C1F57DAD976ACA5BBDE6A61E20324C49FBF3879A29C0723AEA6208"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunArchiveQueueRequirementsMySqlTests.java",
+      "sha256": "654473708C31A9B891510D308527B04D9B44C91D31216012A02C1DECF144EA84"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunArchiveTests.java",
+      "sha256": "7EA8FD1DAF0163ABC614C115BEC1C4AC5F44FA0DAAB4A81D9021D943C9391CD9"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunArchiveToolsTests.java",
+      "sha256": "0068088D2E652BA197AA3DD0A824BCCE5922BF7FB82D14D58CACEA725A551156"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunBrowserFixtureTests.java",
+      "sha256": "0CA7D16C92ACE9B78F0BA8E4A7FF82637C9709E12B817583AE077EDAF1756E45"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunConcurrentRequirementMySqlTests.java",
+      "sha256": "7AC6F6A732B5856A425930A6C7B659BB46657FA15B7DBAA598EBE42520D9EF25"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunHttpTests.java",
+      "sha256": "C2890F0C90A68381130E09DDDF0DC146D855632CDD2B7AA70354837CC7B5891C"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunLifecycleMySqlTests.java",
+      "sha256": "2F092D17CDDF03B77941BFE016BFFC2E8CFBE5088834D86192111E803F1C0CDF"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunLifecycleTests.java",
+      "sha256": "5254BBAE89FE0A8DF01ECD745EA8FBD21A80EE268A66FB8B2C455F05841B1564"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunMigrationRequirementMySqlTests.java",
+      "sha256": "24E3573186A8D2633D8C8A15CA79773FD049C92E4EBECAFB2CCC918987FC5960"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunRequirementAcceptanceTests.java",
+      "sha256": "0CC2A71D8E416CD6EBC58BB4DE65E0B43239A30AD69360C7C57A01762951DAE2"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/AgentRunRequirementMySqlTests.java",
+      "sha256": "345B53132471175E7406B203889AA627F6F63B68273E2DF2A87C6FEDB2B223A9"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/BusinessReuseRecordServiceTests.java",
+      "sha256": "5B8E038DDC44A47686C2FBA5325BE958488FFCD057E07031049A0EAE474F9F57"
+    },
+    {
+      "path": "backend/services/agent-integration/src/test/java/io/metersphere/agent/service/ExternalExecutorServiceTests.java",
+      "sha256": "F2E0DC2F48506C300F2996BC3D838258B8CF2720FD5C6920D7E6B4C74EFB3468"
+    },
+    {
+      "path": "frontend/e2e/lifecycle-fixture/http.ts",
+      "sha256": "604F806BFF1663BACE9C95F6F509EB5DE4628AA20909C15E544DFB8E55ED0C1C"
+    },
+    {
+      "path": "frontend/e2e/lifecycle-fixture/index.html",
+      "sha256": "7B9CEEB3267F3DC050B5CA43AC509F6E927FB3D439164E817049717FC3A96C81"
+    },
+    {
+      "path": "frontend/e2e/lifecycle-fixture/main.ts",
+      "sha256": "5D086A5B1BAC83836C1E9B72B60BC8F491FCAAD0B8F3095002021957CB2D10DF"
+    },
+    {
+      "path": "frontend/e2e/lifecycle-fixture/permission.ts",
+      "sha256": "6042D14844D612DD7B3A864015EBB87D7DD392F63570CB176530CFCC26E5E10C"
+    },
+    {
+      "path": "frontend/e2e/lifecycle-fixture/scope.ts",
+      "sha256": "95CF53397D205EDAAAC81A38DD07E6BC48FDBC0FF09481581275DF7984BF93B8"
+    },
+    {
+      "path": "frontend/e2e/lifecycle-fixture/vite.config.mjs",
+      "sha256": "00D65A0F05C8EFDE1A449AABFADB0CB39C4986326FA049C21EAE97F20D686B92"
+    },
+    {
+      "path": "frontend/scripts/test-execution-run-access.mjs",
+      "sha256": "E606C4C5C7FC3993D79253822131FB75101BB04E8C84655B577E343EAE160AF9"
+    },
+    {
+      "path": "frontend/src/router/routes/modules/execution.ts",
+      "sha256": "48DB3DEA013B9E66C21CC783D9280BCE795FB2D520588E5CD02C1F9231E33B5A"
+    },
+    {
+      "path": "frontend/src/views/execution/components/BusinessReuseRecords.vue",
+      "sha256": "2AE57DE3F6A533CA551EC62BB18E81D33CD6C6E70C64BFCA753CEA1288671F06"
+    },
+    {
+      "path": "frontend/src/views/execution/reuse-records.vue",
+      "sha256": "538F3D752AA850FD4D4531F7D504EBAE8CA7883CFE9447C3524C5435FA669900"
+    },
+    {
+      "path": "frontend/src/views/execution/runs.vue",
+      "sha256": "E0E9156B70659018478BD94F651AA17AD6DE679E89139951DB006B8C7702D6BE"
+    },
+    {
+      "path": "metersphere-mcp/package-lock.json",
+      "sha256": "E0BFC6161F82488E6BD9C038324B48C89171F5AF91D4749B9157884F7D25CFBB"
+    },
+    {
+      "path": "metersphere-mcp/package.json",
+      "sha256": "FD07BBE5140E63EE810D2626DFF8456A6A997E0909F3338FC9841ACDB612CC19"
+    },
+    {
+      "path": "metersphere-mcp/README.md",
+      "sha256": "7EBC4E6EF2D2E7486CFE926E0D9D5D164C22A3DF4CF706D62C27567BC6EBF929"
+    },
+    {
+      "path": "metersphere-mcp/src/tools/businessAssets.ts",
+      "sha256": "B0CA721E0BCCAA25CBDB718DFFB2F99A338B504FD7B46F77BA5454F2359CF07E"
+    },
+    {
+      "path": "metersphere-mcp/src/tools/caseLibrary.ts",
+      "sha256": "BF0B43D5B19AFCDC2B16751F5550E7A1EC3C0440E8A0C4710BD3439376DD26DD"
+    },
+    {
+      "path": "metersphere-mcp/test/runLifecycle.test.mjs",
+      "sha256": "54B9886F492021BC8D90C8DE757C4E82458DEDFFB6619E11CC5EB5C30D7F6B17"
+    },
+    {
+      "path": "skills/msp-business-asset-management/references/execution-lifecycle.md",
+      "sha256": "F70AAEA220ECBCDB87602FE1A11DCEA6EE4BA2AD8B15BAF8CF9F5EDDD3FEE253"
+    }
+  ]
+}

@@ -9,8 +9,8 @@ const Execution: AppRouteRecordRaw = {
   path: '/execution',
   name: 'ExecutionQuality',
   redirect: () => {
-    if (hasAnyPermission(['BUSINESS_ASSET:READ'])) return '/execution/executors';
-    if (hasAnyPermission(['AI_EXECUTION:READ'])) return '/execution/tasks';
+    if (hasAnyPermission(['AI_EXECUTION:READ', 'FUNCTIONAL_CASE:READ'])) return '/execution/runs';
+    if (hasAnyPermission(['BUSINESS_ASSET:READ'])) return '/execution/reuse-records';
     if (hasAnyPermission(['SYSTEM_QUALITY:READ'], ['SYSTEM'])) return '/execution/quality-policy';
     return '/execution/platforms';
   },
@@ -20,9 +20,25 @@ const Execution: AppRouteRecordRaw = {
     icon: 'icon-icon_robot',
     order: 6,
     hideChildrenInMenu: true,
-    roles: ['BUSINESS_ASSET:READ', 'AI_EXECUTION:READ', 'AI_CREDENTIAL:READ_METADATA', 'SYSTEM_QUALITY:READ'],
+    roles: [
+      'BUSINESS_ASSET:READ',
+      'AI_EXECUTION:READ',
+      'FUNCTIONAL_CASE:READ',
+      'AI_CREDENTIAL:READ_METADATA',
+      'SYSTEM_QUALITY:READ',
+    ],
   },
   children: [
+    {
+      path: 'runs',
+      name: 'ExecutionRunHistory',
+      component: () => import('@/views/execution/runs.vue'),
+      meta: {
+        locale: '全部运行',
+        roles: ['AI_EXECUTION:READ', 'FUNCTIONAL_CASE:READ'],
+        isTopMenu: true,
+      },
+    },
     {
       path: 'reuse-records',
       name: 'BusinessReuseRecords',

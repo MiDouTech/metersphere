@@ -40,7 +40,7 @@ public class ExternalExecutorService {
     var prior =
         jdbc.queryForList(
             "SELECT id,executor_id FROM external_executor_session WHERE project_id=? AND token_id=?"
-                + " AND request_key=?",
+                + " AND request_key=? FOR UPDATE",
             project,
             token.getId(),
             requestKey);
@@ -102,11 +102,12 @@ public class ExternalExecutorService {
         id,
         "status",
         jdbc.queryForObject(
-            "SELECT status FROM external_executor_session WHERE id=?", String.class, id),
+            "SELECT status FROM external_executor_session WHERE id=? FOR UPDATE", String.class, id),
         "assetProtocol",
         protocol,
         "context",
-        context(project, id));
+        context(project, id, true),
+        "runProtocol", Map.of("version","1.0","tool","metersphere.executor.run","startOnAssignment",true,"knowledgeRequired",false,"finishExplicit",true,"archiveIndependent",true));
   }
 
   public List<Map<String, Object>> sessions(String project) {
@@ -127,14 +128,18 @@ public class ExternalExecutorService {
   }
 
   public List<Map<String, Object>> context(String project, String session) {
-    owned(project, session, false);
+    return context(project, session, false);
+  }
+
+  private List<Map<String,Object>> context(String project,String session,boolean current) {
+    owned(project, session, false, current);
     String actor = authorize(project, false);
     return BusinessAssetRows.canonical(
         jdbc.queryForList(
             "SELECT c.asset_id AS assetId,c.version_id AS versionId FROM external_executor_context"
                 + " c WHERE c.session_id=? AND (NOT EXISTS(SELECT 1 FROM business_asset_reader r"
                 + " WHERE r.asset_id=c.asset_id) OR EXISTS(SELECT 1 FROM business_asset_reader r"
-                + " WHERE r.asset_id=c.asset_id AND r.user_id=?)) ORDER BY c.asset_id LIMIT 1000",
+                + " WHERE r.asset_id=c.asset_id AND r.user_id=?)) ORDER BY c.asset_id LIMIT 1000"+(current?" FOR UPDATE":""),
             session,
             actor),
         "assetId",
@@ -219,13 +224,13 @@ public class ExternalExecutorService {
     correct(project, session, summary + "。请重新读取任务上下文并响应此指令。");
     jdbc.update(
         "INSERT INTO"
-            + " external_executor_event(id,session_id,request_key,event_type,stage,error_category,outcome,summary,evidence_id,create_time)"
-            + " VALUES(?,?,?,'CONTEXT_UPDATED','CONTEXT','NONE','RUNNING',?,NULL,?)",
+            + " external_executor_event(id,session_id,request_key,event_type,stage,error_category,outcome,summary,evidence_id,create_time,event_sequence)"
+            + " VALUES(?,?,?,'CONTEXT_UPDATED','CONTEXT','NONE','RUNNING',?,NULL,?,?)",
         UUID.randomUUID().toString(),
         session,
         "context:" + UUID.randomUUID(),
         summary,
-        System.currentTimeMillis());
+        System.currentTimeMillis(),nextEventSequence(session));
   }
 
   public void event(
@@ -276,7 +281,7 @@ public class ExternalExecutorService {
     var prior =
         jdbc.queryForList(
             "SELECT event_type,stage,error_category,outcome,summary,evidence_id FROM"
-                + " external_executor_event WHERE session_id=? AND request_key=?",
+                + " external_executor_event WHERE session_id=? AND request_key=? FOR UPDATE",
             session,
             key);
     if (!prior.isEmpty()) {
@@ -292,15 +297,22 @@ public class ExternalExecutorService {
     }
     String status =
         jdbc.queryForObject(
-            "SELECT status FROM external_executor_session WHERE id=?", String.class, session);
+            "SELECT status FROM external_executor_session WHERE id=? FOR UPDATE", String.class, session);
     if (!"RUNNING".equals(status))
       throw new BusinessGovernanceException("EXECUTOR_SESSION_FINISHED", "执行会话已结束，不能继续追加事件");
     if ("COMPLETE".equals(type) && !Set.of("PASSED", "FAILED", "BLOCKED").contains(outcome))
       throw new BusinessGovernanceException("GOVERNANCE_VALIDATION_ERROR", "结束事件必须提供最终状态");
+    var lifecycle=jdbc.queryForList("SELECT phase,outcome FROM agent_run_lifecycle WHERE session_id=? FOR UPDATE",session);
+    if(!lifecycle.isEmpty()&&"COMPLETE".equals(type)) {
+      var run=lifecycle.getFirst();
+      String expected="SUCCESS".equals(run.get("outcome"))?"PASSED":"FAILED".equals(run.get("outcome"))?"FAILED":"BLOCKED";
+      if(!"TERMINAL".equals(run.get("phase"))||!expected.equals(outcome))
+        throw new BusinessGovernanceException("EXECUTOR_FINISH_REQUIRED","请通过运行结束接口校验完整测试范围后提交终态");
+    }
     jdbc.update(
         "INSERT INTO"
-            + " external_executor_event(id,session_id,request_key,event_type,stage,error_category,outcome,summary,evidence_id,create_time)"
-            + " VALUES(?,?,?,?,?,?,?,?,?,?)",
+            + " external_executor_event(id,session_id,request_key,event_type,stage,error_category,outcome,summary,evidence_id,create_time,event_sequence)"
+            + " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
         UUID.randomUUID().toString(),
         session,
         key,
@@ -310,11 +322,11 @@ public class ExternalExecutorService {
         outcome,
         description,
         evidence,
-        System.currentTimeMillis());
+        System.currentTimeMillis(),nextEventSequence(session));
     jdbc.update(
         "UPDATE external_executor_session SET heartbeat_at=?,status=? WHERE id=?",
         System.currentTimeMillis(),
-        "COMPLETE".equals(type) ? outcome : "FAILED".equals(type) ? "FAILED" : "RUNNING",
+        "COMPLETE".equals(type) ? outcome : "FAILED".equals(type)&&lifecycle.isEmpty() ? "FAILED" : "RUNNING",
         session);
   }
 
@@ -345,8 +357,8 @@ public class ExternalExecutorService {
             jdbc.queryForList(
                 "SELECT id,event_type AS eventType,stage,error_category AS"
                     + " errorCategory,outcome,summary,evidence_id AS evidenceId,create_time AS"
-                    + " createTime FROM external_executor_event WHERE session_id=? ORDER BY"
-                    + " create_time DESC,id DESC LIMIT ? OFFSET ?",
+                    + " createTime,event_sequence AS eventSequence FROM external_executor_event WHERE session_id=? ORDER BY"
+                    + " CASE WHEN event_sequence IS NULL THEN 0 ELSE 1 END DESC,event_sequence DESC,create_time DESC,id DESC LIMIT ? OFFSET ?",
                 session,
                 size,
                 (page - 1L) * size),
@@ -357,6 +369,7 @@ public class ExternalExecutorService {
             "outcome",
             "summary",
             "evidenceId",
+            "eventSequence",
             "createTime");
     return Map.of(
         "records", records, "total", total == null ? 0 : total, "page", page, "size", size);
@@ -585,14 +598,30 @@ public class ExternalExecutorService {
         command);
   }
 
+  private long nextEventSequence(String session) {
+    jdbc.queryForList("SELECT id FROM external_executor_session WHERE id=? FOR UPDATE",session);
+    // A locking read sees the latest committed row even after IAM established an earlier RR snapshot.
+    var last=jdbc.queryForList("SELECT event_sequence FROM external_executor_event WHERE session_id=? AND event_sequence IS NOT NULL ORDER BY event_sequence DESC LIMIT 1 FOR UPDATE",Long.class,session);
+    return last.isEmpty()?1L:last.getFirst()+1L;
+  }
+
+  public void requireSession(String project,String session,boolean write) { owned(project,session,write,true); }
+
+  /** Immutable provenance check only: do not lock a prior session before START locks the project. */
+  public void requireSessionReference(String project,String session) { owned(project,session,false,false); }
+
   private void owned(String project, String session, boolean executorOnly) {
+    owned(project,session,executorOnly,executorOnly);
+  }
+
+  private void owned(String project,String session,boolean executorOnly,boolean current) {
     boundary(project, 64);
     boundary(session, 64);
     authorize(project, executorOnly);
     var rows =
         jdbc.queryForList(
             "SELECT actor_id,token_id FROM external_executor_session WHERE id=? AND project_id=?"
-                + (executorOnly ? " FOR UPDATE" : ""),
+                + (current ? " FOR UPDATE" : ""),
             session,
             project);
     if (rows.isEmpty()) throw AgentBusinessAccess.denied();
