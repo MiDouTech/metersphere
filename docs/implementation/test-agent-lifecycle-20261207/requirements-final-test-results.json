@@ -1,0 +1,218 @@
+[
+  {
+    "name": "io.metersphere.agent.controller.BusinessGovernanceExceptionHandlerTests",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "EB4EFE2B26C1D38CF89A6695EBF64DDE0B45EDBCC085F26D9027B1D43BCD7AD8",
+    "modified": "2026-12-07T12:51:28"
+  },
+  {
+    "name": "io.metersphere.agent.security.AgentIdentityAuthorizationTests",
+    "tests": 5,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "DA3F5295E1B1B8FE1D5946E35A98E94C03D9E859F2267B0A1363C39C88568E19",
+    "modified": "2026-12-07T13:03:09"
+  },
+  {
+    "name": "io.metersphere.agent.security.AgentTokenFilterTests",
+    "tests": 14,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "3D6C19FD4BFB79B68B2BB44CBA8E85827560FCCBD51D8DF4991FDCB7CE602100",
+    "modified": "2026-12-07T12:51:35"
+  },
+  {
+    "name": "io.metersphere.agent.security.AgentTokenProjectAccessTests",
+    "tests": 4,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "691FCBAE2F41673366CD725F6612F7285876141EF670888181CF1915DA2EA4AE",
+    "modified": "2026-12-07T12:51:35"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentDirectExecutionTests",
+    "tests": 8,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "819488E97835B114719C48E6C09F2E5A7A042BD68DD02BF90E158F6E6F48E060",
+    "modified": "2026-12-07T12:51:37"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentMcpBundleServiceTests",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "B32A237708773558F9676B372D22ACD569692DF55EAD6F81CA77949B9C305262",
+    "modified": "2026-12-07T12:51:37"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentMcpStartupTests",
+    "tests": 3,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "4B47CFF2B610E88CC46B31D917F4C8EF7D1EF80A57838B044A6B713A32F32A92",
+    "modified": "2026-12-07T12:51:48"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentMcpStreamableServiceTests",
+    "tests": 17,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "1F19FD01A22D57F3E384260EEE9A4E46AC654B15DB4E8458F53DC920557E69DF",
+    "modified": "2026-12-07T12:51:49"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentRunArchiveQueueRequirementsMySqlTests",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "68C066D5C19483103DB9410AFE96881BBF5544F08D6336E5102D44E09460B8FE",
+    "modified": "2026-12-07T12:51:55"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentRunArchiveTests",
+    "tests": 15,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "AB91117A36A31E51480BDABC4D0A33DDB653FF0D18862D5B9511E3A8E262A5B0",
+    "modified": "2026-12-07T12:51:57"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentRunArchiveToolsTests",
+    "tests": 2,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "27502A1C7D47FC686D3003381B206F1D174A9D9DF9C2781DCC343B5C14828F14",
+    "modified": "2026-12-07T12:51:57"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentRunConcurrentRequirementMySqlTests",
+    "tests": 4,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "AFBBFB355E9B35FA21A2B439FD6649B0696585438C290DCD9CE6E04DEE59B5C0",
+    "modified": "2026-12-07T12:52:06"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentRunHttpTests",
+    "tests": 15,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "B795A4B175A86710326845003C300A9819BC85156A6E632A1BB3AA244D984E95",
+    "modified": "2026-12-07T12:52:09"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentRunLifecycleMySqlTests",
+    "tests": 14,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "3216523A660F65200894FBFD67157EAD2F778E0202CBE03C5473145CB8DD3AEE",
+    "modified": "2026-12-07T12:52:19"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentRunLifecycleTests",
+    "tests": 14,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "B8E3631754B2538EBD2AAE9AF8AB87B4FD32B528E5F5A82EAF7462F5D5D866F8",
+    "modified": "2026-12-07T12:52:19"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentRunMigrationRequirementMySqlTests",
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "53B674016EAC0AF2755784E3B7F5E69419E979561D8D6A0389FF901AB45E3F49",
+    "modified": "2026-12-07T12:52:21"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentRunRequirementAcceptanceTests",
+    "tests": 29,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "7A505AD0FF2C055B2922BB896BE582BE3F54412A90E1AB9764587B6E624F9B89",
+    "modified": "2026-12-07T12:52:24"
+  },
+  {
+    "name": "io.metersphere.agent.service.AgentRunRequirementMySqlTests",
+    "tests": 29,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "84F4266C767AC984705CC8AB3E714063BF3EC567EA80F2D9FB87671BDC9E29FC",
+    "modified": "2026-12-07T12:53:02"
+  },
+  {
+    "name": "io.metersphere.agent.service.BusinessKnowledgeDocumentTests",
+    "tests": 4,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "F979E1AB7EE5CAFBA36B9CCF466A71ECC92BF8306EDA3942654ADADAD363B429",
+    "modified": "2026-12-07T13:00:19"
+  },
+  {
+    "name": "io.metersphere.agent.service.BusinessKnowledgeServiceTests",
+    "tests": 21,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "0EFC6C0688FD12D2BB62C525D77813889264FF3830C146A2FFF313F3B6CD4A02",
+    "modified": "2026-12-07T13:00:33"
+  },
+  {
+    "name": "io.metersphere.agent.service.BusinessReuseRecordServiceTests",
+    "tests": 22,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "EB3529C608899F5D9C77A8CCCF25217FBA744A5254E0A885A99F61B0499C32E5",
+    "modified": "2026-12-07T12:53:05"
+  },
+  {
+    "name": "io.metersphere.agent.service.ExternalExecutorServiceTests",
+    "tests": 10,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "BAB6F1D53C818C56417F49549CD6E541DAB1F9BA1AFDCC6C21C9FE71540FE788",
+    "modified": "2026-12-07T12:53:05"
+  },
+  {
+    "name": "io.metersphere.agent.service.GlobalAssetAccessTests",
+    "tests": 2,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "E2A015268DF39E429452A542901B45F5A9CA7E5F54EAD124A6C274E9755AC8F1",
+    "modified": "2026-12-07T12:53:06"
+  },
+  {
+    "name": "io.metersphere.agent.tool.AgentMcpToolContractTests",
+    "tests": 3,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "reportSha256": "7AA8E0FFEA72E796D0B350DC15C9EF0746B053B3C3AC53A44E3807B73317EB9F",
+    "modified": "2026-12-07T12:53:06"
+  }
+]

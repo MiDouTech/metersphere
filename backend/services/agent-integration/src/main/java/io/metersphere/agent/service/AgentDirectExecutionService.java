@@ -33,6 +33,7 @@ public class AgentDirectExecutionService {
     @Resource private AgentOperationExecutor operations;
     @Resource private GlobalQualityGate gate;
     @Resource private AgentFactCipher cipher;
+    @Resource private AgentRunLifecycleService runs;
     @org.springframework.beans.factory.annotation.Value("${agent.personal-execution.writes-enabled:true}")
     private boolean writesEnabled=true;
     public void assertWritesEnabled(){if(!writesEnabled)throw new MSException("PERSONAL_EXECUTION_WRITE_DISABLED");}
@@ -224,6 +225,7 @@ public class AgentDirectExecutionService {
                         definitions.publishPersonalExecution(string(args,"projectId"),string(args,"caseId"),id,result,token.getUserId(),now);
                         return null;
                     });
+                    if(args.get("sessionId") instanceof String session)runs.link(string(args,"projectId"),session,"submission:"+id,Map.of("submissionId",id));
                     var response=new LinkedHashMap<String,Object>(Map.of("submissionId",id,"caseId",args.get("caseId"),"result",result,"gateStatus","ACCEPTED","publishStatus","PUBLISHED","attachmentIds",evidenceIds,"policyHash",policy.contentHash(),"validationMode",VALIDATION_MODE,"resultSource","AGENT_REPORTED"));
                     response.put("evidenceIds",evidenceIds);response.put("evidenceScope","CASE");response.put("attachments",publishedAttachments);return response;
                 });

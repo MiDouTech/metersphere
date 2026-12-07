@@ -47,6 +47,7 @@ public class AgentDirectExecutionTools {
                     fields.put("base64",AgentMcpToolSchemas.string(1,6990508));
                 }
                 if("submit".equals(action)) {
+                    fields.put("sessionId",AgentMcpToolSchemas.string(1,64));
                     fields.put("evidenceIds",Map.of("type","array","minItems",1,"maxItems",10,"items",AgentMcpToolSchemas.string(1,64)));
                     fields.put("policyHash",AgentMcpToolSchemas.string(64,64));
                     fields.put("steps",Map.of("type","array","minItems",1,"maxItems",1000,"items",AgentMcpToolSchemas.object(Map.of(
@@ -56,7 +57,7 @@ public class AgentDirectExecutionTools {
                             "evidenceIds",Map.of("type","array","minItems",0,"maxItems",10,"items",AgentMcpToolSchemas.string(1,64))),
                             List.of("stepNum","actual","result"))));
                 }
-                var required=new ArrayList<>(fields.keySet());required.removeAll(List.of("contentHash","policyHash","stepNum","purpose","evidenceIds"));
+                var required=new ArrayList<>(fields.keySet());required.removeAll(List.of("contentHash","policyHash","stepNum","purpose","evidenceIds","sessionId"));
                 return AgentMcpToolSchemas.object(fields,required);
             }
             public Map<String,Object> annotations(){return AgentMcpToolSchemas.annotations(requiredScope(),read,!read,!read);}

@@ -1,0 +1,38 @@
+{
+  "jarSha256": "E53CBDAA62E263BC45D0D86E2BC3B5DFAC2530D414B792999E96A62D1528B96A",
+  "frontendIndexSha256": "C029115EFDDFB8C95DF71BC49F7216E24309C9FDDF0F15F9C524398C758F65C3",
+  "bundledIndexSha256": "C029115EFDDFB8C95DF71BC49F7216E24309C9FDDF0F15F9C524398C758F65C3",
+  "frontendMatches": true,
+  "resources": [
+    {
+      "resource": "migration/3.7.2/ddl/V3.7.2_171__agent_run_lifecycle.sql",
+      "matchesCompiledOutput": true,
+      "module": "BOOT-INF/lib/metersphere-domain-3.x.jar",
+      "sha256": "1753E7361D9B3E8DFDDDFD35DD7A7123C2221832407AC46CCF83E33AD212E3AF"
+    },
+    {
+      "resource": "io/metersphere/agent/service/AgentRunLifecycleService.class",
+      "matchesCompiledOutput": true,
+      "module": "BOOT-INF/lib/metersphere-agent-integration-3.x.jar",
+      "sha256": "193D5110AE45F69870291D1F2529112C7AED0CADADC11CEBB5CBD774B7DCDBB8"
+    },
+    {
+      "resource": "io/metersphere/agent/service/ExternalExecutorService.class",
+      "matchesCompiledOutput": true,
+      "module": "BOOT-INF/lib/metersphere-agent-integration-3.x.jar",
+      "sha256": "78DB4EB0EBB79D46F869A6D965246F2E809787BF337897C2DCE810AFCDECC410"
+    },
+    {
+      "resource": "io/metersphere/agent/controller/AgentRunLifecycleController.class",
+      "matchesCompiledOutput": true,
+      "module": "BOOT-INF/lib/metersphere-agent-integration-3.x.jar",
+      "sha256": "E971A0B9363F142515056752B9DE68DD0861C3D399D30489025820B705105951"
+    },
+    {
+      "resource": "io/metersphere/agent/tool/AgentRunLifecycleTools.class",
+      "matchesCompiledOutput": true,
+      "module": "BOOT-INF/lib/metersphere-agent-integration-3.x.jar",
+      "sha256": "1A63E54D4AC7AD8F49E15B6BA5A8C8BB45D7143AAFD623F0B89858B050CAB6F7"
+    }
+  ]
+}

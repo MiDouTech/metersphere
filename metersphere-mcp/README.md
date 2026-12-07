@@ -311,3 +311,20 @@ Historical files are migrated automatically into the data asset page; users need
 `test_asset.governance import_guidance`返回与网页下载相同的六份案例完整文本及SHA256，并提供真实大小/行数、格式与表头规则。CSV/TXT逗号分列含表头案例均使用FIRST_ROW；TXT记录投影使用同一CSV解析规则。
 
 治理工具的`publish_version`对应通用目录发布，`deprecate_version`对应版本停用（需要versionId）；均传assetType/id，可选projectId指定同组织且白名单允许的目标项目，默认sourceProjectId。需要当前目标项目TEST_ASSET_VERSION:MANAGE及该类型读取权限、confirm和稳定requestId；不会改写既有冻结snapshot。
+# Testing assignment lifecycle
+
+When a dedicated testing Agent accepts an actual testing assignment, discover the target server's `metersphere.executor.run` capability and START before reading materials. Pure consultation or case design does not register a test run. START calls the existing real executor connection internally; keep the returned sessionId and the original requestId after a lost response.
+
+An explicitly new retest uses a new requestId and optional top-level previousSessionId pointing to the accessible previous run. GET returns that link and explicit submissionIds. Each material reference needs id and version or hash; title is optional. Incomplete reference objects are rejected.
+
+UPDATE records the phase and materials; phase is required. Before actual testing, freeze real checkpoint keys in `data.scope`. Report checkpoint observations, failures and heartbeats through executor.event. FINISH supplies every checkpoint result (PASS/FAIL/NOT_EXECUTED with actual text and skipped reasons), an explicit verdict and retention text. Disconnection never creates a business verdict. Cancellation during preparation may use an empty result list with a real reason.
+
+UPDATE, FINISH and KNOWLEDGE require `data.expectedRevision` from START/GET or the last successful response. Identical retries retain their original version and body. A version conflict requires rereading and reconciling, never blindly overwriting. Materials are immutable after execution starts; waiting does not erase that boundary. Source-specific record lists accept sourceType/sourceId, and SOURCE still returns authoritative facts when no independent record exists.
+
+Direct execution submit accepts an optional sessionId; accepted submissions can also be associated through LINK_SUBMISSION. Association is checked against project, token and actor. Existing clients remain supported; unassociated submissions are displayed independently.
+
+Facts and knowledge remain independent. `reuse_record.save` can have empty knowledgeRefs; fixed checkpoint identities and source authorization still apply. LIST queries all permitted sources without an asset filter; SOURCE reads authoritative source facts. External terminal runs are discovered by the existing archival queue and support functional.archive.prepare/get/retry with sourceType=EXTERNAL_SESSION. Retry archival without rerunning the test.
+
+KNOWLEDGE records NO_CHANGE or a sourced CANDIDATE when appropriate. PUBLISHED requires assetId, versionId and publicationRequestId; the server verifies the same actor's publication receipt and reads that immutable version. No knowledge update is required when rules and workflow are unchanged. New tools inherit current user permissions without additional Token scopes. On an older server, report unsupported lifecycle capability and use real existing connections/events/records; do not claim deployment from package installation alone.
+
+CANDIDATE also requires environment and baseline={assetId,versionId}, or baseline={newKnowledge:true} for genuinely new knowledge. Publish/readback failures are recorded separately as FAILED with safe reason and retained candidate context; keep any real publication receipt and query it before retrying publication. Never change the test outcome because a derived knowledge or archive operation fails.
