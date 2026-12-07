@@ -1,0 +1,108 @@
+{
+  "specVersion": "1.0",
+  "specSha256": "D7481E233C31AE001045137EA8AD0C8D77A3370FAFFBDB2B80879A3163D0E1DD",
+  "scenarioGroups": 27,
+  "implementationGapsFixed": 12,
+  "skillFailureBranchFixed": 1,
+  "backend": {
+    "tests": 239.0,
+    "classes": 24,
+    "skipped": 0,
+    "aggregation": "Latest successful report per selected class; intermediate fixture failures retained",
+    "report": "requirements-final-test-results.json",
+    "errors": 0,
+    "failures": 0
+  },
+  "nodeMcp": {
+    "log": "requirements-frozen-node.log",
+    "exitCode": 0,
+    "tests": 70,
+    "command": "npm.cmd --prefix metersphere-mcp test"
+  },
+  "frontendRoleNavigation": {
+    "log": "requirements-route-final-green.log",
+    "exitCode": 0,
+    "tests": 4,
+    "command": "node frontend/scripts/test-execution-run-access.mjs"
+  },
+  "frontendBuild": {
+    "includes": [
+      "vue-tsc --noEmit",
+      "vite production build"
+    ],
+    "exitCode": 0,
+    "log": "requirements-route-final-frontend.log",
+    "command": "pnpm.cmd --dir frontend run build"
+  },
+  "frontendLint": {
+    "scope": [
+      "runs.vue",
+      "reuse-records.vue",
+      "BusinessReuseRecords.vue",
+      "execution.ts"
+    ],
+    "exitCode": 0,
+    "log": "requirements-final-lint-clean.log",
+    "warnings": 0
+  },
+  "applicationPackage": {
+    "frontendMatches": true,
+    "requiredResourcesMatched": 5,
+    "jarSha256": "E53CBDAA62E263BC45D0D86E2BC3B5DFAC2530D414B792999E96A62D1528B96A",
+    "command": "./mvnw.cmd -pl backend/app -am '-Dmaven.test.skip=true' package -q",
+    "log": "requirements-final-v9-app-bundle.log",
+    "exitCode": 0,
+    "verification": "requirements-final-bundle-verification.json"
+  },
+  "browser": {
+    "errors": "browser-green-errors.json",
+    "details": "browser-green-details.json",
+    "mode": "Production component/controller/service/database with identity/store/HTTP-adapter fixtures; not deployed login E2E",
+    "filters": "browser-green-filters.json",
+    "http": "browser-http-evidence.json"
+  },
+  "runEvidence": {
+    "rows": 63,
+    "ledger": "requirements-run-evidence.jsonl",
+    "migration": "requirements-migration-run-evidence.json"
+  },
+  "review": {
+    "manifestSha256": "DB038D6E82651B19E8F24945F0FC2685A448A975E2D6EA3F7B24B1F4623C2FA5",
+    "patchSha256": "17D58838DBB7DF1FC4E49D3F91B94749DFE7E833F7131725B7D67678901FDCBA",
+    "reversePatchCheckExitCode": 0,
+    "patch": "review-v9-raw.patch",
+    "manifest": "review-manifest-v9.json",
+    "fileCount": 48,
+    "result": "PASS",
+    "type": "technical independent read-only"
+  },
+  "skills": {
+    "proof": "hifox-sync/reference-retest-verified.json",
+    "referenceReadback": true,
+    "realAgentExecution": false
+  },
+  "ownedFixturesStopped": [
+    "browser task space",
+    "loopback HTTP fixture",
+    "Vite fixture",
+    "MySQL 127.0.0.1:13336"
+  ],
+  "unrun": [
+    {
+      "check": "Docker image build",
+      "reason": "按用户要求不执行"
+    },
+    {
+      "check": "Container startup/health",
+      "reason": "Docker CLI unavailable; no deployment started"
+    },
+    {
+      "check": "Deployed real Agent/full application/object storage E2E",
+      "reason": "Awaiting user deployment notification"
+    },
+    {
+      "check": "Named formal reviewer",
+      "reason": "Existing shared hifox session rejected delivery with HTTP 403; current-window handoff required"
+    }
+  ]
+}

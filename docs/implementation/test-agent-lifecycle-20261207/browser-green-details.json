@@ -1,0 +1,14 @@
+{
+  "historical": {
+    "oldAttempt": true,
+    "oldFacts": true,
+    "noNewFacts": true
+  },
+  "failed": {
+    "resultCount": 20,
+    "previousLink": true,
+    "noChange": true,
+    "noMissingReceiptTime": true
+  },
+  "prior": true
+}

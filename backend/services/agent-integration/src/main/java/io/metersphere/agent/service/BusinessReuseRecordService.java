@@ -124,13 +124,43 @@ public class BusinessReuseRecordService {
     return result;
   }
 
+  public Map<String,Object> sourceFacts(String project,String type,String id) {
+    if(!Set.of("TASK","SUBMISSION","EXTERNAL_SESSION").contains(type)||id==null||id.isBlank()||id.length()>64)throw invalid();
+    var result=new LinkedHashMap<>(source(project,type,id,false));
+    var archive=jdbc.queryForList("SELECT id,state FROM agent_execution_archive WHERE source_type=? AND run_id=?",type,id);
+    result.put("archive",archive.isEmpty()?Map.of("state","NOT_READY"):archive.getFirst());
+    if(type.equals("EXTERNAL_SESSION")){
+      var runs=jdbc.queryForList("SELECT title,previous_session_id,phase,outcome,scope_json,materials_json,result_json FROM agent_run_lifecycle WHERE session_id=?",id);
+      if(!runs.isEmpty()){
+        var run=runs.getFirst();var facts=new LinkedHashMap<String,Object>();facts.put("title",run.get("title"));facts.put("previousSessionId",run.get("previous_session_id"));facts.put("phase",run.get("phase"));facts.put("outcome",run.get("outcome"));
+        try{facts.put("scope",json.readValue(String.valueOf(run.get("scope_json")),Object.class));facts.put("materials",run.get("materials_json")==null?List.of():json.readValue(String.valueOf(run.get("materials_json")),Object.class));}catch(Exception bad){throw invalid();}
+        facts.put("results",run.get("result_json")==null?Map.of():read(String.valueOf(run.get("result_json"))));result.put("runFacts",facts);
+      }
+    }
+    var scope=global.context(project);
+    var rows=jdbc.queryForList("SELECT id,source_project_id,source_type,source_id,refs_json FROM business_reuse_record WHERE organization_id=? AND source_project_id=? AND source_type=? AND source_id=? ORDER BY create_time DESC,id DESC LIMIT 21",scope.organizationId(),project,type,id);
+    result.put("reuseRecords",rows.stream().limit(20).filter(row->metadataVisible(project,scope.actorId(),row)).map(row->Map.of("recordId",row.get("id"))).toList());
+    result.put("hasMoreRecords",rows.size()>20);return result;
+  }
+
   public Map<String,Object> list(String context,String assetId,int page,int size) {
     return list(context,assetId,page,size,null);
   }
   public Map<String,Object> list(String context,String assetId,int page,int size,String cursor) {
+    return list(context,assetId,page,size,cursor,null,null);
+  }
+  public Map<String,Object> list(String context,String assetId,int page,int size,String cursor,String sourceType,String sourceId) {
     var scope=global.authorize(context,"BUSINESS_ASSET:READ");
     if(page<1||size<1||size>100)throw invalid();
-    var args=new ArrayList<Object>(List.of(scope.organizationId(),assetId));
+    var args=new ArrayList<Object>(List.of(scope.organizationId()));
+    boolean filterAsset=assetId!=null&&!assetId.isBlank();
+    if(filterAsset)args.add(assetId);
+    String sourceFilter="";
+    if(sourceType!=null||sourceId!=null){
+      if(sourceType==null||sourceId==null||sourceId.isBlank()||sourceId.length()>64||!Set.of("TASK","SUBMISSION","EXTERNAL_SESSION").contains(sourceType))throw invalid();
+      source(context,sourceType,sourceId,false);
+      sourceFilter=" AND r.source_project_id=? AND r.source_type=? AND r.source_id=?";args.addAll(List.of(context,sourceType,sourceId));
+    }
     String after="";
     if(cursor!=null&&!cursor.isBlank()) {
       if(cursor.length()>1024)throw invalid();
@@ -140,7 +170,7 @@ public class BusinessReuseRecordService {
       }catch(IllegalArgumentException bad){throw invalid();}
     }
     args.add(size+1);args.add(cursor==null?(long)(page-1)*size:0L);
-    var rows=jdbc.queryForList("SELECT r.id,r.source_project_id,r.source_type,r.source_id,r.status,r.revision,r.create_time,r.refs_json FROM business_reuse_record r WHERE r.organization_id=? AND EXISTS(SELECT 1 FROM business_reuse_knowledge_ref k WHERE k.record_id=r.id AND k.asset_id=?)"+after+" ORDER BY r.create_time DESC,r.id DESC LIMIT ? OFFSET ?",args.toArray());
+    var rows=jdbc.queryForList("SELECT r.id,r.source_project_id,r.source_type,r.source_id,r.status,r.revision,r.create_time,r.refs_json FROM business_reuse_record r WHERE r.organization_id=?"+(filterAsset?" AND EXISTS(SELECT 1 FROM business_reuse_knowledge_ref k WHERE k.record_id=r.id AND k.asset_id=?)":"")+sourceFilter+after+" ORDER BY r.create_time DESC,r.id DESC LIMIT ? OFFSET ?",args.toArray());
     boolean more=rows.size()>size;
     var batch=rows.subList(0,Math.min(size,rows.size()));
     List<Map<String,Object>> out=new ArrayList<>();
@@ -278,7 +308,7 @@ public class BusinessReuseRecordService {
 
   private void validateRefs(String org,String project,String type,String source,Map<String,Object> refs,boolean creating) {
     authorizeReferenceMetadata(project,refs);
-    var knowledge=items(refs.get("knowledgeRefs")); if(knowledge.isEmpty()||knowledge.size()>100) throw invalid();
+    var knowledge=items(refs.get("knowledgeRefs")); if(knowledge.size()>100) throw invalid();
     Set<String> uniqueKnowledgeRefs=new HashSet<>();
     for(var ref:knowledge) {
       if(!Set.of("assetId","versionId","branchKey").containsAll(ref.keySet())) throw invalid();
@@ -360,6 +390,10 @@ public class BusinessReuseRecordService {
           required.add(identity);
           if(step.get("expectedCheckpoint") instanceof String checkpoint&&!checkpoint.isBlank())expectedCheckpoints.put(identity,checkpoint);
         }
+    }
+    if(items(refs.get("knowledgeRefs")).isEmpty()) {
+      if(!(facts.get("frozenStepKeys") instanceof List<?> own)||own.size()>1000)throw invalid();
+      for(Object key:own){if(!(key instanceof String s)||s.isBlank()||s.length()>128||!required.add(s))throw invalid();}
     }
     if(!(facts.get("frozenStepKeys") instanceof List<?> frozenKeys)||!new HashSet<>(frozenKeys).equals(required)) throw error("RECORD_STEPS_INCOMPLETE","冻结步骤必须与引用知识分支一致");
     if(!status.equals("RUNNING")) {

@@ -58,6 +58,7 @@ public class AgentExecutionArchiveService {
         var rows=jdbc.queryForList("SELECT id,source_type AS sourceType,source_id AS sourceId,run_id AS runId,project_id AS projectId,state,document_id AS documentId,dataset_id AS datasetId,attempts,update_time AS updateTime FROM agent_execution_archive WHERE id=?",id);
         if(rows.size()!=1)throw AgentBusinessAccess.denied();var row=rows.getFirst();
         authorize((String)row.get("sourceType"),(String)row.get("projectId"),user);
+        if("EXTERNAL_SESSION".equals(row.get("sourceType")))externalOwner((String)row.get("sourceId"));
         row.put("message","DONE".equals(row.get("state"))?"归档已写入项目文档；没有采集到可复用业务数据时不生成空数据资产":"归档独立处理，失败不会修改执行结果；可单独重试");
         return row;
     }
@@ -98,7 +99,8 @@ public class AgentExecutionArchiveService {
         long since=jdbc.queryForObject("SELECT since_time FROM agent_execution_archive_baseline WHERE id=1",Long.class);
         var tasks=jdbc.queryForList("SELECT id,create_user AS owner FROM ai_execution_task t WHERE t.finished_at>=? AND t.current_execution_id IS NOT NULL AND t.status IN ('SUCCESS','PARTIAL_SUCCESS','FAILED','CANCELED','EXPIRED') AND NOT EXISTS (SELECT 1 FROM agent_execution_archive a WHERE a.source_type='TASK' AND BINARY a.run_id=BINARY t.current_execution_id) ORDER BY t.finished_at LIMIT 10",since);
         var submissions=jdbc.queryForList("SELECT id,user_id AS owner FROM agent_case_submission s WHERE s.create_time>=? AND s.gate_status='ACCEPTED' AND NOT EXISTS (SELECT 1 FROM agent_execution_archive a WHERE a.source_type='SUBMISSION' AND BINARY a.run_id=BINARY s.id) ORDER BY s.create_time LIMIT 10",since);
-        discover("TASK",tasks);discover("SUBMISSION",submissions);
+        var external=jdbc.queryForList("SELECT s.id,s.actor_id AS owner FROM external_executor_session s JOIN agent_run_lifecycle l ON l.session_id=s.id WHERE l.phase='TERMINAL' AND NOT EXISTS(SELECT 1 FROM agent_execution_archive a WHERE a.source_type='EXTERNAL_SESSION' AND a.run_id=s.id) ORDER BY l.finished_at LIMIT 10");
+        discover("TASK",tasks);discover("SUBMISSION",submissions);discover("EXTERNAL_SESSION",external);
     }
     private void discover(String type,List<Map<String,Object>> sources) {
         for(var candidate:sources)try {
@@ -169,11 +171,23 @@ public class AgentExecutionArchiveService {
             result.put("projectId",submission.get("project_id"));result.put("runId",id);result.put("facts",List.of(submission));
             JsonNode historicalFacts=(JsonNode)submission.get("facts");
             result.put("resultSource",historicalFacts.path("resultSource").asText("AGENT_REPORTED"));result.put("validationMode",historicalFacts.path("validationMode").asText("STRUCTURE_ONLY_V1"));
+        } else if("EXTERNAL_SESSION".equals(type)) {
+            externalOwner(id);
+            var rows=jdbc.queryForList("SELECT s.project_id,s.actor_id,l.title,l.previous_session_id,l.materials_json,l.scope_json,l.result_json,l.finished_at FROM external_executor_session s JOIN agent_run_lifecycle l ON l.session_id=s.id WHERE s.id=? AND l.phase='TERMINAL'"+(lock?" FOR UPDATE":""),id);
+            if(rows.size()!=1)throw new MSException("请选择已结束且有完整范围记录的外部运行");
+            var row=rows.getFirst();result.put("projectId",row.get("project_id"));result.put("runId",id);
+            result.put("facts",List.of(row));result.put("submissions",jdbc.queryForList("SELECT submission_id FROM agent_run_submission WHERE session_id=? ORDER BY create_time,submission_id",id));
+            result.put("events",jdbc.queryForList("SELECT event_type,stage,error_category,outcome,summary,create_time,event_sequence FROM external_executor_event WHERE session_id=? ORDER BY CASE WHEN event_sequence IS NULL THEN 0 ELSE 1 END,event_sequence,create_time,id LIMIT 1000",id));
+            result.put("cleanupStatus","数据留存以原执行结果中的retention为准，不推断已清理");
         } else throw new MSException("归档来源类型无效");
         return result;
     }
+    private void externalOwner(String id) {
+        var token=io.metersphere.agent.security.AgentTokenContext.get();
+        if(token!=null){Long count=jdbc.queryForObject("SELECT COUNT(*) FROM external_executor_session WHERE id=? AND actor_id=? AND token_id=?",Long.class,id,token.getUserId(),token.getId());if(count==null||count!=1)throw AgentBusinessAccess.denied();}
+    }
     private void authorize(String type,String project,String user) {
-        if(!access.userHasPermission(user,project,"TASK".equals(type)?"AI_EXECUTION:READ":"FUNCTIONAL_CASE:READ"))throw AgentBusinessAccess.denied();
+        if(!access.userHasPermission(user,project,Set.of("TASK","EXTERNAL_SESSION").contains(type)?"AI_EXECUTION:READ":"FUNCTIONAL_CASE:READ"))throw AgentBusinessAccess.denied();
         Long active=jdbc.queryForObject("SELECT COUNT(*) FROM project WHERE id=? AND deleted=0 AND enable=1",Long.class,project);
         if(active==null||active!=1)throw AgentBusinessAccess.denied();
     }

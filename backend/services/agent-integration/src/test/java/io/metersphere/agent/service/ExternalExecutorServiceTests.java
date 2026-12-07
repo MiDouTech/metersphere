@@ -17,16 +17,14 @@ class ExternalExecutorServiceTests {
   BusinessAssetService assets;
   ExternalExecutorService service;
 
+  javax.sql.DataSource database() {
+    return new DriverManagerDataSource("jdbc:h2:mem:" + UUID.randomUUID()
+        + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1", "sa", "");
+  }
+
   @BeforeEach
   void setup() throws Exception {
-    jdbc =
-        new JdbcTemplate(
-            new DriverManagerDataSource(
-                "jdbc:h2:mem:"
-                    + UUID.randomUUID()
-                    + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
-                "sa",
-                ""));
+    jdbc = new JdbcTemplate(database());
     jdbc.execute("CREATE TABLE project(id VARCHAR(64) PRIMARY KEY,organization_id VARCHAR(64))");
     jdbc.update("INSERT INTO project VALUES('p','org')");
     jdbc.execute(
@@ -49,6 +47,7 @@ class ExternalExecutorServiceTests {
             root.resolve(
                 "backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_151__external_executor_sessions.sql"));
     for (var statement : sql.split(";")) if (!statement.isBlank()) jdbc.execute(statement);
+    for(var statement:Files.readString(root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_171__agent_run_lifecycle.sql")).split(";"))if(!statement.isBlank())jdbc.execute(statement);
     var evidence =
         Files.readString(
             root.resolve(
@@ -77,6 +76,13 @@ class ExternalExecutorServiceTests {
 
   String connect() {
     return (String) service.connect("p", "executor", "request").get("sessionId");
+  }
+
+  @Test void lifecycleSessionsCannotBypassFinishValidationThroughLegacyEvents(){
+    String id=connect();jdbc.update("INSERT INTO agent_run_lifecycle(session_id,title,scope_json) VALUES(?,'测试','[]')",id);
+    service.event("p",id,"failure","FAILED","CHECK","BUSINESS_ERROR","FAILED");
+    assertEquals("RUNNING",jdbc.queryForObject("SELECT status FROM external_executor_session WHERE id=?",String.class,id));
+    assertThrows(BusinessGovernanceException.class,()->service.event("p",id,"bypass","COMPLETE","FINISH","NONE","PASSED"));
   }
 
   @Test

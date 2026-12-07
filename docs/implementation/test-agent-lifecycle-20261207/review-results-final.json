@@ -1,0 +1,18 @@
+{
+  "type": "technical-read-only",
+  "reviewer": "/root/implementation_review",
+  "manifest": "review-manifest-v9.json",
+  "manifestSha256": "DB038D6E82651B19E8F24945F0FC2685A448A975E2D6EA3F7B24B1F4623C2FA5",
+  "patchSha256": "17D58838DBB7DF1FC4E49D3F91B94749DFE7E833F7131725B7D67678901FDCBA",
+  "result": "PASS",
+  "all48HashesMatched": true,
+  "reversePatchCheckExitCode": 0,
+  "reviewerRanTests": false,
+  "v4": "REJECTED: RR snapshot risk, then reproduced and fixed",
+  "v6": "PASS: current reads and lock order",
+  "v7": "PASS: current permission fixture",
+  "v8": "PASS: role-navigation policy",
+  "v9": "PASS: equivalent formatting only",
+  "formalNamedReview": "AWAITING",
+  "deployedAcceptance": "NOT_RUN"
+}
