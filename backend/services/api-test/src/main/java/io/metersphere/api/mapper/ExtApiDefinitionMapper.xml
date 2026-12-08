@@ -788,9 +788,30 @@
 
     <select id="getIdsByShareParam" resultType="java.lang.String">
         select id from api_definition where project_id = #{projectId} and deleted = 0
-        <if test="condition != null and condition != ''">
-            and ${condition}
-        </if>
+        <choose>
+            <when test="apiRange == 'MODULE' and rangeMatchValues != null and rangeMatchValues.size() > 0">
+                and module_id in
+                <foreach collection="rangeMatchValues" item="rangeMatchValue" separator="," open="(" close=")">
+                    #{rangeMatchValue}
+                </foreach>
+            </when>
+            <when test="apiRange == 'PATH' and rangeMatchVal != null">
+                <choose>
+                    <when test="rangeMatchSymbol == 'EQUALS'">
+                        and path = #{rangeMatchVal}
+                    </when>
+                    <otherwise>
+                        and path like concat('%', #{rangeMatchVal}, '%')
+                    </otherwise>
+                </choose>
+            </when>
+            <when test="apiRange == 'TAG' and rangeMatchValues != null and rangeMatchValues.size() > 0">
+                and
+                <foreach collection="rangeMatchValues" item="rangeMatchValue" separator="or" open="(" close=")">
+                    JSON_CONTAINS(tags, JSON_ARRAY(#{rangeMatchValue}))
+                </foreach>
+            </when>
+        </choose>
     </select>
     <select id="countByProjectAndId" resultType="java.lang.Long">
         SELECT count(id)
