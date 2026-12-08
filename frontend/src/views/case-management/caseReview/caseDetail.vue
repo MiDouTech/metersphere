@@ -240,7 +240,7 @@
                           {{ t('caseManagement.caseReview.reReview') }}
                         </div>
                       </div>
-                      <div class="markdown-body ml-[48px]" v-html="item.contentText"></div>
+                      <div v-dompurify-html="item.contentText" class="markdown-body ml-[48px]"></div>
                       <div class="mt-[8px] text-[12px] leading-[16px] text-[var(--color-text-4)]">
                         {{ dayjs(item.createTime).format('YYYY-MM-DD HH:mm:ss') }}
                       </div>
