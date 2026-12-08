@@ -69,12 +69,12 @@ class ApiDocShareServiceTests {
 		ApiDefinitionDTO expected = new ApiDefinitionDTO();
 		when(valueOperations.get(anyString())).thenReturn("share-a:7");
 		when(shareMapper.selectByPrimaryKey("share-a")).thenReturn(share);
-		when(definitionMapper.getIdsByShareParam("project-a", "")).thenReturn(List.of("definition-a"));
+		when(definitionMapper.getIdsByShareParam("project-a", "ALL", null, null, List.of())).thenReturn(List.of("definition-a"));
 		when(definitionService.get("definition-a", "creator-a")).thenReturn(expected);
 
 		assertSame(expected, service.getDefinition("definition-a", "secret-capability"));
 		verify(definitionService).get("definition-a", "creator-a");
-		verify(valueOperations).get(argThat(key -> key.startsWith("api:doc:share:access:")
+		verify(valueOperations).get(argThat((String key) -> key.startsWith("api:doc:share:access:")
 				&& !key.contains("secret-capability")));
 
 		try (var translator = mockStatic(Translator.class)) {
@@ -127,7 +127,7 @@ class ApiDocShareServiceTests {
 		assertFalse(detail.getInvalid());
 		assertNotNull(detail.getAccessToken());
 		assertTrue(detail.getAccessToken().length() >= 43);
-		verify(valueOperations).set(argThat(key -> key.startsWith("api:doc:share:access:")
+		verify(valueOperations).set(argThat((String key) -> key.startsWith("api:doc:share:access:")
 				&& !key.contains(detail.getAccessToken())), eq("share-a:7"), any(Duration.class));
 	}
 
@@ -159,7 +159,7 @@ class ApiDocShareServiceTests {
 
 		assertNotNull(accessToken);
 		assertTrue(accessToken.length() >= 43);
-		verify(valueOperations).set(argThat(key -> key.startsWith("api:doc:share:access:")
+		verify(valueOperations).set(argThat((String key) -> key.startsWith("api:doc:share:access:")
 				&& !key.contains(accessToken)), eq("share-a:7"), any(Duration.class));
 	}
 
@@ -181,7 +181,7 @@ class ApiDocShareServiceTests {
 		ApiDocShare share = share("share-a", true);
 		when(valueOperations.get(anyString())).thenReturn("share-a:7");
 		when(shareMapper.selectByPrimaryKey("share-a")).thenReturn(share);
-		when(definitionMapper.getIdsByShareParam("project-a", "")).thenReturn(List.of("definition-a"));
+		when(definitionMapper.getIdsByShareParam("project-a", "ALL", null, null, List.of())).thenReturn(List.of("definition-a"));
 		ApiDocShareExportRequest request = exportRequest(List.of("definition-b"));
 
 		try (var translator = mockStatic(Translator.class)) {
@@ -214,7 +214,7 @@ class ApiDocShareServiceTests {
 		protocol.setProtocol("HTTP");
 		when(valueOperations.get(anyString())).thenReturn("share-a:7");
 		when(shareMapper.selectByPrimaryKey("share-a")).thenReturn(share);
-		when(definitionMapper.getIdsByShareParam("project-a", "")).thenReturn(List.of("definition-a"));
+		when(definitionMapper.getIdsByShareParam("project-a", "ALL", null, null, List.of())).thenReturn(List.of("definition-a"));
 		when(projectMapper.selectByPrimaryKey("project-a")).thenReturn(project);
 		when(apiTestService.getProtocols("organization-a")).thenReturn(List.of(protocol));
 		when(exportService.exportApiDefinition(any(), eq("Swagger"), eq("creator-a"))).thenReturn("task-a");
@@ -238,7 +238,7 @@ class ApiDocShareServiceTests {
 		when(valueOperations.get(anyString())).thenReturn("share-a:7");
 		when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(false);
 		when(shareMapper.selectByPrimaryKey("share-a")).thenReturn(share);
-		when(definitionMapper.getIdsByShareParam("project-a", "")).thenReturn(List.of("definition-a"));
+		when(definitionMapper.getIdsByShareParam("project-a", "ALL", null, null, List.of())).thenReturn(List.of("definition-a"));
 		when(projectMapper.selectByPrimaryKey("project-a")).thenReturn(project);
 		when(apiTestService.getProtocols("organization-a")).thenReturn(List.of());
 

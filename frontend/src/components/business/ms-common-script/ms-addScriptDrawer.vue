@@ -95,7 +95,7 @@
   import { getCommonScriptDetail, getSocket, testCommonScript } from '@/api/modules/project-management/commonScript';
   import { useI18n } from '@/hooks/useI18n';
   import useAppStore from '@/store/modules/app';
-  import { getGenerateId } from '@/utils';
+  import { getSecureReportId } from '@/utils';
 
   import type { AddOrUpdateCommonScript, ParamsRequestType } from '@/models/projectManagement/commonScript';
 
@@ -291,9 +291,9 @@
     run();
   }
 
-  function debugSocket() {
+  async function debugSocket() {
     loading.value = true;
-    websocket.value = getSocket(reportId.value);
+    websocket.value = await getSocket(reportId.value);
     websocket.value.onopen = onOpen;
     websocket.value.addEventListener('message', (event: any) => {
       const result = JSON.parse(event.data);
@@ -308,14 +308,16 @@
 
   // 测试脚本
   async function testScript() {
-    reportId.value = getGenerateId();
+    reportId.value = getSecureReportId();
   }
 
   watch(
     () => reportId.value,
     (val) => {
       if (val) {
-        debugSocket();
+        debugSocket().catch(() => {
+          loading.value = false;
+        });
       }
     }
   );

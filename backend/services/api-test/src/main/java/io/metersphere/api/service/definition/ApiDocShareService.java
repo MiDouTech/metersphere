@@ -17,6 +17,7 @@ import io.metersphere.sdk.dto.CombineCondition;
 import io.metersphere.sdk.dto.CombineSearch;
 import io.metersphere.sdk.exception.MSException;
 import io.metersphere.sdk.util.BeanUtils;
+import io.metersphere.sdk.util.LogUtils;
 import io.metersphere.sdk.util.Translator;
 import io.metersphere.system.dto.ProtocolDTO;
 import io.metersphere.system.dto.sdk.BaseTreeNode;
@@ -215,6 +216,7 @@ public class ApiDocShareService {
 		} else {
 			List<String> selectedIds = request.getSelectIds() == null ? List.of() : request.getSelectIds();
 			if (!new HashSet<>(shareIds).containsAll(selectedIds)) {
+				LogUtils.warn("API_DOC_SHARE_EXPORT_SCOPE_MISMATCH shareId: {}, projectId: {}", docShare.getId(), docShare.getProjectId());
 				throw accessDenied();
 			}
 		}
@@ -415,37 +417,13 @@ public class ApiDocShareService {
 	 * @return 分享的定义ID集合
 	 */
 	public List<String> getShareIdsByParam(ApiDocShare docShare) {
-		StringBuilder condition = new StringBuilder();
-		if (!StringUtils.equals(docShare.getApiRange(), RANGE_ALL) && !StringUtils.isBlank(docShare.getRangeMatchVal())) {
-			switch (docShare.getApiRange()) {
-				case "MODULE" -> {
-					String[] moduleIds = StringUtils.split(docShare.getRangeMatchVal(), ",");
-					condition.append("module_id in (");
-					for (String moduleId : moduleIds) {
-						condition.append("\"").append(moduleId).append("\", ");
-					}
-					condition.replace(condition.lastIndexOf(","), condition.length() - 1, ")");
-				}
-				case "PATH" -> {
-					if (StringUtils.equals(docShare.getRangeMatchSymbol(), MsAssertionCondition.EQUALS.name())) {
-						condition.append("path = '").append(docShare.getRangeMatchVal()).append("'");
-					} else {
-						condition.append("path like \"%").append(docShare.getRangeMatchVal()).append("%\"");
-					}
-				}
-				case "TAG" -> {
-					condition.append("(1=2 ");
-					String[] tags = StringUtils.split(docShare.getRangeMatchVal(), ",");
-					for (String tag : tags) {
-						condition.append("OR JSON_CONTAINS(tags, JSON_ARRAY(\"").append(tag).append("\"))");
-					}
-					condition.append(")");
-				}
-				default -> {
-				}
-			}
+		String rangeMatchVal = StringUtils.isBlank(docShare.getRangeMatchVal()) ? null : docShare.getRangeMatchVal();
+		List<String> rangeMatchValues = List.of();
+		if (rangeMatchVal != null && StringUtils.equalsAny(docShare.getApiRange(), "MODULE", "TAG")) {
+			rangeMatchValues = Arrays.asList(StringUtils.split(rangeMatchVal, ","));
 		}
-		return extApiDefinitionMapper.getIdsByShareParam(docShare.getProjectId(), condition.toString());
+		return extApiDefinitionMapper.getIdsByShareParam(docShare.getProjectId(), docShare.getApiRange(),
+			docShare.getRangeMatchSymbol(), rangeMatchVal, rangeMatchValues);
 	}
 
 	/**

@@ -49,8 +49,7 @@
               {{ t('common.fail') }}
             </div>
           </div>
-          <!-- eslint-disable-next-line vue/no-v-html -->
-          <div class="markdown-body mt-[4px]" v-html="item.contentText"></div>
+          <div v-dompurify-html="item.contentText" class="markdown-body mt-[4px]"></div>
           <div class="mt-[8px] flex text-[12px] leading-[16px] text-[var(--color-text-4)]">
             {{ dayjs(item.createTime).format('YYYY-MM-DD HH:mm:ss') }}
             <div v-if="props.activeComment === 'reviewComment'">

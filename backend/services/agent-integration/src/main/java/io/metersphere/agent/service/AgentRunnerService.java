@@ -23,6 +23,9 @@ import io.metersphere.agent.dto.AgentExecutionHealingDTO;
 import io.metersphere.agent.dto.AgentCheckpointCreateRequest;
 import io.metersphere.agent.mapper.AgentExecutionMapper;
 import io.metersphere.agent.security.AgentSensitiveDataSanitizer;
+import io.metersphere.project.domain.Project;
+import io.metersphere.project.mapper.ProjectMapper;
+import io.metersphere.sdk.constants.PermissionConstants;
 import io.metersphere.sdk.exception.MSException;
 import io.metersphere.system.uid.IDGenerator;
 import io.metersphere.system.utils.SessionUtils;
@@ -39,7 +42,10 @@ import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,10 +66,17 @@ public class AgentRunnerService {
             "STEP_COMPLETED", "CASE_COMPLETED", "RUNNER_FAILED", "TASK_EXECUTION_COMPLETED",
             "PAGE_ERROR", "CONSOLE_ERROR");
     private static final Set<String> ISOLATION_MODES = Set.of("UNDECLARED", "PROCESS", "CONTAINER", "VM");
+    private static final Set<String> RUNNER_TYPES = Set.of("BROWSER", "API");
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @Resource
     private AgentExecutionMapper executionMapper;
+    @Resource(name = "agentProjectService")
+    private AgentProjectService projectService;
+    @Resource
+    private ProjectMapper projectMapper;
+    @Resource
+    private AgentBusinessAccess projectAccess;
     @Resource
     private AgentExecLogService execLogService;
     @Resource
@@ -90,17 +103,37 @@ public class AgentRunnerService {
             throw new MSException("UNSUPPORTED_CONTRACT_VALUE: runner.contractVersion");
         }
         String userId = requireUserId();
+        String organizationId = SessionUtils.getCurrentOrganizationId();
+        if (StringUtils.isBlank(organizationId)) {
+            throw new MSException("RUNNER_ORGANIZATION_REQUIRED");
+        }
+        List<String> projectIds = resolveApprovedProjects(request.getProjectIds(), organizationId, userId, true,
+                PermissionConstants.AI_EXECUTION_ADMIN, "RUNNER_PROJECT_APPROVAL_REQUIRED");
+        List<String> credentialProjectIds = resolveApprovedProjects(
+                request.getCredentialProjectIds(), organizationId, userId, false,
+                PermissionConstants.AI_CREDENTIAL_MANAGE, "RUNNER_CREDENTIAL_PROJECT_APPROVAL_REQUIRED");
+        if (!projectIds.containsAll(credentialProjectIds)) {
+            throw new MSException("RUNNER_CREDENTIAL_PROJECT_SCOPE_INVALID");
+        }
         long now = System.currentTimeMillis();
         String token = "msrt_" + randomToken();
         AgentRunnerDTO runner = new AgentRunnerDTO();
         runner.setId(IDGenerator.nextStr());
-        runner.setOrganizationId(SessionUtils.getCurrentOrganizationId());
+        runner.setOrganizationId(organizationId);
         runner.setName(StringUtils.trim(request.getName()));
         runner.setRunnerVersion(StringUtils.trim(request.getRunnerVersion()));
         runner.setContractVersion(CONTRACT_VERSION);
         runner.setStatus("OFFLINE");
         runner.setOperatingSystem(StringUtils.trimToNull(request.getOperatingSystem()));
-        runner.setBrowserCapabilities(StringUtils.trimToNull(request.getBrowserCapabilities()));
+        String runnerType = StringUtils.upperCase(StringUtils.trim(request.getRunnerType()));
+        if (!RUNNER_TYPES.contains(runnerType)) {
+            throw new MSException("RUNNER_TYPE_INVALID");
+        }
+        runner.setRunnerType(runnerType);
+        runner.setNetworkZone(normalizeNetworkZone(request.getNetworkZone()));
+        runner.setBrowserCapabilities(normalizeDeclaredValues(
+                request.getBrowserCapabilities(), "RUNNER_CAPABILITIES_INVALID"));
+        runner.setBrowserTypes(normalizeDeclaredValues(request.getBrowserTypes(), "RUNNER_BROWSER_TYPES_INVALID"));
         runner.setEnvironmentLabels(StringUtils.trimToNull(request.getEnvironmentLabels()));
         String isolationMode = StringUtils.upperCase(StringUtils.defaultIfBlank(request.getIsolationMode(), "UNDECLARED"));
         if (!ISOLATION_MODES.contains(isolationMode)) {
@@ -115,7 +148,13 @@ public class AgentRunnerService {
         runner.setCreateUser(userId);
         runner.setUpdateUser(userId);
         executionMapper.insertRunner(runner);
-        execLogService.audit("AI_RUNNER_REGISTER", runner.getId(), "contractVersion=" + CONTRACT_VERSION);
+        Set<String> credentialProjects = new LinkedHashSet<>(credentialProjectIds);
+        for (String projectId : projectIds) {
+            executionMapper.insertRunnerProjectScope(runner.getId(), projectId,
+                    credentialProjects.contains(projectId), userId, now);
+        }
+        execLogService.audit("AI_RUNNER_REGISTER", runner.getId(), "contractVersion=" + CONTRACT_VERSION
+                + ";projectCount=" + projectIds.size() + ";credentialProjectCount=" + credentialProjectIds.size());
 
         AgentRunnerRegisterResponse response = new AgentRunnerRegisterResponse();
         response.setRunnerId(runner.getId());
@@ -685,5 +724,64 @@ public class AgentRunnerService {
             throw new MSException("无法解析当前用户");
         }
         return userId;
+    }
+
+    private List<String> resolveApprovedProjects(List<String> projectIdentities, String organizationId, String userId,
+                                                 boolean required, String permission, String approvalError) {
+        if (CollectionUtils.isEmpty(projectIdentities)) {
+            if (required) {
+                throw new MSException("RUNNER_PROJECT_SCOPE_REQUIRED");
+            }
+            return List.of();
+        }
+        LinkedHashSet<String> resolved = new LinkedHashSet<>();
+        for (String identity : projectIdentities) {
+            String projectId = projectService.resolveProjectId(identity);
+            Project project = projectMapper.selectByPrimaryKey(projectId);
+            if (project == null || Boolean.TRUE.equals(project.getDeleted()) || !Boolean.TRUE.equals(project.getEnable())
+                    || !StringUtils.equals(organizationId, project.getOrganizationId())) {
+                throw new MSException("RUNNER_PROJECT_SCOPE_INVALID");
+            }
+            if (!projectAccess.userHasPermission(userId, projectId, permission)) {
+                throw new MSException(approvalError);
+            }
+            resolved.add(projectId);
+        }
+        return new ArrayList<>(resolved);
+    }
+
+    private String normalizeDeclaredValues(String raw, String errorCode) {
+        if (StringUtils.isBlank(raw)) {
+            return "[]";
+        }
+        List<String> values;
+        try {
+            values = JSON.parseArray(raw, String.class);
+        } catch (Exception ignored) {
+            values = Arrays.asList(raw.split(","));
+        }
+        if (values == null) {
+            throw new MSException(errorCode);
+        }
+        List<String> normalized = values.stream()
+                .map(StringUtils::trimToEmpty)
+                .filter(StringUtils::isNotBlank)
+                .map(StringUtils::upperCase)
+                .distinct()
+                .toList();
+        if (normalized.size() > 128 || normalized.stream()
+                .anyMatch(value -> !value.matches("[A-Z0-9][A-Z0-9._:-]{0,127}"))) {
+            throw new MSException(errorCode);
+        }
+        return JSON.toJSONString(normalized);
+    }
+
+    private String normalizeNetworkZone(String networkZone) {
+        String normalized = StringUtils.trimToNull(networkZone);
+        if (normalized != null && (normalized.length() > 64
+                || !normalized.matches("[A-Za-z0-9][A-Za-z0-9._:-]{0,63}"))) {
+            throw new MSException("RUNNER_NETWORK_ZONE_INVALID");
+        }
+        return normalized;
     }
 }

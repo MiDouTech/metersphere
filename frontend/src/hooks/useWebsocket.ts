@@ -9,17 +9,19 @@ export interface WebsocketParams {
 
 export default function useWebsocket(options: WebsocketParams) {
   const websocket = ref<WebSocket>();
-  function createSocket() {
-    return new Promise((resolve) => {
-      websocket.value = getSocket(options.reportId, options.socketUrl, options.host);
-      websocket.value.addEventListener('message', (event) => {
+  async function createSocket() {
+    const socket = await getSocket(options.reportId, options.socketUrl, options.host);
+    websocket.value = socket;
+    return new Promise((resolve, reject) => {
+      socket.addEventListener('message', (event) => {
         if (options.onMessage) {
           options.onMessage(event);
         }
       });
-      websocket.value.addEventListener('open', () => {
+      socket.addEventListener('open', () => {
         resolve(true);
       });
+      socket.addEventListener('error', reject, { once: true });
     });
   }
 

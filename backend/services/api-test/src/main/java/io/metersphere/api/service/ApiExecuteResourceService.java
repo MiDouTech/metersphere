@@ -25,9 +25,12 @@ public class ApiExecuteResourceService {
     private TaskRunningCache taskRunningCache;
     @Resource
     private ApiCommonService apiCommonService;
+    @Resource
+    private ApiExecutionResourceCapabilityService executionResourceCapabilityService;
 
 
     public GetRunScriptResult getRunScript(GetRunScriptRequest request) {
+        request = executionResourceCapabilityService.authorize(request);
         TaskItem taskItem = request.getTaskItem();
         String taskItemId = taskItem.getId();
         LogUtils.info("生成并获取执行脚本: {}", taskItem.getId());

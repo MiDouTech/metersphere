@@ -102,7 +102,7 @@ export function testCommonScript(data: TestScriptType) {
  * @param url 连接地址
  * @param host 连接主机
  */
-export const apiSocket = (url: string, host?: string) => {
+export const apiSocket = (url: string, host?: string, protocols?: string[]) => {
   let protocol = 'ws://';
 
   // 根据传入的 url 判断是否为 https 协议
@@ -110,11 +110,33 @@ export const apiSocket = (url: string, host?: string) => {
     protocol = 'wss://';
   }
   const uri = protocol + (host?.split('://')[1] || window.location.host) + url;
-  return new WebSocket(uri);
+  return protocols ? new WebSocket(uri, protocols) : new WebSocket(uri);
 };
 
-export function getSocket(reportId: string | number, socketUrl?: string, host?: string) {
-  return apiSocket(`${socketUrl || ConnectionWebsocketUrl}/${reportId}`, host);
+interface ApiDebugSocketTicket {
+  ticket: string;
+  reportId: string;
+  expiresInSeconds: number;
+  protocol: string;
+}
+
+export async function getSocket(reportId: string | number, socketUrl?: string, host?: string) {
+  const path = socketUrl || ConnectionWebsocketUrl;
+  if (path !== ConnectionWebsocketUrl || host) {
+    return apiSocket(`${path}/${reportId}`, host);
+  }
+  const credential = await MSR.post<ApiDebugSocketTicket>({
+    url: '/api/debug/websocket/ticket',
+    data: { reportId: String(reportId) },
+  });
+  if (
+    credential.reportId !== String(reportId) ||
+    credential.protocol !== 'ms-api-debug-v1' ||
+    !/^[\w-]{43}$/.test(credential.ticket)
+  ) {
+    throw new Error('API debug WebSocket ticket report mismatch');
+  }
+  return apiSocket(`${path}/${reportId}`, undefined, [credential.protocol, `ticket.${credential.ticket}`]);
 }
 
 // 获取单个公共脚本详情

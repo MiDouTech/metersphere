@@ -1,24 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { caseLibraryTools } from "../dist/tools/caseLibrary.js";
 import { z } from "zod";
 
-test("local evidence upload sends bytes and never sends the local path", async t => {
-  const dir=await mkdtemp(join(tmpdir(),"ms-evidence-"));
-  t.after(()=>rm(dir,{recursive:true,force:true}));
-  const filePath=join(dir,"screen.png");await writeFile(filePath,Buffer.from([1,2,3]));
-  const tool=caseLibraryTools.find(x=>x.name.endsWith("execution.evidence.upload"));
-  const requests=[];const client={callNativeTool:async(name,args)=>{requests.push({name,args});return {evidenceId:"saved"};}};
-  const args={projectId:"p",caseId:"c",contentHash:"a".repeat(64),stepNum:1,purpose:"AFTER_STEP",fileName:"screen.png",contentType:"image/png",requestId:"upload",filePath};
-  assert.deepEqual(await tool.handler(client,args),{evidenceId:"saved"});
-  assert.equal(requests[0].args.filePath,undefined);assert.equal(requests[0].args.base64,"AQID");
-  await assert.rejects(()=>tool.handler(client,{...args,base64:"AQID"}),/exactly one/);
-  await writeFile(filePath,Buffer.alloc(5242881));
-  await assert.rejects(()=>tool.handler(client,args),/5 MiB/);
-  assert.equal(requests.length,1);
+test("binary upload tools require base64 and expose no local path", async () => {
+  const cases=[
+    {name:"metersphere.functional.import.precheck",args:{projectId:"p",requestId:"import",fileName:"cases.xlsx",base64:"AQID"}},
+    {name:"metersphere.functional.attachment.upload.complete",args:{uploadId:"u",fileName:"screen.png",contentType:"image/png",base64:"AQID"}},
+    {name:"metersphere.functional.execution.evidence.upload",args:{projectId:"p",caseId:"c",fileName:"screen.png",contentType:"image/png",requestId:"upload",base64:"AQID"}},
+  ];
+  const requests=[];
+  const client={callNativeTool:async(name,args)=>{requests.push({name,args});return {accepted:true};}};
+  for(const entry of cases){
+    const current=caseLibraryTools.find(tool=>tool.name===entry.name);
+    assert.ok(current);
+    assert.equal(Object.hasOwn(current.inputSchema,"filePath"),false);
+    const schema=z.object(current.inputSchema);
+    assert.equal(schema.safeParse(entry.args).success,true);
+    assert.equal(schema.safeParse({...entry.args,base64:undefined,filePath:"/etc/passwd"}).success,false);
+    assert.deepEqual(await current.handler(client,entry.args),{accepted:true});
+  }
+  assert.deepEqual(requests,cases.map(entry=>({name:entry.name,args:entry.args})));
 });
 
 test("direct submit supports case evidence without client hashes and preserves old requests",()=>{

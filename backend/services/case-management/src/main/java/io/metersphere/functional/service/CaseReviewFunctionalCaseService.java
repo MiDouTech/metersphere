@@ -9,6 +9,7 @@ import io.metersphere.functional.domain.*;
 import io.metersphere.functional.dto.*;
 import io.metersphere.functional.mapper.*;
 import io.metersphere.functional.request.*;
+import io.metersphere.functional.utils.RichTextSanitizer;
 import io.metersphere.project.domain.Project;
 import io.metersphere.project.domain.ProjectApplication;
 import io.metersphere.project.domain.ProjectApplicationExample;
@@ -671,15 +672,16 @@ public class CaseReviewFunctionalCaseService {
         caseReviewHistory.setStatus(request.getStatus());
         caseReviewHistory.setDeleted(false);
         caseReviewHistory.setAbandoned(false);
+        String sanitizedContent = RichTextSanitizer.sanitize(request.getContent());
         if (StringUtils.equalsIgnoreCase(request.getStatus(), FunctionalCaseReviewStatus.UN_PASS.toString())) {
-            if (StringUtils.isBlank(request.getContent())) {
+            if (StringUtils.isBlank(sanitizedContent)) {
                 throw new MSException(Translator.get("case_review_content.not.exist"));
             } else {
-                caseReviewHistory.setContent(request.getContent().getBytes());
+                caseReviewHistory.setContent(sanitizedContent.getBytes(StandardCharsets.UTF_8));
             }
         } else {
-            if (StringUtils.isNotBlank(request.getContent())) {
-                caseReviewHistory.setContent(request.getContent().getBytes());
+            if (StringUtils.isNotBlank(sanitizedContent)) {
+                caseReviewHistory.setContent(sanitizedContent.getBytes(StandardCharsets.UTF_8));
             }
         }
         caseReviewHistory.setNotifier(request.getNotifier());

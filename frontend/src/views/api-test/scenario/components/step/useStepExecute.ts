@@ -5,7 +5,7 @@ import { debugScenario } from '@/api/modules/api-test/scenario';
 import { getSocket } from '@/api/modules/project-management/commonScript';
 import { useI18n } from '@/hooks/useI18n';
 import useAppStore from '@/store/modules/app';
-import { findNodeByKey, getGenerateId, mapTree, traverseTree } from '@/utils';
+import { findNodeByKey, getSecureReportId, mapTree, traverseTree } from '@/utils';
 
 import type { RequestResult } from '@/models/apiTest/common';
 import type {
@@ -43,13 +43,13 @@ export default function useStepExecute({
   /**
    * 开启websocket监听，接收执行结果
    */
-  function debugSocket(step: ScenarioStepItem, _scenario: Scenario, reportId: string | number) {
-    return new Promise((resolve) => {
-      websocketMap[reportId] = getSocket(
-        reportId || '',
-        scenario.value.executeType === 'localExec' ? '/ws/debug' : '',
-        scenario.value.executeType === 'localExec' ? localExecuteUrl?.value : ''
-      );
+  async function debugSocket(step: ScenarioStepItem, _scenario: Scenario, reportId: string | number) {
+    websocketMap[reportId] = await getSocket(
+      reportId || '',
+      scenario.value.executeType === 'localExec' ? '/ws/debug' : '',
+      scenario.value.executeType === 'localExec' ? localExecuteUrl?.value : ''
+    );
+    return new Promise((resolve, reject) => {
       websocketMap[reportId].addEventListener('message', (event) => {
         const data = JSON.parse(event.data);
         if (data.msgType === 'EXEC_RESULT') {
@@ -80,6 +80,7 @@ export default function useStepExecute({
       websocketMap[reportId].addEventListener('open', () => {
         resolve(true);
       });
+      websocketMap[reportId].addEventListener('error', reject, { once: true });
     });
   }
 
@@ -132,7 +133,7 @@ export default function useStepExecute({
     }
     const realStep = findNodeByKey<ScenarioStepItem>(steps.value, node.uniqueId, 'uniqueId');
     if (realStep) {
-      realStep.reportId = getGenerateId();
+      realStep.reportId = getSecureReportId();
       const _stepDetails: Record<string, any> = {};
       const stepFileParam = scenario.value.stepFileParam[realStep.id];
       traverseTree(
@@ -174,7 +175,7 @@ export default function useStepExecute({
     const realStep = findNodeByKey<ScenarioStepItem>(steps.value, request.uniqueId || request.stepId, 'uniqueId');
     if (realStep) {
       delete scenario.value.stepResponses[realStep.uniqueId]; // 先移除上一次的执行结果
-      realStep.reportId = getGenerateId();
+      realStep.reportId = getSecureReportId();
       realStep.executeStatus = ScenarioExecuteStatus.EXECUTING;
       request.executeLoading = true;
       scenario.value.executeType = executeType;
@@ -194,7 +195,7 @@ export default function useStepExecute({
     } else {
       // 步骤列表找不到该步骤，说明是新建的自定义请求还未保存，则临时创建一个步骤进行调试（不保存步骤信息）
       delete scenario.value.stepResponses[request.uniqueId || request.stepId]; // 先移除上一次的执行结果
-      const reportId = getGenerateId();
+      const reportId = getSecureReportId();
       request.executeLoading = true;
       activeStep.value = {
         id: request.stepId,
