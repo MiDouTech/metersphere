@@ -19,8 +19,10 @@ import io.metersphere.project.dto.environment.processors.*;
 import io.metersphere.project.dto.environment.processors.pre.UiPreScript;
 import io.metersphere.project.dto.environment.variables.CommonVariables;
 import io.metersphere.project.mapper.ExtEnvironmentMapper;
+import io.metersphere.project.service.CommandService;
 import io.metersphere.project.service.EnvironmentService;
 import io.metersphere.sdk.constants.DefaultRepositoryDir;
+import io.metersphere.sdk.constants.LocalRepositoryDir;
 import io.metersphere.sdk.constants.MsAssertionCondition;
 import io.metersphere.sdk.constants.PermissionConstants;
 import io.metersphere.sdk.constants.SessionConstants;
@@ -33,6 +35,7 @@ import io.metersphere.sdk.mapper.EnvironmentBlobMapper;
 import io.metersphere.sdk.mapper.EnvironmentMapper;
 import io.metersphere.sdk.util.CommonBeanFactory;
 import io.metersphere.sdk.util.JSON;
+import io.metersphere.sdk.util.Translator;
 import io.metersphere.system.base.BaseTest;
 import io.metersphere.system.controller.handler.ResultHolder;
 import io.metersphere.system.domain.Plugin;
@@ -67,10 +70,13 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static io.metersphere.sdk.constants.InternalUserRole.ADMIN;
 import static io.metersphere.sdk.constants.PermissionConstants.PROJECT_ENVIRONMENT_READ;
@@ -1013,6 +1019,7 @@ public class EnvironmentControllerTests extends BaseTest {
     @Test
     @Order(13)
     public void testGetEntry() throws Exception {
+        long tempFileCount = countKeystoreTempFiles();
         String password = "123456";
         FileInputStream inputStream = new FileInputStream(new File(
                 this.getClass().getClassLoader().getResource("file/2538ee56c127c56ab3a8dabb4f685067.jks")
@@ -1023,6 +1030,7 @@ public class EnvironmentControllerTests extends BaseTest {
         paramMap.add("file", List.of(file));
         paramMap.set("request", password);
         requestMultipartWithOk(getEnTry, paramMap, DEFAULT_PROJECT_ID);
+        Assertions.assertEquals(tempFileCount, countKeystoreTempFiles());
 
 
         password = "123456789";
@@ -1035,6 +1043,7 @@ public class EnvironmentControllerTests extends BaseTest {
         paramMap.add("file", List.of(file));
         paramMap.set("request", password);
         requestMultipartWithOkAndReturn(getEnTry, paramMap);
+        Assertions.assertEquals(tempFileCount, countKeystoreTempFiles());
 
         //文件名称有问题
         password = "123456";
@@ -1044,8 +1053,27 @@ public class EnvironmentControllerTests extends BaseTest {
         paramMap.add("file", List.of(file));
         paramMap.set("request", password);
         requestMultipartWithOkAndReturn(getEnTry, paramMap);
+        Assertions.assertEquals(tempFileCount, countKeystoreTempFiles());
 
+        int oversizedFileBytes = Math.toIntExact(CommandService.MAX_KEYSTORE_FILE_SIZE_MB * 1024 * 1024 + 1);
+        file = new MockMultipartFile("file", "oversized.jks", MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                new byte[oversizedFileBytes]);
+        paramMap = new LinkedMultiValueMap<>();
+        paramMap.add("file", List.of(file));
+        paramMap.set("request", password);
+        requestMultipart(getEnTry, paramMap, businessError(Translator.get("file_upload.size_limit")));
+        Assertions.assertEquals(tempFileCount, countKeystoreTempFiles());
+    }
 
+    private long countKeystoreTempFiles() throws IOException {
+        Path directory = Path.of(LocalRepositoryDir.getSystemTempDir());
+        if (!Files.isDirectory(directory)) {
+            return 0;
+        }
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.filter(path -> path.getFileName().toString()
+                    .startsWith(CommandService.KEYSTORE_TEMP_FILE_PREFIX)).count();
+        }
     }
 
     @Test

@@ -11,6 +11,7 @@ import io.metersphere.sdk.domain.Environment;
 import io.metersphere.system.dto.sdk.OptionDTO;
 import io.metersphere.system.dto.sdk.request.PosRequest;
 import io.metersphere.system.dto.table.TableBatchProcessDTO;
+import io.metersphere.system.file.annotation.FileLimit;
 import io.metersphere.system.log.annotation.Log;
 import io.metersphere.system.log.constants.OperationLogType;
 import io.metersphere.system.security.CheckOwner;
@@ -121,6 +122,7 @@ public class EnvironmentController {
     }
 
     @PostMapping(value = "/get/entry")
+    @FileLimit(maxSize = CommandService.MAX_KEYSTORE_FILE_SIZE_MB)
     @RequiresPermissions(value = {PermissionConstants.PROJECT_ENVIRONMENT_READ_ADD, PermissionConstants.PROJECT_ENVIRONMENT_READ_UPDATE}, logical = Logical.OR)
     public List<KeyStoreEntry> getEntry(@RequestPart("request") String password, @RequestPart(value = "file") MultipartFile sslFiles) {
         return commandService.getEntry(password, sslFiles);
