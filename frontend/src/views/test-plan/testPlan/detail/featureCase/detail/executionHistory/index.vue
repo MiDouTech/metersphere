@@ -32,8 +32,7 @@
             </div>
           </div>
         </div>
-        <!-- eslint-disable-next-line vue/no-v-html -->
-        <div class="markdown-body" style="margin-left: 48px" v-html="item.contentText"></div>
+        <div v-dompurify-html="item.contentText" class="markdown-body" style="margin-left: 48px"></div>
         <div v-if="props.showStepResult" class="ml-[48px] mt-[8px]">
           <StepDetail
             :step-list="getStepData(item.stepsExecResult)"

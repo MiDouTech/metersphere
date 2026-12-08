@@ -6,6 +6,7 @@ import io.metersphere.functional.dto.FunctionalCaseReviewDTO;
 import io.metersphere.functional.mapper.ExtCaseReviewFunctionalCaseMapper;
 import io.metersphere.functional.mapper.ExtCaseReviewHistoryMapper;
 import io.metersphere.functional.request.FunctionalCaseReviewListRequest;
+import io.metersphere.functional.utils.RichTextSanitizer;
 import io.metersphere.sdk.constants.UserRoleScope;
 import io.metersphere.sdk.util.Translator;
 import jakarta.annotation.Resource;
@@ -43,7 +44,10 @@ public class FunctionalCaseReviewService {
                 caseReviewHistoryDTO.setUserName(Translator.get("case_review_history.system"));
             }
             if (caseReviewHistoryDTO.getContent() != null) {
-                caseReviewHistoryDTO.setContentText(new String(caseReviewHistoryDTO.getContent(), StandardCharsets.UTF_8));
+                String sanitizedContent = RichTextSanitizer.sanitize(
+                        new String(caseReviewHistoryDTO.getContent(), StandardCharsets.UTF_8));
+                caseReviewHistoryDTO.setContent(sanitizedContent.getBytes(StandardCharsets.UTF_8));
+                caseReviewHistoryDTO.setContentText(sanitizedContent);
             }
         }
         return list;

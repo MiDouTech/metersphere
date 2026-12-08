@@ -17,6 +17,7 @@ import io.metersphere.functional.mapper.FunctionalCaseTestMapper;
 import io.metersphere.functional.request.AssociatePlanPageRequest;
 import io.metersphere.functional.request.DisassociateOtherCaseRequest;
 import io.metersphere.functional.request.FunctionalCaseTestRequest;
+import io.metersphere.functional.utils.RichTextSanitizer;
 import io.metersphere.provider.BaseAssociateApiProvider;
 import io.metersphere.provider.BaseAssociateBugProvider;
 import io.metersphere.provider.BaseAssociateScenarioProvider;
@@ -292,7 +293,10 @@ public class FunctionalTestCaseService {
         List<TestPlanCaseExecuteHistoryDTO> planExecuteHistoryList = extFunctionalCaseTestMapper.getPlanExecuteHistoryList(caseId, null);
         for (TestPlanCaseExecuteHistoryDTO planCaseExecuteHistoryDTO : planExecuteHistoryList) {
             if (planCaseExecuteHistoryDTO.getContent() != null) {
-                planCaseExecuteHistoryDTO.setContentText(new String(planCaseExecuteHistoryDTO.getContent(), StandardCharsets.UTF_8));
+                String sanitizedContent = RichTextSanitizer.sanitize(
+                        new String(planCaseExecuteHistoryDTO.getContent(), StandardCharsets.UTF_8));
+                planCaseExecuteHistoryDTO.setContent(sanitizedContent.getBytes(StandardCharsets.UTF_8));
+                planCaseExecuteHistoryDTO.setContentText(sanitizedContent);
             }
             if (planCaseExecuteHistoryDTO.getSteps() != null) {
                 String historyStepStr = new String(planCaseExecuteHistoryDTO.getSteps(), StandardCharsets.UTF_8);
