@@ -29,6 +29,7 @@ import io.swagger.v3.oas.models.media.*;
 import io.swagger.v3.oas.models.parameters.*;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.parser.core.models.AuthorizationValue;
+import io.swagger.v3.parser.core.models.ParseOptions;
 import io.swagger.v3.parser.core.models.SwaggerParseResult;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.collections.MapUtils;
@@ -39,8 +40,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URI;
 import java.util.*;
 
 
@@ -54,36 +53,16 @@ public class Swagger3ParserApiDefinition extends HttpApiDefinitionImportAbstract
     public static final String COOKIE = "cookie";
     public static final String QUERY = "query";
 
-    private void testUrlTimeout(String swaggerUrl) {
-        HttpURLConnection connection = null;
-        try {
-            URI uriObj = new URI(swaggerUrl);
-            connection = (HttpURLConnection) uriObj.toURL().openConnection();
-            connection.setUseCaches(false);
-            connection.setConnectTimeout(3000); // 设置超时时间
-            connection.connect(); // 建立连接
-        } catch (Exception e) {
-            LogUtils.error(e);
-            throw new MSException(Translator.get("url_format_error"));
-        } finally {
-            if (connection != null) {
-                connection.disconnect(); // 关闭连接
-            }
-        }
-    }
-
     public ApiDefinitionImportFileParseResult parse(InputStream source, ImportRequest request) throws Exception {
-
-        //将之前在service中的swagger地址判断放在这里。
-        if (StringUtils.isNotBlank(request.getSwaggerUrl())) {
-            this.testUrlTimeout(request.getSwaggerUrl());
-        }
-
         LogUtils.info("Swagger3Parser parse");
         List<AuthorizationValue> auths = setAuths(request);
         SwaggerParseResult result = null;
         if (StringUtils.isNotBlank(request.getSwaggerUrl())) {
-            result = new OpenAPIParser().readLocation(request.getSwaggerUrl(), auths, null);
+            ParseOptions parseOptions = new ParseOptions();
+            parseOptions.setResolve(false);
+            parseOptions.setResolveFully(false);
+            String swaggerContent = SwaggerUrlFetcher.fetch(request.getSwaggerUrl(), auths);
+            result = new OpenAPIParser().readContents(swaggerContent, null, parseOptions);
             if (result == null || result.getOpenAPI() == null || !isOpenAPI3x(result.getOpenAPI())) {
                 throw new MSException(Translator.get("swagger_parse_error_with_auth"));
             }
