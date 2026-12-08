@@ -16,7 +16,6 @@ import {
   GetPageConfigUrl,
   ModelConfigListUrl,
   SaveBaseInfoUrl,
-  SaveBaseUrlUrl,
   SaveCleanConfigUrl,
   SaveEmailInfoUrl,
   SavePageConfigUrl,
@@ -57,11 +56,6 @@ export function testEmail(data: TestEmailParams) {
 // 保存基础信息
 export function saveBaseInfo(data: SaveInfoParams) {
   return MSR.post({ url: SaveBaseInfoUrl, data }, { ignoreCancelToken: true });
-}
-
-// 保存基础信息
-export function saveBaseUrl(baseUrl: string) {
-  return MSR.get({ url: SaveBaseUrlUrl, params: { baseUrl } }, { ignoreCancelToken: true });
 }
 
 // 获取基础信息

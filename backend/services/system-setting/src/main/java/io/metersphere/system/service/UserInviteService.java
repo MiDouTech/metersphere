@@ -10,6 +10,7 @@ import jakarta.annotation.Resource;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.HtmlUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +64,8 @@ public class UserInviteService {
     }
 
     public String genInviteMessage(String inviteUser, String inviteId, String baseUrl) {
-        String inviteUrl = baseUrl + "/#/invite?inviteId=" + inviteId;
+        String inviteUrl = HtmlUtils.htmlEscape(baseUrl + "/#/invite?inviteId=" + inviteId);
+        String escapedInviteUser = HtmlUtils.htmlEscape(inviteUser);
         return "<html>\n" +
                 "    <head>\n" +
                 "        <base target=\"_blank\">\n" +
@@ -100,7 +102,7 @@ public class UserInviteService {
                 "                                    </tr>\n" +
                 "                                    <tr>\n" +
                 "                                        <td style=\"padding: 14px 24px 7px; color: #8492a6;\">\n" +
-                "                                            <span style=\"color:#7952B3\">" + inviteUser + "</span>\n" +
+                "                                            <span style=\"color:#7952B3\">" + escapedInviteUser + "</span>\n" +
                 "                                            " + Translator.get("user.email.invite_ms") + "\n" +
                 "                                        </td>\n" +
                 "                                    </tr>\n" +

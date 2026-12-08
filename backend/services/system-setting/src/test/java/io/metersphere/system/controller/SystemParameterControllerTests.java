@@ -48,9 +48,6 @@ public class SystemParameterControllerTests extends BaseTest {
 
     public static final String EMAIL_INFO_TEST_CONNECT_URL = "/system/parameter/test/email";
 
-    public static final String SAVE_BASE_URL = "/system/parameter/save/base-url";
-    public static final String BASE_URL = "http://www.baidu.com";
-
     private static final ResultMatcher ERROR_REQUEST_MATCHER = status().is5xxServerError();
 
     public static final String LOG_CONFIG_URL = "/system/parameter/edit/clean-config";
@@ -63,13 +60,6 @@ public class SystemParameterControllerTests extends BaseTest {
     private CleanLogJob cleanLogJob;
     @Resource
     private SystemParameterMapper systemParameterMapper;
-
-    @Test
-    @Order(1)
-    public void testSaveBaseUrl() throws Exception {
-        this.requestGet(SAVE_BASE_URL + "?baseUrl=" + BASE_URL);
-    }
-
 
     @Test
     @Order(2)

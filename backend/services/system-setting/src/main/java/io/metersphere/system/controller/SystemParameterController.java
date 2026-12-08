@@ -70,13 +70,6 @@ public class SystemParameterController {
     }
 
 
-    @GetMapping("/save/base-url")
-    @Operation(summary = "系统设置-系统-系统参数-默认站点替换接口")
-    public void saveBaseurl(@RequestParam("baseUrl") String baseUrl) {
-        systemParameterService.saveBaseUrl(baseUrl);
-    }
-
-
     @PostMapping("/edit/clean-config")
     @Operation(summary = "系统设置-系统-系统参数-内存清理-保存")
     @Log(type = OperationLogType.UPDATE, expression = "#msClass.cleanOperationConfigLog(#systemParameter)", msClass = SystemParameterService.class)

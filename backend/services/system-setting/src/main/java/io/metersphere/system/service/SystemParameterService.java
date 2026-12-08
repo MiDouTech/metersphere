@@ -17,7 +17,6 @@ import io.metersphere.system.dto.sdk.UploadInfoDTO;
 import io.metersphere.system.log.constants.OperationLogModule;
 import io.metersphere.system.log.constants.OperationLogType;
 import io.metersphere.system.log.dto.LogDTO;
-import io.metersphere.system.mapper.BaseSystemParameterMapper;
 import io.metersphere.system.mapper.SystemParameterMapper;
 import io.metersphere.system.notice.sender.impl.MailNoticeSender;
 import jakarta.annotation.Resource;
@@ -30,10 +29,13 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @Transactional(rollbackFor = Exception.class)
@@ -44,18 +46,16 @@ public class SystemParameterService {
     @Resource
     MailNoticeSender mailNoticeSender;
 
-    @Resource
-    BaseSystemParameterMapper baseSystemParameterMapper;
-
     private static final String DEFAULT_LOG_TIME = "6D";
     private static final String DEFAULT_HISTORY_TIME = "10";
     private static final String DEFAULT_API_CONCURRENT_CONFIG = "3";
+    private static final String INVALID_BASE_URL = "站点 URL 必须是合法的 HTTP 或 HTTPS 地址";
 
     public void saveBaseInfo(List<SystemParameter> parameters) {
         SystemParameterExample example = new SystemParameterExample();
         parameters.forEach(param -> {
-            param.setParamValue(StringUtils.removeEnd(param.getParamValue(), "/"));
-            if (StringUtils.equals(param.getParamKey(), "base.url")) {
+            if (StringUtils.equals(param.getParamKey(), ParamConstants.BASE.URL.getValue())) {
+                param.setParamValue(normalizeBaseUrl(param.getParamValue()));
                 example.createCriteria().andParamKeyEqualTo(param.getParamKey());
                 List<SystemParameter> baseUrlParameterList = systemParameterMapper.selectByExample(example);
                 String oldBaseUrl = null;
@@ -73,6 +73,7 @@ public class SystemParameterService {
                     //TODO 当前站点改变,mock环境的站点也需要改变
                 }
             } else {
+                param.setParamValue(StringUtils.removeEnd(param.getParamValue(), "/"));
                 example.createCriteria().andParamKeyEqualTo(param.getParamKey());
                 if (systemParameterMapper.countByExample(example) > 0) {
                     systemParameterMapper.updateByPrimaryKey(param);
@@ -82,6 +83,38 @@ public class SystemParameterService {
                 example.clear();
             }
         });
+    }
+
+    static String normalizeBaseUrl(String value) {
+        if (StringUtils.isBlank(value) || value.length() > 255
+                || value.codePoints().anyMatch(Character::isISOControl)) {
+            throw invalidBaseUrl();
+        }
+        try {
+            URI uri = new URI(value.strip());
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            String rawPath = uri.getRawPath();
+            int port = uri.getPort();
+            if (!("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))
+                    || uri.isOpaque() || host == null || uri.getRawUserInfo() != null
+                    || uri.getRawQuery() != null || uri.getRawFragment() != null
+                    || (StringUtils.isNotEmpty(rawPath) && !"/".equals(rawPath))
+                    || port == 0 || port > 65535) {
+                throw invalidBaseUrl();
+            }
+            String normalizedScheme = scheme.toLowerCase(Locale.ROOT);
+            int normalizedPort = ("http".equals(normalizedScheme) && port == 80)
+                    || ("https".equals(normalizedScheme) && port == 443) ? -1 : port;
+            return new URI(normalizedScheme, null, host.toLowerCase(Locale.ROOT), normalizedPort,
+                    null, null, null).toASCIIString();
+        } catch (URISyntaxException exception) {
+            throw invalidBaseUrl();
+        }
+    }
+
+    private static MSException invalidBaseUrl() {
+        return new MSException(INVALID_BASE_URL);
     }
 
     public BaseSystemConfigDTO getBaseInfo() {
@@ -291,11 +324,6 @@ public class SystemParameterService {
         });
         return originalValue;
     }
-
-    public void saveBaseUrl(String baseUrl) {
-        baseSystemParameterMapper.saveBaseUrl(baseUrl);
-    }
-
 
     public void editLogConfig(List<SystemParameter> systemParameter) {
         systemParameter.forEach(parameter -> {
