@@ -2,15 +2,26 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createDeviceIdentity, saveDevicePrivateKey } from './device-auth.mjs';
 
-export async function pairDevice({ configPath, pairingCode, platformUrl }) {
+export function assertPairingPlatform(configuredPlatformUrl, requestedPlatformUrl) {
+  let configuredOrigin;
+  let requestedOrigin;
+  try {
+    configuredOrigin = new URL(configuredPlatformUrl).origin;
+    requestedOrigin = new URL(requestedPlatformUrl).origin;
+  } catch {
+    throw new Error('The pairing platform is invalid');
+  }
+  if (configuredOrigin !== requestedOrigin) {
+    throw new Error('The pairing platform does not match the installed configuration');
+  }
+}
+
+export async function pairDevice({ configPath, pairingCode }) {
   if (!/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(pairingCode ?? '')) {
     throw new Error('The pairing request is invalid or expired');
   }
   const config = JSON.parse(await readFile(configPath, 'utf8'));
-  const targetPlatform = platformUrl || config.platformUrl;
-  if (config.deviceId && new URL(config.platformUrl).origin !== new URL(targetPlatform).origin) {
-    throw new Error('This MeterSphere Agent is already paired with a different platform');
-  }
+  const targetPlatform = config.platformUrl;
   if (!String(targetPlatform).startsWith('https://') && config.allowInsecureDevelopment !== true) {
     throw new Error('Pairing requires HTTPS');
   }
@@ -25,7 +36,7 @@ export async function pairDevice({ configPath, pairingCode, platformUrl }) {
   const pairedBody = await response.json();
   const paired = pairedBody.data ?? pairedBody;
   await saveDevicePrivateKey(paired.deviceId, identity.privateKey);
-  const next = { ...config, platformUrl: targetPlatform, deviceId: paired.deviceId };
+  const next = { ...config, deviceId: paired.deviceId };
   delete next.accessToken;
   await mkdir(path.dirname(configPath), { recursive: true });
   const temporary = `${configPath}.tmp`;
