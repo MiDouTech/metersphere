@@ -3,19 +3,17 @@ package io.metersphere.functional.xmind.parser;
 import io.metersphere.functional.xmind.pojo.JsonRootBean;
 import io.metersphere.sdk.exception.MSException;
 import io.metersphere.sdk.util.JSON;
-import io.metersphere.sdk.util.MsFileUtils;
 import io.metersphere.sdk.util.Translator;
 import org.apache.commons.compress.archivers.ArchiveException;
-import org.apache.commons.io.FileUtils;
 import org.dom4j.DocumentException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * @Description 解析主体
@@ -30,34 +28,14 @@ public class XMindParser {
      *
      */
     public static List<String> parseJson(MultipartFile multipartFile) throws IOException {
-
-        File file = MsFileUtils.multipartFileToFile(multipartFile);
-        List<String> contents;
-        String res = null;
-        if (file == null || !file.exists()) {
+        if (multipartFile == null || multipartFile.isEmpty()) {
             throw new MSException (Translator.get("incorrect_format"));
         }
-        try {
-            res = ZipUtils.extract(file);
-            if (isXMindZen(res)) {
-                contents = (getXMindZenContent(res));
-            } else {
-                contents = getXMindLegacyContent(res);
-            }
+        try (InputStream input = multipartFile.getInputStream()) {
+            return parseContents(ZipUtils.getContents(input, multipartFile.getSize()));
         } catch (Exception e) {
             throw new MSException (e.getMessage());
-        } finally {
-            // 删除生成的文件夹
-            if (res != null) {
-                File dir = new File(res);
-                FileUtils.deleteDirectory(dir);
-            }
-            // 删除临时文件
-            if (file != null) {
-                file.delete();
-            }
         }
-        return contents;
     }
 
     public static List<JsonRootBean> parseObject(MultipartFile multipartFile) throws DocumentException, ArchiveException, IOException {
@@ -72,23 +50,22 @@ public class XMindParser {
         if (file == null || !file.exists()) {
             throw new MSException(Translator.get("incorrect_format"));
         }
-        List<String> contents;
-        String res = null;
         try {
-            res = ZipUtils.extract(file);
-            if (isXMindZen(res)) {
-                contents = getXMindZenContent(res);
-            } else {
-                contents = getXMindLegacyContent(res);
-            }
+            return contentsToBeans(parseContents(ZipUtils.getContents(file)));
         } catch (Exception e) {
             throw new MSException(e);
-        } finally {
-            if (res != null) {
-                FileUtils.deleteDirectory(new File(res));
-            }
         }
-        return contentsToBeans(contents);
+    }
+
+    private static List<String> parseContents(Map<String, String> contents)
+            throws IOException, DocumentException {
+        if (contents.containsKey(CONTENT_JSON)) {
+            return getXMindZenContent(contents);
+        }
+        if (contents.containsKey(CONTENT_XML)) {
+            return getXMindLegacyContent(contents);
+        }
+        throw new MSException(Translator.get("incorrect_format"));
     }
 
     private static List<JsonRootBean> contentsToBeans(List<String> contents) {
@@ -105,45 +82,22 @@ public class XMindParser {
 
     /**
      * 解析xmind zen 格式的文件
-     * @param extractFileDir 解压后的文件夹名字
+     * @param contents 压缩包内受限读取的内容
      */
-    public static List<String> getXMindZenContent(String extractFileDir)
-            throws IOException {
-        List<String> keys = new ArrayList<>();
-        keys.add(CONTENT_JSON);
-        Map<String, String> map = ZipUtils.getContents(keys, extractFileDir);
-        String content = map.get(CONTENT_JSON);
+    public static List<String> getXMindZenContent(Map<String, String> contents) {
+        String content = contents.get(CONTENT_JSON);
         return XMindZen.getContent(content);
     }
 
     /**
      * 解析正常xmind 格式的文件
-     * @param extractFileDir 解压后的文件夹名字
+     * @param contents 压缩包内受限读取的内容
      */
-    public static List<String> getXMindLegacyContent(String extractFileDir)
+    public static List<String> getXMindLegacyContent(Map<String, String> contents)
             throws IOException, DocumentException {
-        List<String> keys = new ArrayList<>();
-        keys.add(CONTENT_XML);
-        keys.add(COMMENTS_XML);
-        Map<String, String> map = ZipUtils.getContents(keys, extractFileDir);
-
-        String contentXml = map.get(CONTENT_XML);
-        String commentsXml = map.get(COMMENTS_XML);
+        String contentXml = contents.get(CONTENT_XML);
+        String commentsXml = contents.get(COMMENTS_XML);
 
         return XMindLegacy.getContent(contentXml, commentsXml);
-    }
-
-    private static boolean isXMindZen(String res){
-        // 解压
-        File parent = new File(res);
-        if (parent.isDirectory()) {
-            String[] files = parent.list(new ZipUtils.FileFilter());
-            for (int i = 0; i < Objects.requireNonNull(files).length; i++) {
-                if (files[i].equals(CONTENT_JSON)) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 }
