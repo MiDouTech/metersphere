@@ -209,10 +209,10 @@ powershell -ExecutionPolicy Bypass -File scripts/pack-metersphere-mcp.ps1
 - functional.comments.list 返回 `{total,current,pageSize,list}`，根评论与回复独立分页（默认 10、最多 100）；传 `parentId` 获取指定根评论的回复页。根评论包含首 10 条回复及 `childTotal`。
 - functional.comment.delete 要求 `projectId/caseId/commentId/expectedUpdateTime/requestId`；作者须具有当前评论权限，管理删除还须具有当前用例删除权限，无需单独 Token 授权。删除保留墓碑和回复，清空正文；旧版无版本删除请求会明确拒绝。
 - 完整提取可用 `functional.snapshot.create({query})` 冻结用例库内容，再用 `snapshot.page` 续读，完成后 `snapshot.release`。有效期15分钟，最多10000条/50MiB，每Token同时5个；超限应缩小查询或使用文件导出。普通 search 仍实时查询；快照读取会重新授权，目标被删除后要求重建。
-- 普通用例附件支持 `functional.attachment.upload.prepare`（项目、用途、文件名、类型、大小、SHA-256、requestId）与 `upload.complete`（uploadId及原文件）。Node complete 接受 filePath 或 base64；原生 MCP 接受 base64，HTTP complete 接受 multipart。单文件5MiB、准备有效期15分钟、每Token有效准备额度50MiB。完成只产生临时attachmentId，仍需 attach/comment.create 关联；个人执行证据继续走独立 evidence.upload。
+- 普通用例附件支持 `functional.attachment.upload.prepare`（项目、用途、文件名、类型、大小、SHA-256、requestId）与 `upload.complete`（uploadId及原文件）。Node 与原生 MCP complete 均只接受 base64，不读取本地路径；HTTP complete 接受 multipart。单文件5MiB、准备有效期15分钟、每Token有效准备额度50MiB。完成只产生临时attachmentId，仍需 attach/comment.create 关联；个人执行证据继续走独立 evidence.upload。
 ### 持久化导入、删除确认与执行归档
 
-- `functional.import.precheck` 接收项目、文件和稳定的 `requestId`，返回任务与逐项预检结果；检查后调用 `import.commit`，通过 `import.get` 分页读取实际进度。`import.stop` 保留已成功条目，`import.retry` 仅处理未成功条目。按关联用户当前用例导入权限校验，上限为 50MiB、10000 条逻辑用例，任务重试期限 24 小时。Node 支持本地 `filePath`；原生工具使用 `base64`。预检不等于导入成功。
+- `functional.import.precheck` 接收项目、base64 文件和稳定的 `requestId`，返回任务与逐项预检结果；检查后调用 `import.commit`，通过 `import.get` 分页读取实际进度。`import.stop` 保留已成功条目，`import.retry` 仅处理未成功条目。按关联用户当前用例导入权限校验，上限为 50MiB、10000 条逻辑用例，任务重试期限 24 小时。Node 与原生工具均不读取本地路径。预检不等于导入成功。
 - `functional.case.delete_preview` 返回网页确认地址，用户本人选择取消、等待、停止或删除后，调用 `case.delete` / `case.batch_delete` 继续同一 `previewId`。按关联用户当前用例删除权限校验，最多100个目标版本，默认只处理 CURRENT；ALL 必须明确指定。不要代替用户确认。恢复使用 `case.restore` 并校验关联用户当前恢复权限，不会恢复已停止任务。
 - `functional.archive.prepare` 接受已结束 TASK 或已接收 SUBMISSION 的来源 ID；`archive.get` 查看独立归档状态，失败后 `archive.retry` 不重新执行测试。按关联用户当前项目来源读取及归档权限校验。归档仍明确保留 `AGENT_REPORTED / STRUCTURE_ONLY_V1`，不代表独立业务核验。
 - 有真实可复用业务数据时调用 `functional.archive.data`，每条提供 `sourceObjectId`、`reuseConditions`、`cleanupStatus` 和 `values`，另需项目文件新增权限。没有实际数据时不创建空数据资产。相同内容重放不会重复生成文档或数据集；不同内容不能覆盖同一次运行的原始归档。
@@ -226,7 +226,7 @@ powershell -ExecutionPolicy Bypass -File scripts/pack-metersphere-mcp.ps1
 平台创建 Token 时保留项目范围配置；执行、用例及附件操作统一继承关联用户当前角色，无需再选择功能权限预设。
 
 1. contract 可选，用于获取步骤及支持范围；无需维护 contentHash/policyHash，stepNum 是原步骤数组从1开始的位置。
-2. 执行后保存真实观察，使用 functional.execution.evidence.upload 或 import_url 上传至少一张本次用例图片，不要求逐步配图。Node 可用 filePath，原生使用 base64；PNG/JPEG 单文件最多5MiB、最低64乘64像素、最多2000万像素。暂存24小时，单Token有效暂存额度50MiB。
+2. 执行后保存真实观察，使用 functional.execution.evidence.upload 或 import_url 上传至少一张本次用例图片，不要求逐步配图。Node 与原生工具均使用 base64，不读取本地路径；PNG/JPEG 单文件最多5MiB、最低64乘64像素、最多2000万像素。暂存24小时，单Token有效暂存额度50MiB。
 3. submit 顶层传 evidenceIds（1～10张），每步传 stepNum、actual、SUCCESS或ERROR；不用每步 evidenceIds。原步骤不可遗漏，允许额外和重复记录。旧步骤级证据兼容合并去重。附件与结果同事务发布。
 4. execution.get 回读结果；attachments.list 查文件标识，functional.attachment.read 读取图片，历史图片可传 submissionId。响应丢失用 operation.get 按原 requestId 查询；NOT_FOUND 不证明未执行，不要换新 key 重做。
 

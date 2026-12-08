@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { open } from "node:fs/promises";
 import type { MeterSphereClient } from "../client.js";
 import { searchFunctionalCasesInputSchema } from "./searchFunctionalCases.js";
 
@@ -22,27 +21,7 @@ export const caseLibraryTools = [
   tool("metersphere.functional.archive.get","Read archive status and document/dataset references. PENDING/FAILED is not a completed archive.",{projectId:id,archiveId:id}),
   tool("metersphere.functional.archive.retry","Retry failed archival without rerunning the test or changing its result.",{projectId:id,archiveId:id}),
   tool("metersphere.functional.archive.data","Archive actual reusable business data after obtaining archiveId. Do not fabricate data. Each record requires source object, reuse conditions and cleanup status; values are field-redacted. Additional project file-add permission is required. Same records replay; different records cannot overwrite the original.",{projectId:id,archiveId:id,records:z.array(z.object({sourceObjectId:z.string().min(1).max(2000),reuseConditions:z.string().min(1).max(2000),cleanupStatus:z.string().min(1).max(2000),values:z.record(z.string(),z.unknown())}).strict()).min(1).max(500)}),
-  {
-    name: "metersphere.functional.import.precheck",
-    description: "Freeze an Excel/XMind import before committing. Maximum 10000 logical cases/50 MiB, expires in 24h. Requires the current user role permission for case import; cover defaults false. Inspect per-item report, then use import.commit.",
-    inputSchema: { projectId:id, versionId:id.optional(), moduleId:id.optional(), cover:z.boolean().optional(), requestId:z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/), fileName:z.string().min(1).max(255), filePath:z.string().min(1).optional(), base64:z.string().min(1).max(69905068).optional() },
-    handler: async (client:MeterSphereClient,args:Record<string,unknown>) => {
-      if(Boolean(args.filePath)===Boolean(args.base64))throw new Error("Provide exactly one of filePath or base64");
-      const {filePath,...payload}=args;
-      if(filePath) {
-        const file=await open(String(filePath),"r");
-        try {
-          const stat=await file.stat();
-          if(!stat.isFile()||stat.size<1||stat.size>52428800)throw new Error("Expected a regular file of at most 50 MiB");
-          const bytes=Buffer.alloc(stat.size+1);let offset=0;
-          while(offset<bytes.length){const result=await file.read(bytes,offset,bytes.length-offset,null);if(!result.bytesRead)break;offset+=result.bytesRead;}
-          if(offset!==stat.size)throw new Error("File changed while reading; retry with a stable file");
-          payload.base64=bytes.subarray(0,offset).toString("base64");
-        }finally{await file.close();}
-      }
-      return client.callNativeTool("metersphere.functional.import.precheck",payload);
-    },
-  },
+  tool("metersphere.functional.import.precheck", "Freeze a base64-encoded Excel/XMind import before committing. Maximum 10000 logical cases/50 MiB, expires in 24h. Requires the current user role permission for case import; cover defaults false. Inspect per-item report, then use import.commit.", { projectId:id, versionId:id.optional(), moduleId:id.optional(), cover:z.boolean().optional(), requestId:z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/), fileName:z.string().min(1).max(255), base64:z.string().min(1).max(69905068) }),
   tool("metersphere.functional.import.get","Read durable import state and paginated item results; PENDING is not success.",{jobId:id,current:z.number().int().positive().optional(),pageSize:z.number().int().min(1).max(100).optional()}),
   tool("metersphere.functional.import.followup.options","List explicitly linked plan/review groups for this import.",{jobId:id}),
   tool("metersphere.functional.import.followup.retry","Retry frozen plan/review followup without importing successful rows again.",{jobId:id}),
@@ -60,27 +39,7 @@ export const caseLibraryTools = [
     projectId: id, purpose: z.enum(["CASE_DETAIL", "CASE_COMMENT"]), fileName: z.string().min(1).max(200),
     contentType: z.string().min(1).max(128), size: z.number().int().min(1).max(5242880), sha256: z.string().regex(/^[a-fA-F0-9]{64}$/), requestId,
   }),
-  {
-    name: "metersphere.functional.attachment.upload.complete",
-    description: "Complete a prepared ordinary attachment upload with local filePath or base64. Returns a temporary attachmentId for attachment.attach/comment.create; max 5 MiB.",
-    inputSchema: { uploadId: id, fileName: z.string().min(1).max(200), contentType: z.string().min(1).max(128), filePath: z.string().min(1).optional(), base64: z.string().min(1).max(6990508).optional() },
-    handler: async (client: MeterSphereClient, args: Record<string, unknown>) => {
-      if (Boolean(args.filePath) === Boolean(args.base64)) throw new Error("Provide exactly one of filePath or base64");
-      const { filePath, ...payload } = args;
-      if (filePath) {
-        const file = await open(String(filePath), "r");
-        try {
-          const stat = await file.stat();
-          if (!stat.isFile() || stat.size < 1 || stat.size > 5242880) throw new Error("Expected a regular file of at most 5 MiB");
-          const buffer = Buffer.alloc(5242881); let offset = 0;
-          while (offset < buffer.length) { const part = await file.read(buffer, offset, buffer.length-offset, null); if (!part.bytesRead) break; offset += part.bytesRead; }
-          if (offset !== stat.size || offset > 5242880) throw new Error("File changed while reading; prepare the upload again");
-          payload.base64 = buffer.subarray(0,offset).toString("base64");
-        } finally { await file.close(); }
-      }
-      return client.callNativeTool("metersphere.functional.attachment.upload.complete", payload);
-    },
-  },
+  tool("metersphere.functional.attachment.upload.complete", "Complete a prepared ordinary attachment upload with base64 content. Returns a temporary attachmentId for attachment.attach/comment.create; max 5 MiB.", { uploadId: id, fileName: z.string().min(1).max(200), contentType: z.string().min(1).max(128), base64: z.string().min(1).max(6990508) }),
   tool("metersphere.functional.snapshot.create", "Freeze a complete case-library query for 15 minutes (10000 cases/50 MiB). Returns first page and snapshotId. Ordinary search remains live.", {
     query: z.object(searchFunctionalCasesInputSchema).strict(),
   }),
@@ -90,32 +49,7 @@ export const caseLibraryTools = [
   tool("metersphere.functional.snapshot.release", "Release your temporary extraction snapshot without deleting cases.", { snapshotId: id }),
   tool("metersphere.functional.execution.contract", "Read case steps, contentHash and global policyHash. Structure-only direct execution: Agent reports SUCCESS/ERROR; no expected-text comparison. Original positions must all be covered; extra and repeated positions are retained.", resource),
   tool("metersphere.functional.execution.get", "Read step outcomes, evidence mapping and the frozen global policy of a submitted execution.", { ...resource, submissionId: id }),
-  {
-    name: "metersphere.functional.execution.evidence.upload",
-    description: "Stage case evidence: one image covers all steps; legacy hash/step fields optional. from a local PNG/JPEG filePath or base64 (max 5 MiB). Requires current user case execution and evidence permissions; published only after submit passes the gate.",
-    inputSchema: { ...resource, contentHash: z.string().length(64).optional(), stepNum: z.number().int().min(1).max(1000).optional(), purpose: z.enum(["BEFORE_STEP", "AFTER_STEP"]).optional(), fileName: z.string().min(1).max(200), contentType: z.enum(["image/png", "image/jpeg"]), filePath: z.string().min(1).optional(), base64: z.string().min(1).max(6990508).optional(), requestId },
-    handler: async (client: MeterSphereClient, args: Record<string, unknown>) => {
-      if (Boolean(args.filePath) === Boolean(args.base64)) throw new Error("Provide exactly one of filePath or base64");
-      const { filePath, ...payload } = args;
-      if (filePath) {
-        const file = await open(String(filePath), "r");
-        try {
-          const stat = await file.stat();
-          if (!stat.isFile() || stat.size < 1 || stat.size > 5242880) throw new Error("Evidence must be a regular file of 1 byte to 5 MiB");
-          const bytes = Buffer.alloc(stat.size + 1);
-          let offset = 0;
-          while (offset < bytes.length) {
-            const { bytesRead } = await file.read(bytes, offset, bytes.length - offset, offset);
-            if (bytesRead === 0) break;
-            offset += bytesRead;
-          }
-          if (offset !== stat.size) throw new Error("Evidence changed while reading; retry with a stable file");
-          payload.base64 = bytes.subarray(0, offset).toString("base64");
-        } finally { await file.close(); }
-      }
-      return client.callNativeTool("metersphere.functional.execution.evidence.upload", payload);
-    },
-  },
+  tool("metersphere.functional.execution.evidence.upload", "Stage base64-encoded PNG/JPEG case evidence (max 5 MiB): one image covers all steps; legacy hash/step fields are optional. Requires current user case execution and evidence permissions; published only after submit passes the gate.", { ...resource, contentHash: z.string().length(64).optional(), stepNum: z.number().int().min(1).max(1000).optional(), purpose: z.enum(["BEFORE_STEP", "AFTER_STEP"]).optional(), fileName: z.string().min(1).max(200), contentType: z.enum(["image/png", "image/jpeg"]), base64: z.string().min(1).max(6990508), requestId }),
   tool("metersphere.functional.execution.submit", "Validate original-step coverage and evidence structure; retain extra/repeated positions. Agent reports SUCCESS/ERROR without expected-text comparison or content review. Any ERROR makes the case ERROR. ACCEPTED/PUBLISHED means structure accepted, not execution verified. Same requestId retries safely.", {
     ...resource, sessionId: id.optional(), contentHash: z.string().length(64).optional(), policyHash: z.string().length(64).optional(), requestId, evidenceIds: z.array(id).min(1).max(10).optional(),
     steps: z.array(z.object({ stepNum: z.number().int().min(1).max(1000), actual: z.string().min(1).max(20000), result: z.enum(["SUCCESS", "ERROR"]), evidenceIds: z.array(id).max(10).optional() }).strict()).min(1).max(1000),
