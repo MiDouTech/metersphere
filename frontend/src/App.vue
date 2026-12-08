@@ -10,7 +10,6 @@
 
   import MsSysUpgradeTip from '@/components/pure/ms-sys-upgrade-tip/index.vue';
 
-  import { saveBaseUrl } from '@/api/modules/setting/config';
   import { GetPlatformIconUrl } from '@/api/requrls/setting/config';
   import useLocale from '@/locale/useLocale';
   import { WHITE_LIST } from '@/router/constants';
@@ -20,7 +19,7 @@
   import useLicenseStore from '@/store/modules/setting/license';
   import { getQueryVariable, getUrlParameterWidthRegExp } from '@/utils';
   import { setLoginExpires, setLongType, setToken } from '@/utils/auth';
-  import { getLocalStorage, setLocalStorage } from '@/utils/local-storage';
+  import { setLocalStorage } from '@/utils/local-storage';
   import { setFavicon, watchStyle, watchTheme } from '@/utils/theme';
 
   import { getLarkCallback, getLarkSuiteCallback, getPublicKeyRequest } from './api/modules/user';
@@ -63,11 +62,6 @@
       if (licenseStore.hasLicense()) {
         appStore.initPageConfig(); // 初始化页面配置
       }
-      // 项目初始化时需要获取基础设置信息，看当前站点 url是否为系统内置默认地址，如果是需要替换为当前项目部署的 url 地址
-      const isInitUrl = getLocalStorage('isInitUrl'); // 是否已经初始化过 url
-      if (isInitUrl === 'true') return;
-      await saveBaseUrl(window.location.origin);
-      setLocalStorage('isInitUrl', 'true'); // 设置已经初始化过 url，避免重复初始化
     } catch (error) {
       // eslint-disable-next-line no-console
       console.log(error);
