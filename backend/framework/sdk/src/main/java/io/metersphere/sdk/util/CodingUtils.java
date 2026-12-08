@@ -143,11 +143,11 @@ public class CodingUtils {
             IvParameterSpec iv1 = new IvParameterSpec(iv.getBytes());
             cipher.init(Cipher.DECRYPT_MODE, secretKeySpec, iv1);
             byte[] encrypted1 = Base64.decodeBase64(src);
+            if (!StringUtils.equals(src, Base64.encodeBase64String(encrypted1))) {
+                throw new IllegalArgumentException("ciphertext is not canonical Base64");
+            }
             byte[] original = cipher.doFinal(encrypted1);
             return new String(original, UTF_8);
-        } catch (BadPaddingException | IllegalBlockSizeException e) {
-            // 解密的原字符串为非加密字符串，则直接返回原字符串
-            return src;
         } catch (Exception e) {
             throw new RuntimeException("decrypt error，please check parameters", e);
         }
