@@ -897,8 +897,12 @@ public class ApiExecuteService {
 
     public void downloadFile(String taskItemId, FileRequest fileRequest, HttpServletResponse response) throws Exception {
         if (BooleanUtils.isTrue(stringRedisTemplate.hasKey(taskItemId))) {
-            FileRepository repository = StringUtils.isBlank(fileRequest.getStorage()) ? FileCenter.getDefaultRepository()
-                    : FileCenter.getRepository(fileRequest.getStorage());
+            String storage = StringUtils.defaultIfBlank(fileRequest.getStorage(), StorageType.MINIO.name());
+            if (!StringUtils.equalsAnyIgnoreCase(storage, StorageType.MINIO.name(), StorageType.GIT.name())) {
+                LogUtils.warn("Execution resource file download rejected: unsupported storage");
+                throw new MSException(Translator.get("invalid_parameter"));
+            }
+            FileRepository repository = FileCenter.getRepository(storage);
             write2Response(repository.getFileAsStream(fileRequest), response);
         }
     }
