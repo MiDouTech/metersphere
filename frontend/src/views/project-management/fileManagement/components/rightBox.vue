@@ -153,7 +153,8 @@
         <template #item="{ item, index }">
           <MsThumbnailCard
             :type="item.fileType"
-            :url="`${CompressImgUrl}/${userStore.id}/${item.id}`"
+            :url-loader="getCompressedFilePreview"
+            :url-loader-id="item.id"
             :footer-text="item.name"
             :more-actions="item.fileType === 'jar' ? getJarFileActions(item) : normalFileActions"
             @click="openFileDetail(item.id, index)"
@@ -400,6 +401,7 @@
     batchMoveFile,
     deleteFile,
     downloadFile,
+    getCompressedFilePreview,
     getFileList,
     getFileTypes,
     getRepositories,
@@ -407,7 +409,6 @@
     toggleJarFileStatus,
     uploadFile,
   } from '@/api/modules/project-management/fileManagement';
-  import { CompressImgUrl } from '@/api/requrls/project-management/fileManagement';
   import { useI18n } from '@/hooks/useI18n';
   import useModal from '@/hooks/useModal';
   import useTableStore from '@/hooks/useTableStore';

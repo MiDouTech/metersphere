@@ -1053,13 +1053,13 @@ public class FileManagementControllerTests extends BaseTest {
         List<FileInformationResponse> fileList = JSON.parseArray(JSON.toJSONString(pageResult.getList()), FileInformationResponse.class);
 
         for (FileInformationResponse fileDTO : fileList) {
-            MvcResult originalResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, "admin", fileDTO.getId()), null);
+            MvcResult originalResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, fileDTO.getId()), null);
             Assertions.assertTrue(originalResult.getResponse().getContentAsByteArray().length > 0);
             MvcResult compressedResult;
             if (StringUtils.equalsIgnoreCase(fileDTO.getFileType(), "svg")) {
-                compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, "admin", fileDTO.getId()), MediaType.valueOf("image/svg+xml"));
+                compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, fileDTO.getId()), MediaType.valueOf("image/svg+xml"));
             } else {
-                compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, "admin", fileDTO.getId()), null);
+                compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, fileDTO.getId()), null);
             }
 
             byte[] fileBytes = compressedResult.getResponse().getContentAsByteArray();
@@ -1077,15 +1077,15 @@ public class FileManagementControllerTests extends BaseTest {
         //测试重复获取
         FileInformationResponse testFileDTO = null;
         for (FileInformationResponse fileDTO : fileList) {
-            MvcResult originalResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, "admin", fileDTO.getId()), null);
+            MvcResult originalResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, fileDTO.getId()), null);
             Assertions.assertTrue(originalResult.getResponse().getContentAsByteArray().length > 0);
 
             MvcResult compressedResult;
             if (StringUtils.equalsIgnoreCase(fileDTO.getFileType(), "svg")) {
-                compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, "admin", fileDTO.getId()), MediaType.valueOf("image/svg+xml"));
+                compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, fileDTO.getId()), MediaType.valueOf("image/svg+xml"));
             } else {
                 testFileDTO = fileDTO;
-                compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, "admin", fileDTO.getId()), null);
+                compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, fileDTO.getId()), null);
             }
             byte[] fileBytes = compressedResult.getResponse().getContentAsByteArray();
             if (TempFileUtils.isImage(fileDTO.getFileType())) {
@@ -1108,7 +1108,7 @@ public class FileManagementControllerTests extends BaseTest {
         fileService.deleteFile(fileRequest);
         TempFileUtils.deleteTmpFile(testFileDTO.getId());
 
-        MvcResult compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, "admin", testFileDTO.getId()), null);
+        MvcResult compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, testFileDTO.getId()), null);
         byte[] fileBytes = compressedResult.getResponse().getContentAsByteArray();
         Assertions.assertTrue(fileBytes.length > 0);
 
@@ -1118,25 +1118,27 @@ public class FileManagementControllerTests extends BaseTest {
         fileService.deleteFile(fileRequest);
         TempFileUtils.deleteTmpFile(testFileDTO.getId());
 
-        compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, "admin", testFileDTO.getId()), null);
+        compressedResult = this.requestGetDownloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, testFileDTO.getId()), null);
         fileBytes = compressedResult.getResponse().getContentAsByteArray();
         Assertions.assertEquals(fileBytes.length, 0);
 
         //文件不存在（原图、缩略图两个接口校验）
-        mockMvc.perform(getRequestBuilder(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, "admin", IDGenerator.nextNum())))
+        mockMvc.perform(getRequestBuilder(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, IDGenerator.nextNum())))
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(businessError(io.metersphere.sdk.util.Translator.get("file.not.exist")));
-        mockMvc.perform(getRequestBuilder(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, "admin", IDGenerator.nextNum())))
+        mockMvc.perform(getRequestBuilder(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, IDGenerator.nextNum())))
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(businessError(Translator.get("file.not.exist")));
 
-        //用户不存在（原图、缩略图两个接口校验）
-        mockMvc.perform(getRequestBuilder(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, IDGenerator.nextNum(), picFileId)))
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(businessError(Translator.get("http_result_forbidden")));
-        mockMvc.perform(getRequestBuilder(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, IDGenerator.nextNum(), picFileId)))
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(businessError(Translator.get("http_result_forbidden")));
+        //预览接口必须使用认证会话，旧的用户身份路径不再映射
+        mockMvc.perform(MockMvcRequestBuilders.get(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, picFileId)))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(MockMvcRequestBuilders.get(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, picFileId)))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(getRequestBuilder("/file/preview/compressed/admin/" + picFileId))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(getRequestBuilder("/file/preview/original/admin/" + picFileId))
+                .andExpect(status().isNotFound());
     }
 
 

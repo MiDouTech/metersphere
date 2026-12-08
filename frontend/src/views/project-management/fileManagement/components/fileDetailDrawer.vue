@@ -69,7 +69,8 @@
                 <MsThumbnailCard
                   :mode="detail.storage === 'GIT' ? 'default' : 'hover'"
                   :type="detail.fileType || ''"
-                  :url="`${CompressImgUrl}/${userStore.id}/${detail.id}`"
+                  :url-loader="getCompressedFilePreview"
+                  :url-loader-id="detail.id"
                   :footer-text="detail.storage === 'GIT' ? undefined : t('project.fileManagement.replaceFile')"
                   :use-upload="detail.storage !== 'GIT'"
                   @change="handleFileChange"
@@ -126,7 +127,7 @@
                         direction="vertical"
                         class="mx-[8px] min-h-[12px] rounded-[var(--border-radius-small)]"
                       />
-                      <MsButton class="ml-0" @click="previewVisible = true">
+                      <MsButton class="ml-0" :loading="previewLoading" @click="handlePreview(detail)">
                         {{ t('common.preview') }}
                       </MsButton>
                     </template>
@@ -212,13 +213,13 @@
           </div>
         </div>
       </div>
-      <a-image-preview v-model:visible="previewVisible" :src="`${OriginImgUrl}/${userStore.id}/${detail.id}`" />
+      <a-image-preview v-model:visible="previewVisible" :src="originalPreviewUrl" />
     </template>
   </MsDetailDrawer>
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue';
+  import { computed, onBeforeUnmount, ref, watch } from 'vue';
   import { Message } from '@arco-design/web-vue';
   import dayjs from 'dayjs';
 
@@ -236,21 +237,21 @@
   import {
     downloadFile,
     getAssociationList,
+    getCompressedFilePreview,
     getFileDetail,
     getFileHistoryList,
+    getOriginalFilePreview,
     reuploadFile,
     toggleJarFileStatus,
     updateFile,
     updateRepositoryFile,
     upgradeAssociation,
   } from '@/api/modules/project-management/fileManagement';
-  import { CompressImgUrl, OriginImgUrl } from '@/api/requrls/project-management/fileManagement';
   import { associateFileSourceLocaleMap } from '@/config/fileManagement';
   import { useI18n } from '@/hooks/useI18n';
   import useLocale from '@/locale/useLocale';
   import router from '@/router';
   import { useAppStore } from '@/store';
-  import useUserStore from '@/store/modules/user';
   import { downloadByteFile, formatFileSize } from '@/utils';
   import { hasAnyPermission } from '@/utils/permission';
 
@@ -271,7 +272,6 @@
 
   const { t } = useI18n();
   const { currentLocale } = useLocale();
-  const userStore = useUserStore();
   const appStore = useAppStore();
 
   const innerVisible = ref(false);
@@ -349,6 +349,56 @@
   }
 
   const previewVisible = ref(false);
+  const previewLoading = ref(false);
+  const originalPreviewUrl = ref('');
+  let previewLoadVersion = 0;
+
+  function releaseOriginalPreview() {
+    if (originalPreviewUrl.value) {
+      URL.revokeObjectURL(originalPreviewUrl.value);
+      originalPreviewUrl.value = '';
+    }
+  }
+
+  function originalImageMediaType(fileType: string) {
+    const mediaTypes: Record<string, string> = {
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+      svg: 'image/svg+xml',
+      webp: 'image/webp',
+      gif: 'image/gif',
+      bmp: 'image/bmp',
+      ico: 'image/x-icon',
+    };
+    return mediaTypes[fileType.toLowerCase()] || 'application/octet-stream';
+  }
+
+  async function handlePreview(detail: FileDetail) {
+    const currentVersion = ++previewLoadVersion;
+    releaseOriginalPreview();
+    try {
+      previewLoading.value = true;
+      const content = await getOriginalFilePreview(detail.id);
+      if (currentVersion !== previewLoadVersion) return;
+      const blob = new Blob([content], { type: originalImageMediaType(detail.fileType) });
+      originalPreviewUrl.value = URL.createObjectURL(blob);
+      previewVisible.value = true;
+    } catch {
+      Message.error(t('api.apiRequestFailed'));
+    } finally {
+      if (currentVersion === previewLoadVersion) previewLoading.value = false;
+    }
+  }
+
+  watch(previewVisible, (visible) => {
+    if (!visible) releaseOriginalPreview();
+  });
+
+  onBeforeUnmount(() => {
+    previewLoadVersion += 1;
+    releaseOriginalPreview();
+  });
 
   async function addFileTag(val: string, item: Description) {
     await updateFile({
@@ -559,6 +609,10 @@
   }
 
   function loadedFile(detail: FileDetail) {
+    previewLoadVersion += 1;
+    previewLoading.value = false;
+    previewVisible.value = false;
+    releaseOriginalPreview();
     innerFileId.value = detail.id;
     fileType.value = detail.fileType;
     renameTitle.value = detail.name;
