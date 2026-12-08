@@ -160,6 +160,6 @@ flowchart LR
 - 单测 14 passed（含新增 CASE_WRITE 隔离）  
 - MCP build 通过；Tool 数 18  
 - 新增 `scripts/verify-agent-conversation-loop.ps1`  
-- fixture 增加 `msat_demo_agent_all_token_01`（AGENT_ALL）  
+- fixture 增加导入时随机生成且一小时过期的 AGENT_ALL Token  
 - **阻塞**：本地/生产 Agent health 均不可达，E2E 六项未勾选  
 

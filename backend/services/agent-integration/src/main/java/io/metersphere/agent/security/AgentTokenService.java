@@ -9,9 +9,16 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.Set;
+
 @Service
 public class AgentTokenService {
     private static final BCryptPasswordEncoder TOKEN_SECRET_ENCODER = new BCryptPasswordEncoder(12);
+    private static final Set<String> COMPROMISED_FIXTURE_TOKEN_IDS = Set.of(
+            "agent-token-demo-001",
+            "agent-token-demo-read",
+            "agent-token-demo-all"
+    );
 
     @Resource
     private AgentTokenMapper agentTokenMapper;
@@ -43,7 +50,7 @@ public class AgentTokenService {
         if (agentToken == null) {
             agentToken = agentTokenMapper.selectByTokenHash(DigestUtils.sha256Hex(token));
         }
-        if (agentToken == null) {
+        if (agentToken == null || COMPROMISED_FIXTURE_TOKEN_IDS.contains(agentToken.getId())) {
             return null;
         }
         if (!Boolean.TRUE.equals(agentToken.getEnable())

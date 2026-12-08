@@ -4,23 +4,32 @@
 
 .DESCRIPTION
   验证 health / 认证 / search / modules / submit / OpenAPI agent 分组。
-  前置：MeterSphere 后端已启动，Flyway 已迁移，fixture Token 已导入。
+  前置：MeterSphere 后端已启动，Flyway 已迁移，并显式提供可写用户与无回写权限用户的 Token。
 
 .EXAMPLE
-  .\scripts\verify-agent-api.ps1
+  $env:MS_AGENT_TOKEN = "<one-time-token>"
+  $env:MS_AGENT_TOKEN_READONLY = "<one-time-readonly-token>"
   .\scripts\verify-agent-api.ps1 -ProjectId 100001100001 -BaseUrl http://localhost:8081
 #>
 param(
     [string]$BaseUrl = "http://127.0.0.1:8081",
     [string]$ProjectId = "100001100001",
-    # 优先环境变量；默认仅为本地 fixture 演示值，禁止用于生产
-    [string]$Token = $(if ($env:MS_AGENT_TOKEN) { $env:MS_AGENT_TOKEN } else { "msat_demo_token_for_local_testing_01" }),
-    [string]$ReadOnlyToken = $(if ($env:MS_AGENT_TOKEN_READONLY) { $env:MS_AGENT_TOKEN_READONLY } else { "msat_demo_readonly_token_01" })
+    [string]$Token = $(if ($env:MS_AGENT_TOKEN) { $env:MS_AGENT_TOKEN } else { "" }),
+    [string]$ReadOnlyToken = $(if ($env:MS_AGENT_TOKEN_READONLY) { $env:MS_AGENT_TOKEN_READONLY } else { "" })
 )
 
 $ErrorActionPreference = "Continue"
 $passed = 0
 $failed = 0
+
+if (-not $Token) {
+    Write-Error "请通过 -Token 或 MS_AGENT_TOKEN 显式提供 Agent Token"
+    exit 1
+}
+if (-not $ReadOnlyToken) {
+    Write-Error "请通过 -ReadOnlyToken 或 MS_AGENT_TOKEN_READONLY 显式提供无回写权限用户的 Agent Token"
+    exit 1
+}
 
 function Assert-Status {
     param([string]$Name, [scriptblock]$Block, [int]$Expected)

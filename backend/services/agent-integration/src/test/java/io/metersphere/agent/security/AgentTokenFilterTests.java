@@ -76,7 +76,7 @@ class AgentTokenFilterTests {
     @Test
     void isAgentTokenCallShouldDetectBearerMsatToken() {
         HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getHeader("Authorization")).thenReturn("Bearer msat_demo_token_for_local_testing_01");
+        when(request.getHeader("Authorization")).thenReturn("Bearer msat_example_secret");
 
         Assertions.assertTrue(AgentTokenFilter.isAgentTokenCall(request));
     }
@@ -84,7 +84,7 @@ class AgentTokenFilterTests {
     @Test
     void isAgentTokenCallShouldRejectMissingBearerPrefix() {
         HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getHeader("Authorization")).thenReturn("msat_demo_token_for_local_testing_01");
+        when(request.getHeader("Authorization")).thenReturn("msat_example_secret");
 
         Assertions.assertFalse(AgentTokenFilter.isAgentTokenCall(request));
     }

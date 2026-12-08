@@ -17,7 +17,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class AgentTokenServiceTests {
 
-    private static final String RAW_TOKEN = "msat_demo_token_for_local_testing_01";
+    private static final String RAW_TOKEN = "synthetic-legacy-token";
 
     @InjectMocks
     private AgentTokenService agentTokenService;
@@ -57,6 +57,30 @@ class AgentTokenServiceTests {
 
         Assertions.assertNull(agentTokenService.validateBearerToken("Bearer msat_invalid"));
         Assertions.assertNull(agentTokenService.validateBearerToken(null));
+    }
+
+    @Test
+    void compromisedFixtureRecordsShouldBeRejected() {
+        for (String id : new String[]{"agent-token-demo-001", "agent-token-demo-read", "agent-token-demo-all"}) {
+            String rawToken = "synthetic-token-for-" + id;
+            AgentToken token = buildToken(AgentTokenScope.AGENT_ALL, null);
+            token.setId(id);
+            when(agentTokenMapper.selectByTokenHash(eq(DigestUtils.sha256Hex(rawToken)))).thenReturn(token);
+
+            Assertions.assertNull(agentTokenService.validateBearerToken("Bearer " + rawToken));
+        }
+    }
+
+    @Test
+    void generatedV2FixtureTokenShouldPassValidation() {
+        String publicId = "a1b2c3d4e5f6";
+        String rawSecret = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        AgentToken token = buildToken(AgentTokenScope.AGENT_ALL, System.currentTimeMillis() + 60_000);
+        token.setId("generated-fixture-token");
+        token.setSecretHash(DigestUtils.sha256Hex(rawSecret));
+        when(agentTokenMapper.selectByPublicId(eq(publicId))).thenReturn(token);
+
+        Assertions.assertSame(token, agentTokenService.validateBearerToken("Bearer msat_" + publicId + "_" + rawSecret));
     }
 
     private AgentToken buildToken(String scopes, Long expireTime) {
