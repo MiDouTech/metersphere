@@ -12,7 +12,10 @@ public class AgentRunnerDTO {
     private String contractVersion;
     private String status;
     private String operatingSystem;
+    private String runnerType;
+    private String networkZone;
     private String browserCapabilities;
+    private String browserTypes;
     private String environmentLabels;
     private String isolationMode;
     @JsonIgnore

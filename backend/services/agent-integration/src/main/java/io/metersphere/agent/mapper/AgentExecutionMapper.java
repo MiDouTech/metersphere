@@ -76,6 +76,9 @@ public interface AgentExecutionMapper {
     AgentExecutionTaskDTO selectQueuedTaskForRunner(@Param("organizationId") String organizationId,
                                                     @Param("runnerId") String runnerId, @Param("supportsV2") boolean supportsV2);
 
+    int countRunnerCredentialEligibility(@Param("taskId") String taskId,
+                                         @Param("runnerId") String runnerId);
+
     List<AgentExecutionTaskDTO> selectQueuedTasksForAgent(@Param("projectId") String projectId,
                                                           @Param("agentType") String agentType,
                                                           @Param("limit") int limit);
@@ -118,6 +121,12 @@ public interface AgentExecutionMapper {
     void insertHealing(AgentExecutionHealingDTO healing);
 
     void insertRunner(AgentRunnerDTO runner);
+
+    void insertRunnerProjectScope(@Param("runnerId") String runnerId,
+                                  @Param("projectId") String projectId,
+                                  @Param("credentialAccess") boolean credentialAccess,
+                                  @Param("approvedBy") String approvedBy,
+                                  @Param("createTime") long createTime);
 
     void insertRunnerLease(AgentRunnerLeaseDTO lease);
 

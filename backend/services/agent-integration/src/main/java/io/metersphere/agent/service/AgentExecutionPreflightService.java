@@ -393,10 +393,24 @@ public class AgentExecutionPreflightService {
     }
     private void assertRunner(String projectId,AgentExecutionPreflightRequest r,AgentEnvironmentProfileDTO env){
         if(AgentTaskOrigin.PERSONAL_MCP.equals(StringUtils.upperCase(r.getTaskOrigin())))return;
+        String runnerType=StringUtils.upperCase(r.getRunnerType());
+        if(env!=null&&!StringUtils.equals(runnerType,StringUtils.upperCase(env.getRunnerType())))throw new MSException("RUNNER_ENVIRONMENT_TYPE_MISMATCH");
         String org=jdbcTemplate.queryForObject("SELECT organization_id FROM project WHERE id=?",String.class,projectId);
-        List<Map<String,Object>> runners=jdbcTemplate.queryForList("SELECT browser_capabilities,browser_types,last_heartbeat_time FROM ai_runner WHERE organization_id=? AND status='ONLINE' AND runner_type=? AND active_count<max_concurrency AND last_heartbeat_time>=? AND (network_zone IS NULL OR network_zone=? OR ? IS NULL)",org,StringUtils.upperCase(r.getRunnerType()),System.currentTimeMillis()-90_000L,env==null?null:env.getNetworkZone(),env==null?null:env.getNetworkZone());
-        List<String> required=unique(r.getRequiredCapabilities()).stream().map(StringUtils::upperCase).toList();
-        boolean matched=runners.stream().anyMatch(row->{Set<String> available=new HashSet<>();available.addAll(jsonStrings(row.get("browser_capabilities")));available.addAll(jsonStrings(row.get("browser_types")));return available.containsAll(required);});
+        String networkZone=env==null?null:StringUtils.trimToNull(env.getNetworkZone());
+        List<Map<String,Object>> runners=jdbcTemplate.queryForList("""
+                SELECT r.browser_capabilities,r.browser_types,r.last_heartbeat_time
+                  FROM ai_runner r
+                  JOIN ai_runner_project_scope s ON s.runner_id=r.id AND s.project_id=?
+                 WHERE r.organization_id=? AND r.status='ONLINE' AND r.runner_type=?
+                   AND r.active_count<r.max_concurrency AND r.last_heartbeat_time>=?
+                   AND (? IS NULL OR r.network_zone=?)
+                   AND (?=FALSE OR s.credential_access=b'1')
+                """,projectId,org,runnerType,System.currentTimeMillis()-90_000L,networkZone,networkZone,
+                StringUtils.isNotBlank(r.getCredentialReferenceId()));
+        Set<String> required=new HashSet<>(unique(r.getRequiredCapabilities()).stream().map(StringUtils::upperCase).toList());
+        if(env!=null&&env.getRequiredCapabilities()!=null)required.addAll(env.getRequiredCapabilities().stream().map(StringUtils::upperCase).toList());
+        String browserType=StringUtils.upperCase(StringUtils.trimToNull(r.getBrowserType()));
+        boolean matched=runners.stream().anyMatch(row->{Set<String> capabilities=new HashSet<>(jsonStrings(row.get("browser_capabilities")));Set<String> browsers=new HashSet<>(jsonStrings(row.get("browser_types")));capabilities.addAll(browsers);return capabilities.containsAll(required)&&(browserType==null||browsers.contains(browserType));});
         if(!matched)throw new MSException("RUNNER_NOT_AVAILABLE_OR_CAPABILITY_MISMATCH");
     }
     private void validateRecipients(String origin,List<String> users,String projectId){

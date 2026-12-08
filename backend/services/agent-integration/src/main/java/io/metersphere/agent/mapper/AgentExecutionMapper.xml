@@ -184,7 +184,10 @@
         <result column="contract_version" property="contractVersion"/>
         <result column="status" property="status"/>
         <result column="operating_system" property="operatingSystem"/>
+        <result column="runner_type" property="runnerType"/>
+        <result column="network_zone" property="networkZone"/>
         <result column="browser_capabilities" property="browserCapabilities"/>
+        <result column="browser_types" property="browserTypes"/>
         <result column="environment_labels" property="environmentLabels"/>
         <result column="isolation_mode" property="isolationMode"/>
         <result column="auth_token_hash" property="authTokenHash"/>
@@ -295,7 +298,8 @@
                    WHEN r.last_heartbeat_time IS NULL THEN 'OFFLINE'
                    ELSE 'STALE'
                END AS status,
-               r.operating_system, r.browser_capabilities, r.environment_labels, r.isolation_mode,
+               r.operating_system, r.runner_type, r.network_zone, r.browser_capabilities, r.browser_types,
+               r.environment_labels, r.isolation_mode,
                r.max_concurrency,
                (SELECT COUNT(1) FROM ai_runner_lease l
                 WHERE l.runner_id = r.id AND l.status = 'ACTIVE' AND l.expire_time &gt;= #{now}) AS active_count,
@@ -396,18 +400,104 @@
         SELECT COUNT(*) FROM ai_execution_artifact WHERE task_id = #{taskId} AND status = 'AVAILABLE'
     </select>
 
+    <sql id="runnerTaskEligibility">
+          AND r.organization_id = t.organization_id
+          AND s.project_id = t.project_id
+          AND p.project_id = t.project_id
+          AND p.version = t.environment_profile_version
+          AND p.enabled = b'1'
+          AND UPPER(r.runner_type) = UPPER(p.runner_type)
+          AND (p.network_zone IS NULL OR p.network_zone = '' OR r.network_zone = p.network_zone)
+          AND (t.credential_reference_id IS NULL OR t.credential_reference_id = '' OR s.credential_access = b'1')
+          AND (t.browser_type IS NULL OR t.browser_type = '' OR EXISTS (
+                SELECT 1
+                  FROM JSON_TABLE(
+                        CASE WHEN JSON_VALID(r.browser_types) THEN r.browser_types ELSE '[]' END,
+                        '$[*]' COLUMNS (browser_type VARCHAR(64) PATH '$')
+                  ) runner_browser
+                 WHERE UPPER(runner_browser.browser_type) = UPPER(t.browser_type)
+          ))
+          AND NOT EXISTS (
+                SELECT 1
+                  FROM JSON_TABLE(
+                        CASE WHEN JSON_VALID(COALESCE(t.required_capabilities, '[]'))
+                             THEN COALESCE(t.required_capabilities, '[]')
+                             ELSE '["__INVALID_TASK_CAPABILITIES__"]' END,
+                        '$[*]' COLUMNS (capability VARCHAR(128) PATH '$')
+                  ) task_required
+                 WHERE NOT EXISTS (
+                       SELECT 1
+                         FROM JSON_TABLE(
+                               CASE WHEN JSON_VALID(r.browser_capabilities) THEN r.browser_capabilities ELSE '[]' END,
+                               '$[*]' COLUMNS (capability VARCHAR(128) PATH '$')
+                         ) runner_capability
+                        WHERE UPPER(runner_capability.capability) = UPPER(task_required.capability)
+                 )
+                   AND NOT EXISTS (
+                       SELECT 1
+                         FROM JSON_TABLE(
+                               CASE WHEN JSON_VALID(r.browser_types) THEN r.browser_types ELSE '[]' END,
+                               '$[*]' COLUMNS (capability VARCHAR(128) PATH '$')
+                         ) runner_browser_capability
+                        WHERE UPPER(runner_browser_capability.capability) = UPPER(task_required.capability)
+                 )
+          )
+          AND NOT EXISTS (
+                SELECT 1
+                  FROM JSON_TABLE(
+                        CASE WHEN JSON_VALID(COALESCE(p.required_capabilities, '[]'))
+                             THEN COALESCE(p.required_capabilities, '[]')
+                             ELSE '["__INVALID_ENVIRONMENT_CAPABILITIES__"]' END,
+                        '$[*]' COLUMNS (capability VARCHAR(128) PATH '$')
+                  ) environment_required
+                 WHERE NOT EXISTS (
+                       SELECT 1
+                         FROM JSON_TABLE(
+                               CASE WHEN JSON_VALID(r.browser_capabilities) THEN r.browser_capabilities ELSE '[]' END,
+                               '$[*]' COLUMNS (capability VARCHAR(128) PATH '$')
+                         ) runner_capability
+                        WHERE UPPER(runner_capability.capability) = UPPER(environment_required.capability)
+                 )
+                   AND NOT EXISTS (
+                       SELECT 1
+                         FROM JSON_TABLE(
+                               CASE WHEN JSON_VALID(r.browser_types) THEN r.browser_types ELSE '[]' END,
+                               '$[*]' COLUMNS (capability VARCHAR(128) PATH '$')
+                         ) runner_browser_capability
+                        WHERE UPPER(runner_browser_capability.capability) = UPPER(environment_required.capability)
+                 )
+          )
+    </sql>
+
     <select id="selectQueuedTaskForRunner" resultMap="taskMap">
-        SELECT * FROM ai_execution_task
-        WHERE organization_id = #{organizationId}
-          AND status = 'QUEUED'
-          AND executor_channel = 'MODEL_API_RUNNER'
-          AND (#{supportsV2} = TRUE OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(execution_contract) THEN execution_contract ELSE '{}' END,'$.contractVersion')),'v1') != 'v2')
-          AND attempt_count &lt; max_attempts
-          AND (timeout_at IS NULL OR timeout_at &gt; UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000)
-          AND (runner_id IS NULL OR runner_id = '' OR runner_id = #{runnerId})
-        ORDER BY create_time ASC, id ASC
+        SELECT t.*
+          FROM ai_execution_task t
+          JOIN ai_runner r ON r.id = #{runnerId}
+          JOIN ai_runner_project_scope s ON s.runner_id = r.id AND s.project_id = t.project_id
+          JOIN ai_environment_execution_profile p ON p.id = t.environment_profile_id
+         WHERE t.organization_id = #{organizationId}
+          AND t.status = 'QUEUED'
+          AND t.executor_channel = 'MODEL_API_RUNNER'
+          AND (#{supportsV2} = TRUE OR COALESCE(JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(t.execution_contract) THEN t.execution_contract ELSE '{}' END,'$.contractVersion')),'v1') != 'v2')
+          AND t.attempt_count &lt; t.max_attempts
+          AND (t.timeout_at IS NULL OR t.timeout_at &gt; UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000)
+          AND (t.runner_id IS NULL OR t.runner_id = '' OR t.runner_id = #{runnerId})
+          <include refid="runnerTaskEligibility"/>
+        ORDER BY t.create_time ASC, t.id ASC
         LIMIT 1
         FOR UPDATE SKIP LOCKED
+    </select>
+
+    <select id="countRunnerCredentialEligibility" resultType="int">
+        SELECT COUNT(1)
+          FROM ai_execution_task t
+          JOIN ai_runner r ON r.id = #{runnerId}
+          JOIN ai_runner_project_scope s ON s.runner_id = r.id AND s.project_id = t.project_id
+          JOIN ai_environment_execution_profile p ON p.id = t.environment_profile_id
+         WHERE t.id = #{taskId}
+           AND t.runner_id = r.id
+           AND s.credential_access = b'1'
+           <include refid="runnerTaskEligibility"/>
     </select>
     <select id="countTerminalSteps" resultType="int">
         SELECT COUNT(*) FROM ai_execution_step
@@ -588,14 +678,21 @@
 
     <insert id="insertRunner" parameterType="io.metersphere.agent.dto.AgentRunnerDTO">
         INSERT INTO ai_runner (
-            id, organization_id, name, runner_version, contract_version, status, operating_system,
-            browser_capabilities, environment_labels, isolation_mode, auth_token_hash, max_concurrency, active_count, last_heartbeat_time,
+            id, organization_id, name, runner_version, contract_version, runner_type, network_zone, status, operating_system,
+            browser_capabilities, browser_types, environment_labels, isolation_mode, auth_token_hash, max_concurrency, active_count, last_heartbeat_time,
             create_time, update_time, create_user, update_user
         ) VALUES (
-            #{id}, #{organizationId}, #{name}, #{runnerVersion}, #{contractVersion}, #{status}, #{operatingSystem},
-            #{browserCapabilities}, #{environmentLabels}, #{isolationMode}, #{authTokenHash}, #{maxConcurrency}, #{activeCount}, #{lastHeartbeatTime},
+            #{id}, #{organizationId}, #{name}, #{runnerVersion}, #{contractVersion}, #{runnerType}, #{networkZone}, #{status}, #{operatingSystem},
+            #{browserCapabilities}, #{browserTypes}, #{environmentLabels}, #{isolationMode}, #{authTokenHash}, #{maxConcurrency}, #{activeCount}, #{lastHeartbeatTime},
             #{createTime}, #{updateTime}, #{createUser}, #{updateUser}
         )
+    </insert>
+
+    <insert id="insertRunnerProjectScope">
+        INSERT INTO ai_runner_project_scope
+            (runner_id, project_id, credential_access, approved_by, create_time)
+        VALUES
+            (#{runnerId}, #{projectId}, #{credentialAccess}, #{approvedBy}, #{createTime})
     </insert>
 
     <insert id="insertRunnerLease" parameterType="io.metersphere.agent.dto.AgentRunnerLeaseDTO">
