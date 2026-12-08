@@ -18,6 +18,8 @@ import io.metersphere.system.mapper.OrgWecomSyncConfigMapper;
 import io.metersphere.system.service.UserLoginService;
 import io.metersphere.system.utils.SessionUtils;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -100,22 +102,22 @@ public class MiduoSsoApplicationService {
         return dto;
     }
 
-    public Map<String, String> createState() {
+    public Map<String, String> createState(HttpServletRequest request, HttpServletResponse response) {
         ensureEnabled();
-        return Map.of("state", miduoSsoStateService.generateState());
+        return Map.of("state", miduoSsoStateService.generateState(request, response));
     }
 
     /**
      * 回调：校验 state（一次性）→ validate exchange token → 匹配用户 → Shiro Session。
      * 禁止信任 URL 上的 mobile/name 等 PII。
      */
-    public SessionUser handleCallback(String token, String state) {
+    public SessionUser handleCallback(String token, String state, HttpServletRequest request) {
         ensureEnabled();
         MiduoSsoStatusDTO status = getStatus();
         if (!status.isReady()) {
             throw new MiduoSsoException(StringUtils.defaultIfBlank(status.getMessage(), "米多 SSO 未就绪"));
         }
-        miduoSsoStateService.consumeState(state);
+        miduoSsoStateService.consumeState(state, request);
         MiduoValidateResult validate = miduoSsoClient.validateLoginToken(token);
         User user = matchUser(validate.getWeworkUserid());
         SessionUser sessionUser = establishSession(user);
@@ -152,9 +154,9 @@ public class MiduoSsoApplicationService {
     /**
      * 生成 state 并返回登录桥 URL（新登录入口使用）。
      */
-    public Map<String, String> bridgeUrl() {
+    public Map<String, String> bridgeUrl(HttpServletRequest request, HttpServletResponse response) {
         ensureEnabled();
-        String state = miduoSsoStateService.generateState();
+        String state = miduoSsoStateService.generateState(request, response);
         return Map.of(
                 "url", miduoSsoClient.buildBridgeUrl(state),
                 "state", state
