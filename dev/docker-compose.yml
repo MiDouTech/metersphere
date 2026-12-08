@@ -4,11 +4,11 @@ services:
     container_name: ms-dev-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: Password123@mysql
+      MYSQL_ROOT_PASSWORD: ${MS_DEV_MYSQL_ROOT_PASSWORD:?Run scripts/initialize-dev-secrets.ps1 first}
       MYSQL_DATABASE: metersphere
       TZ: Asia/Shanghai
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_general_ci
@@ -18,7 +18,7 @@ services:
     volumes:
       - ms-dev-mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pPassword123@mysql"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -27,11 +27,13 @@ services:
     image: redis:7.2-alpine
     container_name: ms-dev-redis
     restart: unless-stopped
-    command: redis-server --requirepass Password123@redis
+    environment:
+      REDIS_PASSWORD: ${MS_DEV_REDIS_PASSWORD:?Run scripts/initialize-dev-secrets.ps1 first}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "Password123@redis", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -42,11 +44,11 @@ services:
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: admin
-      MINIO_ROOT_PASSWORD: Password123@minio
+      MINIO_ROOT_USER: ${MS_DEV_MINIO_ROOT_USER:?Run scripts/initialize-dev-secrets.ps1 first}
+      MINIO_ROOT_PASSWORD: ${MS_DEV_MINIO_ROOT_PASSWORD:?Run scripts/initialize-dev-secrets.ps1 first}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - ms-dev-minio-data:/data
     healthcheck:
@@ -72,7 +74,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server 127.0.0.1:9092 --list || exit 1"]
       interval: 15s

@@ -5,20 +5,23 @@ param(
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $ComposeFile = Join-Path $ProjectRoot "dev\docker-compose.yml"
+$SecretsFile = Join-Path $ProjectRoot "dev\.env"
+
+& (Join-Path $PSScriptRoot "initialize-dev-secrets.ps1")
 
 if ($Stop) {
     Write-Host "Stopping local dependencies..."
-    docker compose -f $ComposeFile down
+    docker compose --env-file $SecretsFile -f $ComposeFile down
     exit 0
 }
 
 Write-Host "Starting local dependencies (MySQL, Redis, Kafka, MinIO)..."
-docker compose -f $ComposeFile up -d
+docker compose --env-file $SecretsFile -f $ComposeFile up -d
 
 Write-Host "Waiting for services to become healthy..."
 $deadline = (Get-Date).AddMinutes(3)
 while ((Get-Date) -lt $deadline) {
-    $ps = docker compose -f $ComposeFile ps --format json | ConvertFrom-Json
+    $ps = docker compose --env-file $SecretsFile -f $ComposeFile ps --format json | ConvertFrom-Json
     $unhealthy = @($ps | Where-Object { $_.Health -and $_.Health -ne "healthy" })
     if ($unhealthy.Count -eq 0) {
         Write-Host "All services are healthy."
@@ -29,7 +32,8 @@ while ((Get-Date) -lt $deadline) {
 
 Write-Host ""
 Write-Host "Services:"
-Write-Host "  MySQL  : localhost:3306 (root / Password123@mysql, db=metersphere)"
-Write-Host "  Redis  : localhost:6379 (Password123@redis)"
+Write-Host "  MySQL  : localhost:3306 (root, db=metersphere)"
+Write-Host "  Redis  : localhost:6379"
 Write-Host "  Kafka  : localhost:9092"
-Write-Host "  MinIO  : http://localhost:9000 (admin / Password123@minio, console :9001)"
+Write-Host "  MinIO  : http://localhost:9000 (console :9001)"
+Write-Host "  Credentials are stored privately in dev\.env."
