@@ -7,6 +7,8 @@ import io.metersphere.system.dto.sso.miduo.MiduoSsoStatusDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,17 +44,18 @@ public class MiduoSsoAuthController {
 
     @GetMapping("/state")
     @Operation(summary = "生成 state（CSRF）")
-    public Map<String, String> state() {
-        return miduoSsoApplicationService.createState();
+    public Map<String, String> state(HttpServletRequest request, HttpServletResponse response) {
+        return miduoSsoApplicationService.createState(request, response);
     }
 
     @PostMapping("/callback")
     @Operation(summary = "米多 SSO 回调登录（校验 exchange token）")
-    public ResultHolder callback(@RequestBody MiduoSsoCallbackRequest request) {
+    public ResultHolder callback(@RequestBody MiduoSsoCallbackRequest request, HttpServletRequest httpRequest) {
         if (request == null || StringUtils.isBlank(request.getToken())) {
             throw new MiduoSsoException("token 不能为空");
         }
-        SessionUser sessionUser = miduoSsoApplicationService.handleCallback(request.getToken(), request.getState());
+        SessionUser sessionUser = miduoSsoApplicationService.handleCallback(
+                request.getToken(), request.getState(), httpRequest);
         return ResultHolder.success(sessionUser);
     }
 
@@ -65,7 +68,7 @@ public class MiduoSsoAuthController {
 
     @GetMapping("/bridge-url")
     @Operation(summary = "获取米多登录桥 URL（含 state）")
-    public Map<String, String> bridgeUrl() {
-        return miduoSsoApplicationService.bridgeUrl();
+    public Map<String, String> bridgeUrl(HttpServletRequest request, HttpServletResponse response) {
+        return miduoSsoApplicationService.bridgeUrl(request, response);
     }
 }

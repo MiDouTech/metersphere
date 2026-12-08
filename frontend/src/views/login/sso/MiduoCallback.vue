@@ -62,6 +62,7 @@
     const url = new URL(window.location.href);
     url.searchParams.delete('token');
     url.searchParams.delete('app_code');
+    url.searchParams.delete('state');
     // Hash 路由：#/sso/miduo/callback?token=...
     const hash = url.hash || '';
     const hashQ = hash.indexOf('?');
@@ -70,6 +71,7 @@
       const params = new URLSearchParams(hash.slice(hashQ + 1));
       params.delete('token');
       params.delete('app_code');
+      params.delete('state');
       const rest = params.toString();
       url.hash = rest ? `${pathPart}?${rest}` : pathPart;
     }
@@ -81,14 +83,15 @@
     const search = new URLSearchParams(window.location.search);
     const token = String(route.query.token || search.get('token') || '');
     const state = String(route.query.state || search.get('state') || '');
-    if (!token) {
+    if (!token || !state) {
+      stripSensitiveQueryQuietly();
       loading.value = false;
       errorMessage.value = t('login.miduo.callback.missingParams');
       return;
     }
     try {
       // ① 先完成 callback，再清 URL（避免路由取消请求）
-      const res = (await postMiduoSsoCallback({ token, state: state || undefined })) as LoginRes;
+      const res = (await postMiduoSsoCallback({ token, state })) as LoginRes;
       // ② 不走 router.replace，用 history API 静默去敏
       stripSensitiveQueryQuietly();
       if (!res?.sessionId) {

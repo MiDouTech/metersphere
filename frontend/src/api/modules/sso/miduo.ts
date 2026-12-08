@@ -23,8 +23,8 @@ export interface MiduoSsoStatus {
 
 export interface MiduoSsoCallbackBody {
   token: string;
-  /** 登录桥场景必填；工作台快捷入口回跳可为空 */
-  state?: string;
+  /** 与当前浏览器登录桥绑定的一次性 state */
+  state: string;
 }
 
 export function getMiduoSsoStatus() {
