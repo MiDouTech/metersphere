@@ -1,6 +1,8 @@
 package io.metersphere.project.dto.customfunction.request;
 
 import io.metersphere.project.api.KeyValueParam;
+import io.metersphere.project.constants.ScriptLanguageType;
+import io.metersphere.sdk.valid.EnumValue;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -18,6 +20,7 @@ public class CustomFunctionRunRequest  implements Serializable {
     @Schema(description = "脚本语言类型")
     @NotBlank
     @Size(max = 50)
+    @EnumValue(enumClass = ScriptLanguageType.class)
     private String type;
 
     @Schema(description = "报告ID")

@@ -587,6 +587,8 @@ public class ApiExecuteService {
      * @return 报告ID
      */
     public TaskRequestDTO runScript(CustomFunctionRunRequest runRequest) {
+        CommonScriptExecutionPolicy.verifyAdministrativeGrant(runRequest.getProjectId());
+
         String reportId = runRequest.getReportId();
         String testId = runRequest.getProjectId();
 
