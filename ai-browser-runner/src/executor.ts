@@ -4,7 +4,11 @@ import { access } from "node:fs/promises";
 import { chromium, type Browser, type Locator, type Page } from "playwright";
 import { EventBuffer, RunnerClient } from "./client.js";
 import { parseAction, parseAssertions } from "./contract.js";
-import { assertAllowedUrl, resolveUploadPath, resolveValue, RunnerError, sanitize } from "./security.js";
+import { BrowserNetworkPolicy } from "./network-policy.js";
+import {
+  assertAllowedUrl, isEgressPolicyViolation, resolveTaskAllowedOrigins, resolveUploadPath, resolveValue,
+  RunnerError, sanitize,
+} from "./security.js";
 import type {
   ExecutionCase, ExecutionStep, LeaseAssignment, RunnerConfig, TestDataLease, WebAction, WebAssertion, WebLocator,
 } from "./types.js";
@@ -19,6 +23,7 @@ export async function executeAssignment(config: RunnerConfig, client: RunnerClie
                                         assignment: LeaseAssignment): Promise<void> {
   const events = new EventBuffer(client, assignment);
   let browser: Browser | undefined;
+  let networkPolicy: BrowserNetworkPolicy | undefined;
   let leaseHeartbeat: NodeJS.Timeout | undefined;
   let page: Page | undefined;
   let leaseFailures = 0;
@@ -32,13 +37,26 @@ export async function executeAssignment(config: RunnerConfig, client: RunnerClie
         leaseFailures += 1;
         if (leaseFailures >= 2) await browser?.close().catch(() => undefined);
       }), 20_000);
-    browser = await chromium.launch({ headless: config.headless });
+    const executionParameters = parseExecutionParameters(assignment.task.executionParameterSnapshot);
+    const taskConfig: RunnerConfig = {
+      ...config,
+      allowedOrigins: resolveTaskAllowedOrigins(executionParameters, config.allowedOrigins),
+    };
+    networkPolicy = await BrowserNetworkPolicy.create(taskConfig.allowedOrigins);
+    browser = await chromium.launch({
+      headless: config.headless,
+      args: ["--proxy-bypass-list=<-loopback>", "--disable-quic",
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+    });
     const context = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       locale: "zh-CN",
       timezoneId: "Asia/Shanghai",
       acceptDownloads: false,
+      serviceWorkers: "block",
+      proxy: { server: networkPolicy.proxyServer() },
     });
+    await networkPolicy.install(context);
     page = await context.newPage();
     page.setDefaultTimeout(10_000);
     page.on("pageerror", error => events.add(errorEvent("PAGE_ERROR", sanitize(error.message))));
@@ -48,34 +66,37 @@ export async function executeAssignment(config: RunnerConfig, client: RunnerClie
     events.add(info("BROWSER_READY", "Chromium Context 已就绪"));
 
     if (assignment.task.targetUrl) {
-      const url = assertAllowedUrl(assignment.task.targetUrl, config.allowedOrigins);
+      const url = assertAllowedUrl(assignment.task.targetUrl, taskConfig.allowedOrigins);
       await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 30_000 });
-      assertAllowedUrl(page.url(), config.allowedOrigins);
+      networkPolicy.assertNoViolation();
+      assertAllowedUrl(page.url(), taskConfig.allowedOrigins);
     }
     if ((assignment.task.loginMode ?? "").toUpperCase() === "MANUAL") {
       await client.state(assignment, "WAITING_LOGIN", "等待用户在隔离浏览器中完成登录/MFA");
       events.add({ ...info("LOGIN_REQUIRED", "需要人工完成登录或 MFA"), level: "WARN" });
       await events.flush();
-      await waitUntilRunnable(client, assignment);
+      await waitUntilRunnable(client, assignment, networkPolicy);
     } else {
-      await automaticLogin(page, client, assignment, config, events);
+      await automaticLogin(page, client, assignment, taskConfig, events, executionParameters);
       await client.state(assignment, "RUNNING", "浏览器准备完成");
     }
 
     const datasetValues = await prepareDatasetValues(client, assignment, dataLeases);
-    const runtimeConfig: RunnerConfig = { ...config, values: { ...config.values, ...datasetValues } };
+    const runtimeConfig: RunnerConfig = { ...taskConfig, values: { ...taskConfig.values, ...datasetValues } };
     const policy = evidencePolicy(assignment.task.policySnapshot, runtimeConfig.sensitiveSelectors);
     for (const executionCase of assignment.task.cases ?? []) {
       if (executionCase.status && !["CREATED", "PENDING"].includes(executionCase.status)) continue;
       await safePoint(client, assignment);
-      await executeCase(page, executionCase, runtimeConfig, client, assignment, events, policy);
+      await executeCase(page, executionCase, runtimeConfig, client, assignment, events, policy, networkPolicy);
     }
+    networkPolicy.assertNoViolation();
     events.add(info("TASK_EXECUTION_COMPLETED", "浏览器执行阶段完成，等待服务端回写与对账"));
     await events.flush();
     await client.state(assignment, "WRITING_BACK", "浏览器执行完成");
+    networkPolicy.assertNoViolation();
     await client.complete(assignment, "COMPLETED");
   } catch (cause) {
-    const error = asRunnerError(cause);
+    const error = networkPolicy?.violation() ?? asRunnerError(cause);
     if (error.category === "RUNNER_HUMAN_HANDOFF") {
       events.add({ ...info("LOGIN_REQUIRED", "自动登录被 MFA 或验证码阻塞，已保存检查点并通知责任人"), level: "WARN" });
       await events.flush().catch(() => undefined);
@@ -95,6 +116,7 @@ export async function executeAssignment(config: RunnerConfig, client: RunnerClie
     for (const lease of dataLeases) await client.releaseTestData(assignment, lease).catch(() => undefined);
     await page?.context().close().catch(() => undefined);
     await browser?.close().catch(() => undefined);
+    await networkPolicy?.close().catch(() => undefined);
   }
 }
 
@@ -155,8 +177,9 @@ interface LoginProfileSnapshot {
 }
 
 async function automaticLogin(page: Page, client: RunnerClient, assignment: LeaseAssignment,
-                              config: RunnerConfig, events: EventBuffer): Promise<void> {
-  const profile = parseExecutionParameters(assignment.task.executionParameterSnapshot).loginProfile as LoginProfileSnapshot | undefined;
+                              config: RunnerConfig, events: EventBuffer,
+                              executionParameters: Readonly<Record<string, unknown>>): Promise<void> {
+  const profile = executionParameters.loginProfile as LoginProfileSnapshot | undefined;
   if (!profile) return;
   if (!assignment.task.credentialReferenceId) throw new RunnerError("AUTH_CREDENTIAL_REQUIRED", "自动登录缺少凭据引用");
   if (profile.loginType !== "FORM") throw new RunnerError("AUTH_LOGIN_TYPE_UNSUPPORTED", "当前 Runner 仅支持表单自动登录");
@@ -175,7 +198,8 @@ async function automaticLogin(page: Page, client: RunnerClient, assignment: Leas
     events.add(info("ACTION_COMPLETED", `自动登录成功，凭据版本 ${credential.secretVersion ?? "unknown"}`));
     await events.flush();
   } catch (cause) {
-    if (cause instanceof RunnerError && cause.category === "RUNNER_HUMAN_HANDOFF") throw cause;
+    if (cause instanceof RunnerError
+        && (cause.category === "RUNNER_HUMAN_HANDOFF" || isEgressPolicyViolation(cause))) throw cause;
     throw new RunnerError("AUTH_LOGIN_FAILED", "自动登录或会话断言失败", cause);
   } finally { credential.username = ""; credential.value = ""; }
 }
@@ -188,7 +212,7 @@ function parseExecutionParameters(raw?: string): Record<string, unknown> {
 
 async function executeCase(page: Page, executionCase: ExecutionCase, config: RunnerConfig,
                            client: RunnerClient, assignment: LeaseAssignment, events: EventBuffer,
-                           policy: EvidencePolicy): Promise<void> {
+                           policy: EvidencePolicy, networkPolicy: BrowserNetworkPolicy): Promise<void> {
   events.add({ ...info("CASE_STARTED", `开始执行用例: ${executionCase.caseName ?? executionCase.caseId}`),
     caseId: executionCase.caseId });
   let failed = false;
@@ -208,6 +232,7 @@ async function executeCase(page: Page, executionCase: ExecutionCase, config: Run
       if (!assignment.qualityPolicy) throw new RunnerError("QUALITY_POLICY_BINDING_NOT_FOUND", "执行缺少全局门禁版本");
       const artifactIds = await captureEvidence(page, client, assignment, executionCase, step, "BEFORE_STEP", policy);
       await executeWithHealing(page, action, config, client, assignment, events, executionCase, step, policy);
+      networkPolicy.assertNoViolation();
       const actuals: unknown[] = [];
       let assertionFailed = false;
       for (const assertion of assertions) {
@@ -230,7 +255,8 @@ async function executeCase(page: Page, executionCase: ExecutionCase, config: Run
         stepId: step.id, attempt: step.attempt ?? 0, artifactIds });
     } catch (cause) {
       failed = true;
-      const error = asRunnerError(cause);
+      const error = networkPolicy.violation() ?? asRunnerError(cause);
+      if (isEgressPolicyViolation(error)) throw error;
       const artifactIds = await captureEvidence(page, client, assignment, executionCase, step, "FAILURE", policy)
         .catch(() => []);
       await client.stepResult(assignment, step.id, [], artifactIds, "BLOCKED", error.category);
@@ -436,8 +462,10 @@ export async function safePoint(client: RunnerClient, assignment: LeaseAssignmen
   }
 }
 
-async function waitUntilRunnable(client: RunnerClient, assignment: LeaseAssignment): Promise<void> {
+async function waitUntilRunnable(client: RunnerClient, assignment: LeaseAssignment,
+                                 networkPolicy: BrowserNetworkPolicy): Promise<void> {
   for (;;) {
+    networkPolicy.assertNoViolation();
     const control = await client.control(assignment);
     if (control.command === "CONTINUE") return;
     if (control.command === "CANCEL") throw new RunnerError("RUNNER_TASK_CANCELED", "登录等待期间任务已取消");
