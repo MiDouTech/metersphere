@@ -7,6 +7,7 @@ import io.metersphere.agent.dto.AgentCredentialResolveRequest;
 import io.metersphere.agent.dto.AgentCredentialResolveResponse;
 import io.metersphere.agent.dto.AgentRunnerLeaseDTO;
 import io.metersphere.agent.constants.AgentExecutorChannel;
+import io.metersphere.agent.mapper.AgentExecutionMapper;
 import io.metersphere.agent.secret.ResolvedSecret;
 import io.metersphere.agent.secret.SecretResolveContext;
 import io.metersphere.sdk.util.JSON;
@@ -52,6 +53,7 @@ public class AgentCredentialReferenceService {
     @Resource private AgentSecretProviderRegistry providers;
     @Resource private AgentExecLogService auditLog;
     @Resource private AgentRunnerLeaseAuthorizationService runnerLeaseAuthorizationService;
+    @Resource private AgentExecutionMapper executionMapper;
 
     public List<AgentCredentialReferenceDTO> list(String projectId, String environmentId) {
         String resolved = projectService.resolveProjectId(projectId);
@@ -186,6 +188,11 @@ public class AgentCredentialReferenceService {
         AgentRunnerLeaseDTO lease = runnerLeaseAuthorizationService.requireActiveLease(authorization, request.getLeaseId());
         if (!taskId.equals(lease.getTaskId()) || !AgentExecutorChannel.MODEL_API_RUNNER.equals(lease.getExecutorChannel())) {
             throw new MSException("RUNNER_LEASE_TASK_MISMATCH");
+        }
+        if (executionMapper.countRunnerCredentialEligibility(taskId, lease.getRunnerId()) != 1) {
+            auditLog.audit("AI_RUNNER_CREDENTIAL_SCOPE_DENIED", taskId,
+                    "runnerId=" + StringUtils.defaultString(lease.getRunnerId()) + ";reason=eligibility_mismatch");
+            throw new MSException("RUNNER_CREDENTIAL_SCOPE_DENIED");
         }
         Map<String, Object> binding = jdbcTemplate.queryForMap("""
             SELECT t.project_id,t.environment_profile_id,t.credential_reference_id,p.environment_id

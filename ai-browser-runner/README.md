@@ -4,7 +4,7 @@
 
 ## 本地启动
 
-1. 管理员调用 `POST /ai/runner/register`，保存仅返回一次的 `runnerId/runnerToken`；按部署边界填写 `isolationMode=PROCESS/CONTAINER/VM`，未声明时平台会明确显示 `UNDECLARED`。
+1. 管理员调用 `POST /ai/runner/register`，保存仅返回一次的 `runnerId/runnerToken`。请求必须用 `projectIds` 明确列出该 Runner 可执行的项目，注册人须拥有这些项目的执行管理权限；需要运行时凭据的项目还必须同时列入 `credentialProjectIds`，且注册人须拥有对应项目的凭据管理权限。按部署边界填写 `runnerType`、`networkZone`、`browserTypes`、`browserCapabilities` 和 `isolationMode=PROCESS/CONTAINER/VM`，未声明隔离模式时平台会明确显示 `UNDECLARED`。升级到项目授权版本后，旧 Runner 不会继承组织级访问权，需重新注册并替换旧 Token。
 2. 复制 `.env.example` 中的变量到安全的进程环境；`MS_RUNNER_ALLOWED_ORIGINS` 必须显式列出被测站点 Origin。
 3. 执行 `npm ci && npm run install-browser && npm run build && npm start`。
 
