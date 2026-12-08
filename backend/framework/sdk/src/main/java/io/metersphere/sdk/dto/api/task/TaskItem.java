@@ -38,4 +38,9 @@ public class TaskItem implements Serializable {
      * 要执行的请求总量，用于计算执行各种指标
      */
     private Long requestCount;
+
+    /**
+     * 一次性执行资源凭证，仅用于 task-runner 回调；消费后只允许同一线程短时重试。
+     */
+    private String executionResourceToken;
 }
