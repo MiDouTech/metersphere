@@ -1,5 +1,6 @@
 package io.metersphere.system.service;
 
+import io.metersphere.sdk.constants.PermissionConstants;
 import io.metersphere.sdk.constants.TemplateScopeType;
 import io.metersphere.sdk.exception.MSException;
 import io.metersphere.sdk.util.BeanUtils;
@@ -11,12 +12,14 @@ import io.metersphere.system.dto.sdk.CustomFieldDTO;
 import io.metersphere.system.dto.sdk.request.CustomFieldOptionRequest;
 import io.metersphere.system.mapper.BaseProjectMapper;
 import io.metersphere.system.mapper.ExtOrganizationCustomFieldMapper;
+import io.metersphere.system.utils.SessionUtils;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+import static io.metersphere.system.controller.handler.result.MsHttpResultCode.FORBIDDEN;
 import static io.metersphere.system.controller.result.SystemResultCode.ORGANIZATION_TEMPLATE_PERMISSION;
 
 /**
@@ -40,15 +43,15 @@ public class OrganizationCustomFieldService extends BaseCustomFieldService {
 
     @Override
     public CustomFieldDTO getCustomFieldDTOWithCheck(String id) {
-        CustomFieldDTO customField = super.getCustomFieldDTOWithCheck(id);
-        OrganizationService.checkResourceExist(customField.getScopeId());
-        return customField;
+        CustomField customField = getWithCheck(id);
+        checkOrganizationPermission(customField, PermissionConstants.ORGANIZATION_TEMPLATE_READ);
+        return super.getCustomFieldDTOWithCheck(id);
     }
 
     @Override
     public CustomField add(CustomField customField, List<CustomFieldOptionRequest> options) {
+        checkOrganizationPermission(customField.getScopeId(), PermissionConstants.ORGANIZATION_TEMPLATE_ADD);
         checkOrganizationTemplateEnable(customField.getScopeId(), customField.getScene());
-        OrganizationService.checkResourceExist(customField.getScopeId());
         customField.setScopeType(TemplateScopeType.ORGANIZATION.name());
         customField = super.add(customField, options);
         // 同步创建项目级别字段
@@ -81,14 +84,14 @@ public class OrganizationCustomFieldService extends BaseCustomFieldService {
     @Override
     public CustomField update(CustomField customField, List<CustomFieldOptionRequest> options) {
         CustomField originCustomField = getWithCheck(customField.getId());
+        checkOrganizationPermission(originCustomField, PermissionConstants.ORGANIZATION_TEMPLATE_UPDATE);
         if (originCustomField.getInternal()) {
             // 内置字段不能修改名字
             customField.setName(null);
         }
-        checkOrganizationTemplateEnable(customField.getScopeId(), originCustomField.getScene());
         customField.setScopeId(originCustomField.getScopeId());
         customField.setScene(originCustomField.getScene());
-        OrganizationService.checkResourceExist(originCustomField.getScopeId());
+        checkOrganizationTemplateEnable(originCustomField.getScopeId(), originCustomField.getScene());
         // 同步创建项目级别字段
         updateRefProjectCustomField(customField, options);
         return super.update(customField, options);
@@ -124,9 +127,9 @@ public class OrganizationCustomFieldService extends BaseCustomFieldService {
     @Override
     public void delete(String id) {
         CustomField customField = getWithCheck(id);
+        checkOrganizationPermission(customField, PermissionConstants.ORGANIZATION_TEMPLATE_DELETE);
         checkOrganizationTemplateEnable(customField.getScopeId(), customField.getScene());
         checkInternal(customField);
-        OrganizationService.checkResourceExist(customField.getScopeId());
         // 同步删除项目级别字段
         deleteRefProjectTemplate(id);
         super.delete(id);
@@ -150,6 +153,20 @@ public class OrganizationCustomFieldService extends BaseCustomFieldService {
         List<String> projectCustomFieldIds = extOrganizationCustomFieldMapper.getCustomFieldByRefId(orgCustomFieldId);
         // 分批删除
         SubListUtils.dealForSubList(projectCustomFieldIds, 100, baseCustomFieldOptionService::deleteByFieldIds);
+    }
+
+    private void checkOrganizationPermission(CustomField customField, String permission) {
+        if (!TemplateScopeType.ORGANIZATION.name().equals(customField.getScopeType())) {
+            throw new MSException(FORBIDDEN);
+        }
+        checkOrganizationPermission(customField.getScopeId(), permission);
+    }
+
+    private void checkOrganizationPermission(String organizationId, String permission) {
+        OrganizationService.checkResourceExist(organizationId);
+        if (!SessionUtils.hasPermission(organizationId, null, permission)) {
+            throw new MSException(FORBIDDEN);
+        }
     }
 
     private void checkOrganizationTemplateEnable(String orgId, String scene) {
