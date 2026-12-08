@@ -105,7 +105,11 @@ public interface ExtApiDefinitionMapper {
 
     List<ApiDefinition> getListBySelectIds(@Param("projectId") String projectId, @Param("ids") List<String> ids, @Param("protocols") List<String> protocols);
 
-    List<String> getIdsByShareParam(@Param("projectId") String projectId, @Param("condition") String condition);
+    List<String> getIdsByShareParam(@Param("projectId") String projectId,
+                                    @Param("apiRange") String apiRange,
+                                    @Param("rangeMatchSymbol") String rangeMatchSymbol,
+                                    @Param("rangeMatchVal") String rangeMatchVal,
+                                    @Param("rangeMatchValues") List<String> rangeMatchValues);
 
     long countByProjectAndId(@Param("projectId") String projectId, @Param("id") String id);
 
