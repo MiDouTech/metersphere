@@ -24,7 +24,7 @@
 | 模块 | 「订单」「订单/下单流程」 |
 | 用例 | 至少 3 条 Step 模式 + 1 条 Text 模式 |
 | 测试计划 | 「Agent-功能测试-2026」，用例已关联 |
-| Token | `msat_demo_token_for_local_testing_01`，scope=FUNCTIONAL_ALL |
+| Token | 从平台创建或 fixture 一次性输出，通过 `MS_AGENT_TOKEN` 提供 |
 | 自定义字段 | `functional_priority` = P0/P1 |
 
 ### 2.2 Fixture 脚本
@@ -32,15 +32,22 @@
 **路径**：`docs/task/fixtures/agent_integration_test_data.sql`
 
 - [x] 脚本文件已创建  
-- [x] 本地环境导入并验证数据可用（`agent_token` 两条记录已写入 MySQL）  
+- [x] 脚本文件已创建；当前版本每次导入写入三条随机且一小时过期的记录  
 
 **导入命令**：
 
 ```powershell
-(Get-Content docs/task/fixtures/agent_integration_test_data.sql) `
-  -replace 'REPLACE_PROJECT_ID','100001100001' |
+(Get-Content docs/task/fixtures/agent_integration_test_data.sql `
+  -replace 'REPLACE_PROJECT_ID',$env:MS_PROJECT_ID `
+  -replace 'REPLACE_USER_ID',$env:MS_USER_ID `
+  -replace 'REPLACE_READONLY_USER_ID',$env:MS_READONLY_USER_ID) |
   docker exec -i ms-dev-mysql mysql -uroot -pPassword123@mysql metersphere
 ```
+
+fixture 使用 `RANDOM_BYTES` 生成三个独立的 V2 Token，仅在当前终端输出一次，并在一小时后过期。
+运行验证脚本前，需将输出分别显式设置为 `MS_AGENT_TOKEN`、`MS_AGENT_TOKEN_READONLY` 和
+`MS_AGENT_TOKEN_AGENT_ALL`；只读验证 Token 必须绑定到无回写权限的用户，不能依赖历史 scope 字段。
+不得将输出保存到文档、脚本或版本控制。
 
 ---
 
@@ -53,7 +60,7 @@
 
 - [x] 无 Token → 401（`verify-agent-api.ps1`）  
 - [x] 无效 Token → 401（`AgentTokenServiceTests` + `verify-agent-api.ps1`）  
-- [x] READ scope 无法 submit → 403（`AgentFunctionalCaseControllerTests` + `verify-agent-api.ps1`）  
+- [x] 无回写权限用户无法 submit → 403（权限测试 + `verify-agent-api.ps1`）  
 - [x] 有效 Token + X-MS-PROJECT → 200（`AgentTokenServiceTests` + `verify-agent-api.ps1`）  
 
 ### 3.2 search
@@ -96,7 +103,7 @@
 ```bash
 # 1. 检索（含 steps + testPlanCaseId）
 curl -X POST http://localhost:8081/api/agent/v1/functional/search \
-  -H "Authorization: Bearer msat_demo_token_for_local_testing_01" \
+  -H "Authorization: Bearer $MS_AGENT_TOKEN" \
   -H "X-MS-PROJECT: 100001100001" \
   -H "Content-Type: application/json" \
   -d '{
@@ -108,12 +115,12 @@ curl -X POST http://localhost:8081/api/agent/v1/functional/search \
 
 # 2. 模块列表
 curl "http://localhost:8081/api/agent/v1/functional/modules?projectId=100001100001" \
-  -H "Authorization: Bearer msat_demo_token_for_local_testing_01" \
+  -H "Authorization: Bearer $MS_AGENT_TOKEN" \
   -H "X-MS-PROJECT: 100001100001"
 
 # 3. 回写
 curl -X POST http://localhost:8081/api/agent/v1/functional/submit \
-  -H "Authorization: Bearer msat_demo_token_for_local_testing_01" \
+  -H "Authorization: Bearer $MS_AGENT_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "projectId": "100001100001",

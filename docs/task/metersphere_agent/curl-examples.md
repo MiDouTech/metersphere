@@ -9,7 +9,8 @@
 
 ```bash
 export MS_BASE_URL=http://localhost:8081
-export MS_TOKEN=msat_demo_token_for_local_testing_01
+: "${MS_AGENT_TOKEN:?set MS_AGENT_TOKEN to a newly created or fixture-generated token}"
+export MS_TOKEN="$MS_AGENT_TOKEN"
 export MS_PROJECT=100001100001
 export MS_PLAN=plan-001
 ```
