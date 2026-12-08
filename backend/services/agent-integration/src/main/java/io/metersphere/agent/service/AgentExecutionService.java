@@ -434,6 +434,7 @@ public class AgentExecutionService {
         Map<String,Object> executionParameters = new LinkedHashMap<>();
         executionParameters.put("environmentId", StringUtils.defaultString(request.getEnvironmentId()));
         executionParameters.put("targetUrl", StringUtils.defaultString(targetUrl));
+        executionParameters.put("allowedOrigins", environmentProfile.getAllowedOrigins());
         executionParameters.put("browserType", StringUtils.defaultString(request.getBrowserType()));
         executionParameters.put("loginMode", StringUtils.defaultIfBlank(request.getLoginMode(),
                 StringUtils.isBlank(environmentProfile.getLoginProfileId()) ? "NONE" : "AUTO"));
