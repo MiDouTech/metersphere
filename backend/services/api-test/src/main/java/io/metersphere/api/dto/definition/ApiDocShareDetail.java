@@ -21,4 +21,6 @@ public class ApiDocShareDetail implements Serializable {
 	private Boolean allowExport;
 	@Schema(title = "项目名称")
 	private String projectName;
+	@Schema(title = "分享访问凭证")
+	private String accessToken;
 }

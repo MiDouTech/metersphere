@@ -191,6 +191,7 @@ export interface ApiDefinitionBatchExportParams extends ApiDefinitionBatchParams
   exportApiMock: boolean;
   fileId: string;
   sort: Record<string, any>;
+  shareId?: string;
 }
 // 批量更新定义参数
 export interface ApiDefinitionBatchUpdateParams extends ApiDefinitionBatchParams {
@@ -468,6 +469,7 @@ export interface ShareDetailType {
   allowExport: boolean;
   isPrivate: boolean;
   projectName?: string;
+  accessToken?: string;
 }
 // 接口用例统计项
 export interface ApiCaseStatisticsItem {

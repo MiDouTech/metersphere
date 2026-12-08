@@ -1,7 +1,9 @@
 package io.metersphere.api.controller;
 
 import io.metersphere.api.domain.ApiDocShare;
+import io.metersphere.api.dto.definition.ApiDocShareDetail;
 import io.metersphere.api.dto.definition.request.*;
+import io.metersphere.api.service.definition.ApiDocShareService;
 import io.metersphere.sdk.constants.SessionConstants;
 import io.metersphere.sdk.util.BeanUtils;
 import io.metersphere.sdk.util.JSON;
@@ -17,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlConfig;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.nio.charset.StandardCharsets;
@@ -39,7 +42,6 @@ public class ApiDocShareControllerTests extends BaseTest {
 	private final static String MODULE_TREE = BASE_PATH + "module/tree";
 	private final static String MODULE_COUNT = BASE_PATH + "module/count";
 	private final static String EXPORT = BASE_PATH + "export/Swagger";
-	private final static String DOWNLOAD = BASE_PATH + "download/file/";
 	private final static String GET_DETAIL = BASE_PATH + "get-detail/";
 	private final static String GET_PLUGIN_SCRIPT = BASE_PATH + "plugin/script/";
 
@@ -53,7 +55,7 @@ public class ApiDocShareControllerTests extends BaseTest {
 		request.setApiRange("ALL");
 		request.setIsPrivate(false);
 		request.setPassword("123456");
-		request.setAllowExport(false);
+		request.setAllowExport(true);
 		request.setInvalidTime(0L);
 		MvcResult mvcResult = this.requestPostWithOk(ADD, request).andReturn();
 		String returnData = mvcResult.getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -63,37 +65,38 @@ public class ApiDocShareControllerTests extends BaseTest {
 		ApiDocShareCheckRequest checkRequest = new ApiDocShareCheckRequest();
 		checkRequest.setDocShareId(docShare.getId());
 		checkRequest.setPassword("123456");
-		this.requestPostWithOk(CHECK, checkRequest);
+		String accessToken = shareAccessToken(this.requestPostWithOk(CHECK, checkRequest).andReturn());
 		this.requestGetWithOk(DETAIL + docShare.getId());
 		ApiDocShareModuleRequest moduleRequest = new ApiDocShareModuleRequest();
 		moduleRequest.setShareId(docShare.getId());
 		moduleRequest.setProjectId(DEFAULT_PROJECT_ID);
 		moduleRequest.setOrgId(DEFAULT_ORGANIZATION_ID);
-		this.requestPostWithOk(MODULE_TREE, moduleRequest);
+		this.requestPostWithShareAccess(MODULE_TREE, moduleRequest, accessToken).andExpect(status().isOk());
+		this.requestGetWithShareAccess(GET_DETAIL + "doc-share-id", accessToken).andExpect(status().isOk());
+		getPluginScript("doc-share-id", DEFAULT_ORGANIZATION_ID, accessToken).andExpect(status().isOk());
+		ApiDocShareExportRequest exportRequest = new ApiDocShareExportRequest();
+		BeanUtils.copyBean(exportRequest, moduleRequest);
+		exportRequest.setFileId("share-export-file");
+		exportRequest.setSelectAll(false);
+		exportRequest.setSelectIds(List.of("outside-share"));
+		this.requestPostWithShareAccess(EXPORT, exportRequest, accessToken)
+				.andExpect(businessError(io.metersphere.sdk.util.Translator.get("no_permission_to_resource")));
 		request.setId(docShare.getId());
 		request.setName("share-2");
 		request.setPassword(StringUtils.EMPTY);
 		request.setApiRange("MODULE");
 		request.setRangeMatchVal("module-1");
-		request.setInvalidTime(System.currentTimeMillis());
+		request.setInvalidTime(System.currentTimeMillis() - 1);
 		request.setInvalidUnit("HOUR");
 		this.requestPostWithOk(UPDATE, request);
-		this.requestPostWithOk(CHECK, checkRequest);
+		this.requestPost(CHECK, checkRequest)
+				.andExpect(businessError(io.metersphere.sdk.util.Translator.get("connection_expired")));
 		this.requestGetWithOk(DETAIL + docShare.getId());
-		this.requestPostWithOk(MODULE_TREE, moduleRequest);
-		ApiDocShareExportRequest exportRequest = new ApiDocShareExportRequest();
-		BeanUtils.copyBean(exportRequest, moduleRequest);
-		exportRequest.setSelectAll(true);
-		this.requestPostWithOk(EXPORT, exportRequest);
-		exportRequest.setSelectAll(false);
-		exportRequest.setSelectIds(List.of("export-id"));
-		this.requestPost(EXPORT, exportRequest);
-		this.download(DEFAULT_PROJECT_ID, "export-id");
+		this.requestPostWithShareAccess(MODULE_TREE, moduleRequest, accessToken)
+				.andExpect(businessError(io.metersphere.sdk.util.Translator.get("connection_expired")));
 		this.requestGetWithOk(DELETE + docShare.getId());
 		// 不存在的ID
 		this.requestGet(DELETE + "not-exist-id").andExpect(businessError(io.metersphere.sdk.util.Translator.get("api_doc_share.not_exist")));
-		this.requestGetWithOk(GET_DETAIL + "doc-share-id");
-		getPluginScript("doc-share-id", DEFAULT_ORGANIZATION_ID);
 	}
 
 	@Order(2)
@@ -113,6 +116,7 @@ public class ApiDocShareControllerTests extends BaseTest {
 		request.setRangeMatchVal("module-1");
 		this.requestPostWithOk(ADD, request);
 		request.setName("share-4");
+		request.setInvalidTime(0L);
 		request.setApiRange("PATH");
 		request.setRangeMatchSymbol("EQUALS");
 		request.setRangeMatchVal("path-1");
@@ -124,7 +128,8 @@ public class ApiDocShareControllerTests extends BaseTest {
 		moduleRequest.setShareId(docShare.getId());
 		moduleRequest.setProjectId(DEFAULT_PROJECT_ID);
 		moduleRequest.setOrgId(DEFAULT_ORGANIZATION_ID);
-		this.requestPostWithOk(MODULE_COUNT, moduleRequest);
+		this.requestPostWithShareAccess(MODULE_COUNT, moduleRequest, publicShareAccessToken(docShare.getId()))
+				.andExpect(status().isOk());
 		request.setName("share-5");
 		request.setRangeMatchSymbol("CONTAINS");
 		MvcResult mvcResult1 = this.requestPostWithOk(ADD, request).andReturn();
@@ -132,7 +137,8 @@ public class ApiDocShareControllerTests extends BaseTest {
 		ResultHolder resultHolder1 = JSON.parseObject(returnData1, ResultHolder.class);
 		ApiDocShare docShare1 = JSON.parseObject(JSON.toJSONString(resultHolder1.getData()), ApiDocShare.class);
 		moduleRequest.setShareId(docShare1.getId());
-		this.requestPostWithOk(MODULE_COUNT, moduleRequest);
+		this.requestPostWithShareAccess(MODULE_COUNT, moduleRequest, publicShareAccessToken(docShare1.getId()))
+				.andExpect(status().isOk());
 		request.setName("share-6");
 		request.setApiRange("TAG");
 		request.setRangeMatchVal("tag-1,tag-2");
@@ -141,7 +147,8 @@ public class ApiDocShareControllerTests extends BaseTest {
 		ResultHolder resultHolder2 = JSON.parseObject(returnData2, ResultHolder.class);
 		ApiDocShare docShare2 = JSON.parseObject(JSON.toJSONString(resultHolder2.getData()), ApiDocShare.class);
 		moduleRequest.setShareId(docShare2.getId());
-		this.requestPostWithOk(MODULE_COUNT, moduleRequest);
+		this.requestPostWithShareAccess(MODULE_COUNT, moduleRequest, publicShareAccessToken(docShare2.getId()))
+				.andExpect(status().isOk());
 		this.requestPost(ADD, request).andExpect(businessError(io.metersphere.sdk.util.Translator.get("api_doc_share.name_duplicate")));
 		ApiDocSharePageRequest pageRequest = new ApiDocSharePageRequest();
 		pageRequest.setProjectId(DEFAULT_PROJECT_ID);
@@ -150,15 +157,32 @@ public class ApiDocShareControllerTests extends BaseTest {
 		this.requestPostWithOk(PAGE, pageRequest);
 	}
 
-	private MvcResult download(String projectId, String fileId) throws Exception {
-		return mockMvc.perform(MockMvcRequestBuilders.get(DOWNLOAD + projectId + "/" + fileId)
-				.header(SessionConstants.HEADER_TOKEN, sessionId)
-				.header(SessionConstants.CSRF_TOKEN, csrfToken)).andReturn();
+	private String shareAccessToken(MvcResult result) throws Exception {
+		ResultHolder holder = JSON.parseObject(result.getResponse().getContentAsString(StandardCharsets.UTF_8), ResultHolder.class);
+		return String.valueOf(holder.getData());
 	}
 
-	private MvcResult getPluginScript(String id, String orgId) throws Exception {
+	private String publicShareAccessToken(String shareId) throws Exception {
+		MvcResult result = requestGetWithOk(DETAIL + shareId).andReturn();
+		ResultHolder holder = JSON.parseObject(result.getResponse().getContentAsString(StandardCharsets.UTF_8), ResultHolder.class);
+		ApiDocShareDetail detail = JSON.parseObject(JSON.toJSONString(holder.getData()), ApiDocShareDetail.class);
+		return detail.getAccessToken();
+	}
+
+	private ResultActions requestPostWithShareAccess(String url, Object request, String accessToken) throws Exception {
+		return mockMvc.perform(getPostRequestBuilder(url, request)
+				.header(ApiDocShareService.ACCESS_TOKEN_HEADER, accessToken));
+	}
+
+	private ResultActions requestGetWithShareAccess(String url, String accessToken) throws Exception {
+		return mockMvc.perform(getRequestBuilder(url)
+				.header(ApiDocShareService.ACCESS_TOKEN_HEADER, accessToken));
+	}
+
+	private ResultActions getPluginScript(String id, String orgId, String accessToken) throws Exception {
 		return mockMvc.perform(MockMvcRequestBuilders.get(GET_PLUGIN_SCRIPT + id + "/" + orgId)
 				.header(SessionConstants.HEADER_TOKEN, sessionId)
-				.header(SessionConstants.CSRF_TOKEN, csrfToken)).andReturn();
+				.header(SessionConstants.CSRF_TOKEN, csrfToken)
+				.header(ApiDocShareService.ACCESS_TOKEN_HEADER, accessToken));
 	}
 }

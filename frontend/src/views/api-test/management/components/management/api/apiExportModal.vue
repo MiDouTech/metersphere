@@ -102,12 +102,17 @@
   const isShowExportingMessage = ref(false); // 正在导出提示显示中
   const exportingMessage = ref();
 
-  const getApiDownload = computed(() => (props.isShare ? getShareApiDownloadFile : getApiDownloadFile));
+  async function getShareId() {
+    const params = typeof props.conditionParams === 'function' ? await props.conditionParams() : props.conditionParams;
+    return params.shareId as string;
+  }
 
   // 下载文件
   async function downloadFile(id: string) {
     try {
-      const response = await getApiDownload.value(appStore.currentProjectId, id);
+      const response = props.isShare
+        ? await getShareApiDownloadFile(appStore.currentProjectId, id, await getShareId())
+        : await getApiDownloadFile(appStore.currentProjectId, id);
       downloadByteFile(response, 'metersphere-definition.zip');
     } catch (error) {
       // eslint-disable-next-line no-console
@@ -166,11 +171,14 @@
     websocket.value = _websocket.value;
   }
 
-  const stopShareApi = computed(() => (props.isShare ? stopShareApiExport : stopApiExport));
   // 取消导出
   async function stopExport(taskId: string) {
     try {
-      await stopShareApi.value(taskId);
+      if (props.isShare) {
+        await stopShareApiExport(taskId, await getShareId());
+      } else {
+        await stopApiExport(taskId);
+      }
       exportingMessage.value.close();
       websocket.value?.close();
     } catch (error) {

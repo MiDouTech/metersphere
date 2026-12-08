@@ -81,6 +81,7 @@
 
   const appStore = useAppStore();
   const { t } = useI18n();
+  const docShareId = inject<string>('docShareId', '');
 
   const props = defineProps<{
     apiInfo?: ModuleTreeNode | null;
@@ -176,7 +177,7 @@
       try {
         appStore.showLoading();
         loading.value = true;
-        const res = await getShareDefinitionDetail(props.apiInfo.id);
+        const res = await getShareDefinitionDetail(props.apiInfo.id, docShareId);
         appStore.hideLoading();
         let parseRequestBodyResult;
         if (res.protocol === 'HTTP') {
