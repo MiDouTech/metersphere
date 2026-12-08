@@ -1,10 +1,11 @@
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $ConfigTemplate = Join-Path $ProjectRoot "dev\conf\metersphere.properties.example"
-$RedissonTemplate = Join-Path $ProjectRoot "local-runtime\conf\redisson.yml"
 $RuntimeConfDir = Join-Path $ProjectRoot "local-runtime\conf"
 $RuntimeLogDir = Join-Path $ProjectRoot "local-runtime\logs\metersphere"
 $RuntimeJmeterDir = Join-Path $ProjectRoot "local-runtime\jmeter"
+
+& (Join-Path $PSScriptRoot "initialize-dev-secrets.ps1") -WriteRedisConfig
 
 New-Item -ItemType Directory -Force -Path $RuntimeConfDir, $RuntimeLogDir, $RuntimeJmeterDir | Out-Null
 
@@ -21,15 +22,6 @@ function Sync-BackendStaticAssets {
 }
 
 Sync-BackendStaticAssets
-
-if (-not (Test-Path $RedissonTemplate)) {
-    @"
-singleServerConfig:
-  address: "redis://127.0.0.1:6379"
-  password: "Password123@redis"
-  database: 1
-"@ | Set-Content -Path (Join-Path $RuntimeConfDir "redisson.yml") -Encoding UTF8
-}
 
 Copy-Item -Force $ConfigTemplate (Join-Path $RuntimeConfDir "metersphere.properties")
 

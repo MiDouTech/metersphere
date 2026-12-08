@@ -22,6 +22,8 @@ param(
 $ErrorActionPreference = "Stop"
 $ProjectRoot = $PSScriptRoot
 $ComposeFile = Join-Path $ProjectRoot "dev\docker-compose.yml"
+$SecretsFile = Join-Path $ProjectRoot "dev\.env"
+$InitializeSecrets = Join-Path $ProjectRoot "scripts\initialize-dev-secrets.ps1"
 $PidFile = Join-Path $ProjectRoot "local-runtime\dev.pids"
 $BackendLog = Join-Path $ProjectRoot "local-runtime\logs\backend-startup.log"
 $FrontendLog = Join-Path $ProjectRoot "local-runtime\logs\frontend-startup.log"
@@ -105,7 +107,7 @@ function Start-DockerDeps {
                 }
             }
         }
-        docker compose -f $ComposeFile up -d
+        docker compose --env-file $SecretsFile -f $ComposeFile up -d
         Write-Host "  Waiting for middleware ports..."
         $ports = @{3306="MySQL"; 6379="Redis"; 9000="MinIO"; 9092="Kafka"}
         $deadline = (Get-Date).AddMinutes(4)
@@ -133,15 +135,7 @@ function Initialize-LocalConfig {
     New-Item -ItemType Directory -Force -Path $RuntimeConfDir, $RuntimeLogDir, (Join-Path $ProjectRoot "local-runtime\jmeter") | Out-Null
     New-Item -ItemType Directory -Force -Path (Split-Path $BackendLog) | Out-Null
 
-    $redissonFile = Join-Path $RuntimeConfDir "redisson.yml"
-    if (-not (Test-Path $redissonFile)) {
-        @"
-singleServerConfig:
-  address: "redis://127.0.0.1:6379"
-  password: "Password123@redis"
-  database: 1
-"@ | Set-Content -Path $redissonFile -Encoding UTF8
-    }
+    & $InitializeSecrets -WriteRedisConfig
 
     Copy-Item -Force (Join-Path $ProjectRoot "dev\conf\metersphere.properties.example") `
         (Join-Path $RuntimeConfDir "metersphere.properties")
@@ -258,7 +252,8 @@ if ($Stop) {
     Stop-DevProcesses
     if (-not $SkipDeps -and (Test-CommandExists "docker")) {
         Write-Step "Stopping Docker middleware"
-        docker compose -f $ComposeFile down 2>$null
+        & $InitializeSecrets
+        docker compose --env-file $SecretsFile -f $ComposeFile down 2>$null
     }
     exit 0
 }
