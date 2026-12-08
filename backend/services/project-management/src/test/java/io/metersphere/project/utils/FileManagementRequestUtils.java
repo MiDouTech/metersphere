@@ -27,9 +27,9 @@ public class FileManagementRequestUtils {
     //文件下载（权限判断需要提前上传文件，所以放在了主测试类里）
     public static final String URL_FILE_DOWNLOAD = "/project/file/download/%s";
     //文件预览缩略图下载
-    public static final String URL_FILE_PREVIEW_COMPRESSED = "/file/preview/compressed/%s/%s";
+    public static final String URL_FILE_PREVIEW_COMPRESSED = "/file/preview/compressed/%s";
     //文件预览原图下载
-    public static final String URL_FILE_PREVIEW_ORIGINAL = "/file/preview/original/%s/%s";
+    public static final String URL_FILE_PREVIEW_ORIGINAL = "/file/preview/original/%s";
     //文件批量下载 （权限判断需要提前上传文件，所以放在了主测试类里）
     public static final String URL_FILE_BATCH_DOWNLOAD = "/project/file/batch-download";
     //启用/禁用jar文件

@@ -6,6 +6,7 @@ import io.metersphere.sdk.constants.PermissionConstants;
 import io.metersphere.sdk.constants.UserRoleType;
 import io.metersphere.sdk.exception.MSException;
 import io.metersphere.system.service.PermissionCheckService;
+import io.metersphere.system.utils.SessionUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -27,28 +28,30 @@ public class FilePreviewController {
     private PermissionCheckService permissionCheckService;
 
 
-    @GetMapping(value = "/original/{userId}/{fileId}")
+    @GetMapping(value = "/original/{fileId}")
     @Operation(summary = "预览原图")
-    public ResponseEntity<byte[]> originalImg(@PathVariable String userId, @PathVariable String fileId) throws Exception {
+    public ResponseEntity<byte[]> originalImg(@PathVariable String fileId) throws Exception {
         FileInformationResponse fileInformationResponse = fileMetadataService.getFileInformation(fileId);
         if (StringUtils.isEmpty(fileInformationResponse.getId())) {
             throw new MSException("file.not.exist");
         }
         //检查权限
-        if (!permissionCheckService.userHasSourcePermission(userId, fileInformationResponse.getProjectId(), PermissionConstants.PROJECT_FILE_MANAGEMENT_READ_DOWNLOAD, UserRoleType.PROJECT.name())) {
+        String currentUserId = SessionUtils.getUserId();
+        if (StringUtils.isEmpty(currentUserId) || !permissionCheckService.userHasSourcePermission(currentUserId, fileInformationResponse.getProjectId(), PermissionConstants.PROJECT_FILE_MANAGEMENT_READ_DOWNLOAD, UserRoleType.PROJECT.name())) {
             throw  new MSException("http_result_forbidden");
         }
         return fileMetadataService.downloadById(fileId);
     }
-    @GetMapping(value = "/compressed/{userId}/{fileId}")
+    @GetMapping(value = "/compressed/{fileId}")
     @Operation(summary = "预览缩略图")
-    public ResponseEntity<byte[]> compressedImg(@PathVariable String userId, @PathVariable String fileId) throws Exception {
+    public ResponseEntity<byte[]> compressedImg(@PathVariable String fileId) throws Exception {
         FileInformationResponse fileInformationResponse = fileMetadataService.getFileInformation(fileId);
         if (StringUtils.isEmpty(fileInformationResponse.getId())) {
             throw new MSException("file.not.exist");
         }
         //检查权限
-        if (!permissionCheckService.userHasSourcePermission(userId, fileInformationResponse.getProjectId(), PermissionConstants.PROJECT_FILE_MANAGEMENT_READ, UserRoleType.PROJECT.name())) {
+        String currentUserId = SessionUtils.getUserId();
+        if (StringUtils.isEmpty(currentUserId) || !permissionCheckService.userHasSourcePermission(currentUserId, fileInformationResponse.getProjectId(), PermissionConstants.PROJECT_FILE_MANAGEMENT_READ, UserRoleType.PROJECT.name())) {
             throw  new MSException("http_result_forbidden");
         }
         return fileMetadataService.downloadPreviewImgById(fileId);

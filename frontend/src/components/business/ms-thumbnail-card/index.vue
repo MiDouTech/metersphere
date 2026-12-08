@@ -16,7 +16,7 @@
         </div>
         <a-image
           v-if="fileType === 'image'"
-          :src="props.url"
+          :src="resolvedUrl"
           fit="contain"
           class="absolute top-0 h-full w-full"
           :preview="false"
@@ -41,7 +41,7 @@
         </div>
         <a-image
           v-if="fileType === 'image'"
-          :src="props.url"
+          :src="resolvedUrl"
           fit="contain"
           class="absolute top-0 h-full w-full"
           :preview="false"
@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue';
+  import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
   import MsIcon from '@/components/pure/ms-icon-font/index.vue';
   import MsTableMoreAction from '@/components/pure/ms-table-more-action/index.vue';
@@ -81,6 +81,8 @@
       mode?: 'default' | 'hover'; // 默认模式和hover模式，hover 模式时会在 hover 卡片时显示 footer；default 则是一直显示 footer
       type: string;
       url?: string;
+      urlLoader?: (id: string) => Promise<BlobPart>;
+      urlLoaderId?: string;
       footerText?: string;
       moreActions?: ActionsItem[];
       useUpload?: boolean; // 是否使用上传
@@ -100,6 +102,44 @@
       return getFileEnum(props.type.toLowerCase());
     }
     return 'unknown';
+  });
+
+  const resolvedUrl = ref<string>();
+  let objectUrl: string | undefined;
+  let loadVersion = 0;
+
+  function releaseObjectUrl() {
+    if (objectUrl) {
+      URL.revokeObjectURL(objectUrl);
+      objectUrl = undefined;
+    }
+  }
+
+  async function loadUrl() {
+    const currentVersion = ++loadVersion;
+    releaseObjectUrl();
+    if (fileType.value !== 'image' || !props.urlLoader || !props.urlLoaderId) {
+      resolvedUrl.value = props.url;
+      return;
+    }
+    resolvedUrl.value = undefined;
+    try {
+      const content = await props.urlLoader(props.urlLoaderId);
+      if (currentVersion !== loadVersion) return;
+      const mediaType = props.type.toLowerCase() === 'svg' ? 'image/svg+xml' : 'image/jpeg';
+      const blob = new Blob([content], { type: mediaType });
+      objectUrl = URL.createObjectURL(blob);
+      resolvedUrl.value = objectUrl;
+    } catch {
+      if (currentVersion === loadVersion) resolvedUrl.value = undefined;
+    }
+  }
+
+  watch([fileType, () => props.url, () => props.urlLoader, () => props.urlLoaderId], loadUrl, { immediate: true });
+
+  onBeforeUnmount(() => {
+    loadVersion += 1;
+    releaseObjectUrl();
   });
 
   function handleCardClick() {

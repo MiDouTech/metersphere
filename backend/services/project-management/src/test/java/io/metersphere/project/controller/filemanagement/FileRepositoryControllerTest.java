@@ -565,13 +565,13 @@ public class FileRepositoryControllerTest extends BaseTest {
             this.repositoryAddFileTest();
         }
         //下载文件
-        MvcResult originalResult = this.downloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, "admin", picFileId));
+        MvcResult originalResult = this.downloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, picFileId));
         byte[] fileBytes = originalResult.getResponse().getContentAsByteArray();
         Assertions.assertTrue(fileBytes.length > 0);
         //预览文件
-        originalResult = this.downloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, "admin", picFileId));
+        originalResult = this.downloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_ORIGINAL, picFileId));
         Assertions.assertTrue(originalResult.getResponse().getContentAsByteArray().length > 0);
-        MvcResult compressedResult = this.downloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, "admin", picFileId));
+        MvcResult compressedResult = this.downloadFile(String.format(FileManagementRequestUtils.URL_FILE_PREVIEW_COMPRESSED, picFileId));
         Assertions.assertTrue(compressedResult.getResponse().getContentAsByteArray().length > 0);
     }
 

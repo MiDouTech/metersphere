@@ -6,6 +6,7 @@ import {
   BatchDownloadFileUrl,
   BatchMoveFileUrl,
   ConnectRepositoryUrl,
+  CompressImgUrl,
   DeleteFileUrl,
   DeleteModuleUrl,
   DownloadFileUrl,
@@ -20,6 +21,7 @@ import {
   GetRepositoryFileUrl,
   GetRepositoryInfoUrl,
   MoveModuleUrl,
+  OriginImgUrl,
   ReuploadFileUrl,
   ToggleJarFileUrl,
   UpdateFileUrl,
@@ -86,6 +88,22 @@ export function deleteFile(data: BatchFileApiParams) {
 // 下载文件
 export function downloadFile(id: string) {
   return MSR.get({ url: DownloadFileUrl, params: id, responseType: 'blob' }, { isTransformResponse: false });
+}
+
+// 获取文件缩略图
+export function getCompressedFilePreview(id: string) {
+  return MSR.get<BlobPart>(
+    { url: CompressImgUrl, params: id, responseType: 'blob' },
+    { isTransformResponse: false }
+  );
+}
+
+// 获取文件原图
+export function getOriginalFilePreview(id: string) {
+  return MSR.get<BlobPart>(
+    { url: OriginImgUrl, params: id, responseType: 'blob' },
+    { isTransformResponse: false }
+  );
 }
 
 // 批量下载文件
