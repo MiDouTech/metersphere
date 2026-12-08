@@ -31,9 +31,6 @@ public abstract class ScriptProcessorConverter extends MsProcessorConverter<Scri
     public static final String MS_RUNNING_ENV_PREFIX = "MS.ENV.";
 
     public static void parse(TestElement testElement, ScriptProcessor scriptProcessor, ParameterConfig config) {
-        // 脚本安全校验
-        ScriptFilter.verify(scriptProcessor.getScriptLanguage(), scriptProcessor.getName(), scriptProcessor.getScript());
-
         testElement.setEnabled(scriptProcessor.getEnable());
         String name = StringUtils.isEmpty(scriptProcessor.getName()) ? scriptProcessor.getClass().getSimpleName() : scriptProcessor.getName();
         testElement.setName(name);
@@ -68,6 +65,8 @@ public abstract class ScriptProcessorConverter extends MsProcessorConverter<Scri
         if (scriptLanguage == null || StringUtils.equalsIgnoreCase(scriptLanguage, ScriptLanguageType.BEANSHELL_JSR233.name())) {
             scriptLanguage = ScriptLanguageType.BEANSHELL.name();
         }
+        // 公共脚本替换和环境变量解析后再校验实际进入执行器的脚本。
+        ScriptFilter.verify(scriptLanguage, name, script);
         testElement.setProperty(JmeterProperty.SCRIPT, script);
         testElement.setProperty(JmeterProperty.SCRIPT_LANGUAGE, scriptLanguage.toLowerCase());
     }
