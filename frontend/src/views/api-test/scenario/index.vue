@@ -153,7 +153,7 @@
   import router from '@/router';
   import useAppStore from '@/store/modules/app';
   import useCacheStore from '@/store/modules/cache/cache';
-  import { filterTree, getGenerateId, mapTree, traverseTree } from '@/utils';
+  import { filterTree, getGenerateId, getSecureReportId, mapTree, traverseTree } from '@/utils';
   import { hasAnyPermission } from '@/utils/permission';
 
   import { RequestResult } from '@/models/apiTest/common';
@@ -211,13 +211,13 @@
   /**
    * 开启websocket监听，接收执行结果
    */
-  function debugSocket(scenario: Scenario, executeType?: 'localExec' | 'serverExec') {
-    return new Promise((resolve) => {
-      websocketMap[scenario.reportId] = getSocket(
-        scenario.reportId || '',
-        executeType === 'localExec' ? '/ws/debug' : '',
-        executeType === 'localExec' ? localExecuteUrl.value : ''
-      );
+  async function debugSocket(scenario: Scenario, executeType?: 'localExec' | 'serverExec') {
+    websocketMap[scenario.reportId] = await getSocket(
+      scenario.reportId || '',
+      executeType === 'localExec' ? '/ws/debug' : '',
+      executeType === 'localExec' ? localExecuteUrl.value : ''
+    );
+    return new Promise((resolve, reject) => {
       websocketMap[scenario.reportId].addEventListener('message', (event) => {
         const data = JSON.parse(event.data);
         if (data.msgType === 'EXEC_RESULT') {
@@ -256,6 +256,7 @@
       websocketMap[scenario.reportId].addEventListener('open', () => {
         resolve(true);
       });
+      websocketMap[scenario.reportId].addEventListener('error', reject, { once: true });
     });
   }
 
@@ -369,7 +370,7 @@
       {
         steps: waitTingDebugSteps as ScenarioStepItem[],
         stepDetails: waitingDebugStepDetails,
-        reportId: getGenerateId(),
+        reportId: getSecureReportId(),
       },
       true,
       executeType,

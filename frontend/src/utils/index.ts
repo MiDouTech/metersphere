@@ -732,6 +732,13 @@ export const getGenerateId = () => {
   return timestamp.toString() + sequence.toString().padStart(5, '0');
 };
 
+/** Generate an unguessable identifier for a live execution result channel. */
+export const getSecureReportId = () => {
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
+};
+
 /**
  * 下载文件
  * @param byte 字节流

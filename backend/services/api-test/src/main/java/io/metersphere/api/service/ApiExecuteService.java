@@ -49,6 +49,7 @@ import io.metersphere.system.dto.pool.TestResourcePoolReturnDTO;
 import io.metersphere.system.mapper.ExecTaskItemMapper;
 import io.metersphere.system.service.*;
 import io.metersphere.system.uid.IDGenerator;
+import io.metersphere.system.utils.SessionUtils;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
@@ -151,6 +152,8 @@ public class ApiExecuteService {
         TaskInfo taskInfo = taskRequest.getTaskInfo();
         TaskItem taskItem = taskRequest.getTaskItem();
 
+        requireAuthorizedResultChannel(taskInfo, taskItem);
+
         // 解析执行脚本
         String executeScript = parseExecuteScript(runRequest.getTestElement(), parameterConfig);
         // 脚本已经解析，不需要再解析
@@ -178,6 +181,19 @@ public class ApiExecuteService {
             stringRedisTemplate.delete(scriptRedisKey);
             throw e;
         }
+    }
+
+    private void requireAuthorizedResultChannel(TaskInfo taskInfo, TaskItem taskItem) {
+        if (!Boolean.TRUE.equals(taskInfo.getRealTime()) || ApiExecuteRunMode.isFrontendDebug(taskInfo.getRunMode())
+                || StringUtils.isBlank(taskItem.getReportId())) {
+            return;
+        }
+        ApiDebugChannelTickets tickets = CommonBeanFactory.getBean(ApiDebugChannelTickets.class);
+        if (tickets == null) {
+            throw ApiDebugChannelTickets.unavailable();
+        }
+        tickets.requireExecutionOwner(taskItem.getReportId(), SessionUtils.getUserId(), taskInfo.getProjectId(),
+                SessionUtils.getSessionId());
     }
 
     private TaskInfo setTaskRequestParams(TaskInfo taskInfo) {

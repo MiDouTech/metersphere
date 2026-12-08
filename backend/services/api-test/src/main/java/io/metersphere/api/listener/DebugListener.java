@@ -7,6 +7,7 @@ import io.metersphere.sdk.util.JSON;
 import io.metersphere.sdk.util.LogUtils;
 import io.metersphere.sdk.util.WebSocketUtils;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
@@ -29,8 +30,13 @@ public class DebugListener {
                 apiEnvironmentService = CommonBeanFactory.getBean(ApiEnvironmentService.class);
             }
             LogUtils.info("接收到执行结果：{}", record.key());
-            if (ObjectUtils.isNotEmpty(record.value()) && WebSocketUtils.has(record.key().toString())) {
+            String reportId = record.key() == null ? null : record.key().toString();
+            if (ObjectUtils.isNotEmpty(record.value()) && WebSocketUtils.has(reportId)) {
                 SocketMsgDTO dto = JSON.parseObject(record.value(), SocketMsgDTO.class);
+                if (dto == null || !StringUtils.equals(reportId, dto.getReportId())) {
+                    LogUtils.warn("API 调试结果路由不匹配，reportId={}", reportId);
+                    return;
+                }
 
                 // 处理环境变量
                 if (dto.getTaskResult() instanceof List environmentVariables) {
@@ -39,10 +45,10 @@ public class DebugListener {
                 }
 
                 LogUtils.info("{} 推送执行结果类型【 {} 】", record.key(), dto.getMsgType());
-                WebSocketUtils.sendMessageSingle(dto);
+                WebSocketUtils.sendMessageSingle(reportId, dto);
             }
         } catch (Exception e) {
-            LogUtils.error("{} 调试消息推送失败：{}", record.key(), e);
+            LogUtils.error("{} 调试消息推送失败，原因类型：{}", record.key(), e.getClass().getSimpleName());
         }
     }
 }

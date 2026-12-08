@@ -152,7 +152,7 @@
   import useModal from '@/hooks/useModal';
   import useWebsocket from '@/hooks/useWebsocket';
   import useAppStore from '@/store/modules/app';
-  import { getGenerateId } from '@/utils';
+  import { getSecureReportId } from '@/utils';
 
   import { ProtocolItem } from '@/models/apiTest/common';
   import { RequestMethods, ScenarioStepType } from '@/enums/apiEnum';
@@ -322,7 +322,7 @@
     try {
       caseDetail.value.executeLoading = true;
       caseDetail.value.response = cloneDeep(defaultResponse);
-      reportId.value = getGenerateId();
+      reportId.value = getSecureReportId();
       caseDetail.value.reportId = reportId.value; // 存储报告ID
       let res;
       const params = {

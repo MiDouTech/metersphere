@@ -151,7 +151,7 @@
   import { getScenarioDetail } from '@/api/modules/api-test/scenario';
   import { useI18n } from '@/hooks/useI18n';
   import useModal from '@/hooks/useModal';
-  import { deleteNodes, filterTree, getGenerateId, mapTree, traverseTree } from '@/utils';
+  import { deleteNodes, filterTree, getGenerateId, getSecureReportId, mapTree, traverseTree } from '@/utils';
   import { countNodes } from '@/utils/tree';
 
   import { ApiScenarioDebugRequest, Scenario, ScenarioStepDetails, ScenarioStepItem } from '@/models/apiTest/scenario';
@@ -415,7 +415,7 @@
     emit('batchDebug', {
       steps: waitTingDebugSteps as ScenarioStepItem[],
       stepDetails: waitingDebugStepDetails,
-      reportId: getGenerateId(),
+      reportId: getSecureReportId(),
     });
   }
 

@@ -130,7 +130,7 @@
   import useShortcutSave from '@/hooks/useShortcutSave';
   import useWebsocket from '@/hooks/useWebsocket';
   import useAppStore from '@/store/modules/app';
-  import { getGenerateId } from '@/utils';
+  import { getGenerateId, getSecureReportId } from '@/utils';
 
   import { AddApiCaseParams, ApiCaseDetail, ApiDefinitionDetail } from '@/models/apiTest/management';
   import { RequestCaseStatus, RequestDefinitionStatus, RequestMethods } from '@/enums/apiEnum';
@@ -428,7 +428,7 @@
       detailForm.value.executeLoading = true;
       detailForm.value.response = cloneDeep(defaultResponse);
       const makeRequestParams = await requestCompositionRef.value?.makeRequestParams(executeType); // 写在reportId之前，防止覆盖reportId
-      reportId.value = getGenerateId();
+      reportId.value = getSecureReportId();
       detailForm.value.reportId = reportId.value; // 存储报告ID
       let res;
       if (!makeRequestParams) return;
