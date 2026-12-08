@@ -124,6 +124,8 @@ public class ApiExecuteService {
     private SqlSessionFactory sqlSessionFactory;
     @Resource
     private ApiDefinitionModuleService apiDefinitionModuleService;
+    @Resource
+    private ApiExecutionResourceCapabilityService executionResourceCapabilityService;
 
     @PostConstruct
     private void init() {
@@ -164,6 +166,7 @@ public class ApiExecuteService {
 
         if (ApiExecuteRunMode.isFrontendDebug(taskInfo.getRunMode())) {
             taskInfo = setTaskRequestParams(taskInfo);
+            executionResourceCapabilityService.issue(taskInfo, taskItem, "FRONTEND_LOCAL");
             // 清空mino和kafka配置信息，避免前端获取
             taskInfo.setMinioConfig(null);
             taskInfo.setKafkaConfig(null);
@@ -323,6 +326,7 @@ public class ApiExecuteService {
                 throw lastException;
             }
             try {
+                executionResourceCapabilityService.issue(taskInfo, taskItem, endpoint);
                 if (ApiExecuteRunMode.isDebug(taskInfo.getRunMode())) {
                     MsHttpClient.debugApi(endpoint, taskRequest);
                 } else {
@@ -337,6 +341,7 @@ public class ApiExecuteService {
                     // 响应超时，则视为成功，避免任务重复发送
                     break;
                 }
+                executionResourceCapabilityService.revoke(taskItem);
                 lastException = e;
                 LogUtils.error(e);
                 // 记录异常节点，重试
@@ -354,12 +359,19 @@ public class ApiExecuteService {
         taskInfo.setPerTaskSize(testResourceDTO.getPodThreads());
         taskInfo.setPoolSize(testResourceDTO.getConcurrentNumber());
         LogUtils.info("开始发送请求【 {}_{} 】到 K8S 资源池执行", taskItem.getReportId(), taskItem.getResourceId());
+        executionResourceCapabilityService.issue(taskInfo, taskItem, "K8S:" + testResourcePoolDTO.getId());
         if (ApiExecuteRunMode.isDebug(taskInfo.getRunMode())) {
-            EngineFactory.debugApi(taskRequest, testResourceDTO);
+            try {
+                EngineFactory.debugApi(taskRequest, testResourceDTO);
+            } catch (Exception e) {
+                executionResourceCapabilityService.revoke(taskItem);
+                throw e;
+            }
         } else {
             try {
                 EngineFactory.runApi(taskRequest, testResourceDTO);
             } catch (Exception e) {
+                executionResourceCapabilityService.revoke(taskItem);
                 apiCommonService.updateTaskItemErrorMassage(taskItem.getId(), TaskItemErrorMessage.INVALID_RESOURCE_POOL);
                 throw e;
             }
@@ -459,6 +471,7 @@ public class ApiExecuteService {
                             .map(TaskItem::getId)
                             .toList();
                     LogUtils.info("开始发送批量任务到 {} 节点执行:\n" + taskKeys, endpoint);
+                    issueExecutionResourceCapabilities(subTaskRequest, endpoint);
                     MsHttpClient.batchRunApi(endpoint, subTaskRequest);
 
                     success = true;
@@ -474,6 +487,7 @@ public class ApiExecuteService {
                         success = true;
                         break;
                     }
+                    revokeExecutionResourceCapabilities(subTaskRequest);
                     invalidNodeSet.add(testResourceNode);
                     LogUtils.error("发送批量任务到 {} 节点执行失败", endpoint);
                     LogUtils.error(e);
@@ -505,7 +519,22 @@ public class ApiExecuteService {
 
         taskInfo.setPoolSize(testResourceDTO.getConcurrentNumber());
         taskInfo.setPerTaskSize(testResourceDTO.getPodThreads());
-        EngineFactory.batchRunApi(taskRequest, testResourceDTO);
+        issueExecutionResourceCapabilities(taskRequest, "K8S:" + testResourcePool.getId());
+        try {
+            EngineFactory.batchRunApi(taskRequest, testResourceDTO);
+        } catch (Exception e) {
+            revokeExecutionResourceCapabilities(taskRequest);
+            throw e;
+        }
+    }
+
+    private void issueExecutionResourceCapabilities(TaskBatchRequestDTO taskRequest, String runnerId) {
+        taskRequest.getTaskItems().forEach(taskItem ->
+                executionResourceCapabilityService.issue(taskRequest.getTaskInfo(), taskItem, runnerId));
+    }
+
+    private void revokeExecutionResourceCapabilities(TaskBatchRequestDTO taskRequest) {
+        taskRequest.getTaskItems().forEach(executionResourceCapabilityService::revoke);
     }
 
     private List<TaskBatchRequestDTO> getDistributeTaskBatchRequest(TaskBatchRequestDTO taskRequest, int distributeSize) {

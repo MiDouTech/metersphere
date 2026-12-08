@@ -60,8 +60,9 @@ public class FilterChainUtils {
         filterChainDefinitionMap.put("/system/user/check-invite/**", "anon");
         filterChainDefinitionMap.put("/system/user/register-by-invite", "anon");
 
-        // 下载测试资源
-        filterChainDefinitionMap.put("/api/execute/resource/**", "anon");
+        // task-runner 使用一次性执行凭证获取资源，入口保持匿名但由业务层校验凭证
+        filterChainDefinitionMap.put("/api/execute/resource/script", "anon");
+        filterChainDefinitionMap.put("/api/execute/resource/file", "anon");
 
 
         // for swagger
