@@ -63,5 +63,11 @@ public class ApiExecuteResourceControllerTest extends BaseTest {
         mockMvc.perform(getPostRequestBuilder(FILE, fileRequest,  reportId))
                 .andExpect(status().isOk());
 
+        fileRequest.setStorage(StorageType.LOCAL.name());
+        fileRequest.setFolder("/etc");
+        fileRequest.setFileName("passwd");
+        mockMvc.perform(getPostRequestBuilder(FILE, fileRequest, reportId))
+                .andExpect(status().isUnprocessableEntity());
+
     }
 }
