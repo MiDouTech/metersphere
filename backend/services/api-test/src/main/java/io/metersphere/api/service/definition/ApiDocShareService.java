@@ -23,15 +23,22 @@ import io.metersphere.system.dto.sdk.BaseTreeNode;
 import io.metersphere.system.service.UserToolService;
 import io.metersphere.system.uid.IDGenerator;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.ListUtils;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -43,6 +50,12 @@ import java.util.stream.Collectors;
 @Service
 @Transactional(rollbackFor = Exception.class)
 public class ApiDocShareService {
+	public static final String ACCESS_TOKEN_HEADER = "X-API-DOC-SHARE-TOKEN";
+	private static final String ACCESS_TOKEN_KEY_PREFIX = "api:doc:share:access:";
+	private static final String EXPORT_TASK_KEY_PREFIX = "api:doc:share:export:task:";
+	private static final String EXPORT_FILE_KEY_PREFIX = "api:doc:share:export:file:";
+	private static final Duration MAX_ACCESS_TOKEN_TTL = Duration.ofHours(12);
+	private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
 	@Resource
 	private UserToolService userToolService;
@@ -60,6 +73,8 @@ public class ApiDocShareService {
 	private ApiDefinitionService apiDefinitionService;
 	@Resource
 	private ApiTestService apiTestService;
+	@Resource
+	private StringRedisTemplate stringRedisTemplate;
 
 	public static final String RANGE_ALL = "ALL";
 	@Autowired
@@ -104,12 +119,13 @@ public class ApiDocShareService {
 	 * @return 分享
 	 */
 	public ApiDocShare update(ApiDocShareEditRequest request, String currentUser) {
-		checkExit(request.getId());
+		ApiDocShare existing = checkExit(request.getId());
 		checkDuplicateName(request);
 		ApiDocShare docShare = new ApiDocShare();
 		BeanUtils.copyBean(docShare, request);
 		docShare.setUpdateUser(currentUser);
-		docShare.setUpdateTime(System.currentTimeMillis());
+		long previousUpdateTime = existing.getUpdateTime() == null ? 0L : existing.getUpdateTime();
+		docShare.setUpdateTime(Math.max(System.currentTimeMillis(), previousUpdateTime + 1));
 		docShare.setInvalidTime(request.getInvalidTime() == 0 ? Long.MAX_VALUE : request.getInvalidTime());
 		apiDocShareMapper.updateByPrimaryKeySelective(docShare);
 		return docShare;
@@ -127,14 +143,17 @@ public class ApiDocShareService {
 	/**
 	 * 检查分享密码
 	 * @param request 校验请求参数
-	 * @return 是否正确
+	 * @return 校验成功时签发的访问凭证，否则返回空
 	 */
-	public Boolean check(ApiDocShareCheckRequest request) {
+	public String check(ApiDocShareCheckRequest request) {
 		ApiDocShare docShare = checkExit(request.getDocShareId());
-		if (StringUtils.isBlank(docShare.getPassword())) {
-			return true;
+		checkNotExpired(docShare);
+		if (!Boolean.FALSE.equals(docShare.getIsPrivate())
+				&& (StringUtils.isBlank(docShare.getPassword())
+				|| !StringUtils.equals(docShare.getPassword(), request.getPassword()))) {
+			return null;
 		}
-		return StringUtils.equals(docShare.getPassword(), request.getPassword());
+		return issueAccessToken(docShare);
 	}
 
 	/**
@@ -145,11 +164,15 @@ public class ApiDocShareService {
 	public ApiDocShareDetail detail(String id) {
 		ApiDocShare docShare = checkExit(id);
 		Project project = projectMapper.selectByPrimaryKey(docShare.getProjectId());
-		ApiDocShareDetail detail = ApiDocShareDetail.builder().allowExport(docShare.getAllowExport()).isPrivate(docShare.getIsPrivate()).projectName(project.getName()).build();
-		if (docShare.getInvalidTime() == null || docShare.getInvalidTime() == Long.MAX_VALUE) {
-			detail.setInvalid(false);
-		} else {
-			detail.setInvalid(docShare.getInvalidTime() < System.currentTimeMillis());
+		boolean invalid = isExpired(docShare);
+		ApiDocShareDetail detail = ApiDocShareDetail.builder()
+				.allowExport(docShare.getAllowExport())
+				.isPrivate(docShare.getIsPrivate())
+				.projectName(project.getName())
+				.invalid(invalid)
+				.build();
+		if (!invalid && Boolean.FALSE.equals(docShare.getIsPrivate())) {
+			detail.setAccessToken(issueAccessToken(docShare));
 		}
 		return detail;
 	}
@@ -159,8 +182,9 @@ public class ApiDocShareService {
 	 * @param request 请求参数
 	 * @return 模块树节点数量
 	 */
-	public List<BaseTreeNode> getShareTree(ApiDocShareModuleRequest request) {
-		ApiDocShare docShare = checkExit(request.getShareId());
+	public List<BaseTreeNode> getShareTree(ApiDocShareModuleRequest request, String accessToken) {
+		ApiDocShare docShare = authorizeShare(accessToken, request.getShareId());
+		prepareModuleRequest(request, docShare);
 		return apiDefinitionModuleService.getTree(buildModuleParam(request, docShare), false, true);
 	}
 
@@ -169,8 +193,9 @@ public class ApiDocShareService {
 	 * @param request 请求参数
 	 * @return 模块树节点数量
 	 */
-	public Map<String, Long> getShareTreeCount(ApiDocShareModuleRequest request) {
-		ApiDocShare docShare = checkExit(request.getShareId());
+	public Map<String, Long> getShareTreeCount(ApiDocShareModuleRequest request, String accessToken) {
+		ApiDocShare docShare = authorizeShare(accessToken, request.getShareId());
+		prepareModuleRequest(request, docShare);
 		return apiDefinitionModuleService.moduleCount(buildModuleParam(request, docShare), false);
 	}
 
@@ -178,34 +203,178 @@ public class ApiDocShareService {
 	 * 导出接口定义
 	 * @param request 请求参数
 	 * @param type 类型
-	 * @param currentUser 当前用户
+	 * @param accessToken 分享访问凭证
 	 * @return 接口定义导出返回
 	 */
-	public String export(ApiDocShareExportRequest request, String type, String currentUser) {
+	public String export(ApiDocShareExportRequest request, String type, String accessToken) {
+		ApiDocShare docShare = authorizeShare(accessToken, request.getShareId());
+		checkExportAllowed(docShare);
+		List<String> shareIds = getShareIdsByParam(docShare);
 		if (request.isSelectAll()) {
-			ApiDocShare docShare = checkExit(request.getShareId());
-			List<String> shareIds = getShareIdsByParam(docShare);
-			request.setSelectAll(false);
 			request.setSelectIds(shareIds);
+		} else {
+			List<String> selectedIds = request.getSelectIds() == null ? List.of() : request.getSelectIds();
+			if (!new HashSet<>(shareIds).containsAll(selectedIds)) {
+				throw accessDenied();
+			}
 		}
-		return apiDefinitionExportService.exportApiDefinition(request, type, currentUser);
+		request.setSelectAll(false);
+		request.setProjectId(docShare.getProjectId());
+		request.setProtocols(getProjectProtocols(docShare));
+		reserveExportFile(request.getFileId(), docShare);
+		String taskId = apiDefinitionExportService.exportApiDefinition(request, type, docShare.getCreateUser());
+		bindExportResource(EXPORT_TASK_KEY_PREFIX, taskId, docShare);
+		return taskId;
+	}
+
+	public void stopExport(String taskId, String accessToken) {
+		ApiDocShare docShare = authorizeExportResource(accessToken, EXPORT_TASK_KEY_PREFIX, taskId);
+		checkExportAllowed(docShare);
+		apiDefinitionExportService.stopExport(taskId, docShare.getCreateUser());
+	}
+
+	public void downloadFile(String projectId, String fileId, String accessToken, HttpServletResponse response) {
+		ApiDocShare docShare = authorizeExportResource(accessToken, EXPORT_FILE_KEY_PREFIX, fileId);
+		checkExportAllowed(docShare);
+		if (!StringUtils.equals(projectId, docShare.getProjectId())) {
+			throw accessDenied();
+		}
+		apiDefinitionExportService.downloadFile(docShare.getProjectId(), fileId, docShare.getCreateUser(), response);
+	}
+
+	public ApiDefinitionDTO getDefinition(String id, String accessToken) {
+		ApiDocShare docShare = authorizeDefinition(accessToken, id);
+		return apiDefinitionService.get(id, docShare.getCreateUser());
 	}
 
 	/**
 	 * 获取接口定义的协议脚本
 	 * @param id 接口定义ID
-	 * @param orgId 组织ID
+	 * @param accessToken 分享访问凭证
 	 * @return 协议脚本
 	 */
-	public Object getApiProtocolScript(String id, String orgId) {
-		ApiDefinitionDTO apiDefinitionDTO = apiDefinitionService.get(id, "admin");
-		List<ProtocolDTO> protocols = apiTestService.getProtocols(orgId);
+	public Object getApiProtocolScript(String id, String accessToken) {
+		ApiDocShare docShare = authorizeDefinition(accessToken, id);
+		ApiDefinitionDTO apiDefinitionDTO = apiDefinitionService.get(id, docShare.getCreateUser());
+		Project project = projectMapper.selectByPrimaryKey(docShare.getProjectId());
+		List<ProtocolDTO> protocols = apiTestService.getProtocols(project.getOrganizationId());
 		List<ProtocolDTO> noHttpProtocols = protocols.stream().filter(protocol -> !StringUtils.equals(protocol.getProtocol(), "HTTP")).toList();
 		Map<String, String> protocolMap = noHttpProtocols.stream().collect(Collectors.toMap(ProtocolDTO::getProtocol, ProtocolDTO::getPluginId));
 		if (!protocolMap.containsKey(apiDefinitionDTO.getProtocol())) {
 			return null;
 		}
 		return apiTestService.getApiProtocolScript(protocolMap.get(apiDefinitionDTO.getProtocol()));
+	}
+
+	private ApiDocShare authorizeDefinition(String accessToken, String definitionId) {
+		ApiDocShare docShare = authorizeShare(accessToken, null);
+		if (!new HashSet<>(getShareIdsByParam(docShare)).contains(definitionId)) {
+			throw accessDenied();
+		}
+		return docShare;
+	}
+
+	private ApiDocShare authorizeShare(String accessToken, String expectedShareId) {
+		if (StringUtils.isBlank(accessToken)) {
+			throw accessDenied();
+		}
+		String binding = stringRedisTemplate.opsForValue().get(accessTokenKey(accessToken));
+		if (StringUtils.isBlank(binding)) {
+			throw accessDenied();
+		}
+		String shareId = StringUtils.substringBeforeLast(binding, ":");
+		ApiDocShare docShare = checkExit(shareId);
+		checkNotExpired(docShare);
+		if (StringUtils.isNotBlank(expectedShareId) && !StringUtils.equals(expectedShareId, shareId)) {
+			throw accessDenied();
+		}
+		if (!StringUtils.equals(binding, shareBinding(docShare))) {
+			throw accessDenied();
+		}
+		return docShare;
+	}
+
+	private ApiDocShare authorizeExportResource(String accessToken, String keyPrefix, String resourceId) {
+		ApiDocShare docShare = authorizeShare(accessToken, null);
+		String binding = stringRedisTemplate.opsForValue().get(keyPrefix + resourceId);
+		if (!StringUtils.equals(binding, shareBinding(docShare))) {
+			throw accessDenied();
+		}
+		return docShare;
+	}
+
+	private String issueAccessToken(ApiDocShare docShare) {
+		byte[] tokenBytes = new byte[32];
+		SECURE_RANDOM.nextBytes(tokenBytes);
+		String accessToken = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+		stringRedisTemplate.opsForValue().set(accessTokenKey(accessToken), shareBinding(docShare), accessTokenTtl(docShare));
+		return accessToken;
+	}
+
+	private void bindExportResource(String keyPrefix, String resourceId, ApiDocShare docShare) {
+		if (StringUtils.isBlank(resourceId)) {
+			throw accessDenied();
+		}
+		stringRedisTemplate.opsForValue().set(keyPrefix + resourceId, shareBinding(docShare), accessTokenTtl(docShare));
+	}
+
+	private void reserveExportFile(String fileId, ApiDocShare docShare) {
+		if (StringUtils.isBlank(fileId)
+				|| apiDefinitionExportService.exportFileExists(docShare.getProjectId(), docShare.getCreateUser(), fileId)) {
+			throw accessDenied();
+		}
+		Boolean reserved = stringRedisTemplate.opsForValue().setIfAbsent(
+				EXPORT_FILE_KEY_PREFIX + fileId, shareBinding(docShare), accessTokenTtl(docShare));
+		if (!Boolean.TRUE.equals(reserved)) {
+			throw accessDenied();
+		}
+	}
+
+	private String accessTokenKey(String accessToken) {
+		return ACCESS_TOKEN_KEY_PREFIX + DigestUtils.sha256Hex(accessToken);
+	}
+
+	private String shareBinding(ApiDocShare docShare) {
+		return docShare.getId() + ":" + (docShare.getUpdateTime() == null ? 0L : docShare.getUpdateTime());
+	}
+
+	private Duration accessTokenTtl(ApiDocShare docShare) {
+		if (docShare.getInvalidTime() == null || docShare.getInvalidTime() == Long.MAX_VALUE) {
+			return MAX_ACCESS_TOKEN_TTL;
+		}
+		long remaining = docShare.getInvalidTime() - System.currentTimeMillis();
+		return Duration.ofMillis(Math.min(MAX_ACCESS_TOKEN_TTL.toMillis(), Math.max(1L, remaining)));
+	}
+
+	private void checkNotExpired(ApiDocShare docShare) {
+		if (isExpired(docShare)) {
+			throw new MSException(Translator.get("connection_expired"));
+		}
+	}
+
+	private boolean isExpired(ApiDocShare docShare) {
+		return docShare.getInvalidTime() != null && docShare.getInvalidTime() != Long.MAX_VALUE
+				&& docShare.getInvalidTime() < System.currentTimeMillis();
+	}
+
+	private void checkExportAllowed(ApiDocShare docShare) {
+		if (!Boolean.TRUE.equals(docShare.getAllowExport())) {
+			throw accessDenied();
+		}
+	}
+
+	private MSException accessDenied() {
+		return new MSException(Translator.get("no_permission_to_resource"));
+	}
+
+	private void prepareModuleRequest(ApiDocShareModuleRequest request, ApiDocShare docShare) {
+		request.setProjectId(docShare.getProjectId());
+		request.setProtocols(getProjectProtocols(docShare));
+	}
+
+	private List<String> getProjectProtocols(ApiDocShare docShare) {
+		Project project = projectMapper.selectByPrimaryKey(docShare.getProjectId());
+		return apiTestService.getProtocols(project.getOrganizationId()).stream().map(ProtocolDTO::getProtocol).toList();
 	}
 
 	/**

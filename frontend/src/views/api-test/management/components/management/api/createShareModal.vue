@@ -122,16 +122,13 @@
 
   import { addShare, getEnvModules, updateShare } from '@/api/modules/api-test/management';
   import { useI18n } from '@/hooks/useI18n';
-  import { useAppStore, useUserStore } from '@/store';
+  import { useAppStore } from '@/store';
   import useDocShareCheckStore from '@/store/modules/api/docShareCheck';
   import { TreeNode } from '@/utils';
 
   import type { ShareDetail } from '@/models/apiTest/management';
   import type { ModuleTreeNode } from '@/models/common';
   import { OperatorEnum } from '@/enums/advancedFilterEnum';
-
-  const userStore = useUserStore();
-
   const docCheckStore = useDocShareCheckStore();
 
   const { t } = useI18n();
@@ -216,7 +213,6 @@
   }
 
   const confirmLoading = ref<boolean>(false);
-  const originPassword = ref<string>('');
   function handleConfirm() {
     formRef.value?.validate(async (errors) => {
       if (!errors) {
@@ -234,12 +230,7 @@
             params.rangeMatchVal = moduleIds.value.join(',');
           }
           if (props?.record?.id) {
-            if (originPassword.value !== form.value.password) {
-              // 清空校验
-              if (docCheckStore.isDocVerified(props?.record?.id, userStore.id || '')) {
-                docCheckStore.removeDocAsVerified(props?.record?.id, userStore.id || '');
-              }
-            }
+            docCheckStore.removeDocAsVerified(props.record.id);
             await updateShare(params);
           } else {
             await addShare(params);
@@ -273,7 +264,6 @@
 
   function initDetail() {
     if (props.record?.id) {
-      originPassword.value = form.value.password;
       form.value = {
         ...props.record,
       };

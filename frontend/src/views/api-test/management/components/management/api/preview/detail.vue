@@ -528,7 +528,7 @@
       pluginLoading.value = true;
       let res;
       if (docShareId) {
-        res = await getDocSharePluginScript(previewDetail.value.id, appStore.currentOrgId);
+        res = await getDocSharePluginScript(previewDetail.value.id, appStore.currentOrgId, docShareId);
       } else {
         res = await getPluginScript(pluginId);
       }

@@ -243,4 +243,9 @@ public class ApiDefinitionExportService {
             throw new MSException("get file error");
         }
     }
+
+    public boolean exportFileExists(String projectId, String userId, String fileId) {
+        return CollectionUtils.isNotEmpty(exportTaskManager.getExportTasks(
+                projectId, ExportConstants.ExportType.API_DEFINITION.name(), null, userId, fileId));
+    }
 }

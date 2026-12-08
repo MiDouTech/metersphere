@@ -1,6 +1,7 @@
 import type { JsonSchema } from '@/components/pure/ms-json-schema/types';
 
 import MSR from '@/api/http/index';
+import useDocShareCheckStore from '@/store/modules/api/docShareCheck';
 import {
   AddCaseUrl,
   AddDefinitionScheduleUrl,
@@ -725,47 +726,63 @@ export function shareDetail(id: string) {
 
 //  接口测试-接口管理-校验分享密码
 export function checkSharePsd(data: CheckSharePsdType) {
-  return MSR.post<CommonList<shareItem>>({ url: `${checkSharePsdUrl}`, data });
+  return MSR.post<string>({ url: `${checkSharePsdUrl}`, data });
+}
+
+function shareAccessHeaders(shareId?: string) {
+  return { 'X-API-DOC-SHARE-TOKEN': useDocShareCheckStore().getAccessToken(shareId || '') };
 }
 
 //  接口测试-接口管理-分享模块树
 export function getShareModuleTree(data: ApiDefinitionGetModuleParams) {
-  return MSR.post<ModuleTreeNode[]>({ url: shareModuleTreeUrl, data });
+  return MSR.post<ModuleTreeNode[]>({ url: shareModuleTreeUrl, data, headers: shareAccessHeaders(data.shareId) });
 }
 
 //  接口测试-接口管理-分享模块数量
 export function getShareModuleCount(data: ApiDefinitionGetModuleParams) {
-  return MSR.post({ url: shareModuleCountUrl, data });
+  return MSR.post({ url: shareModuleCountUrl, data, headers: shareAccessHeaders(data.shareId) });
 }
 
 // 导出分享定义文档
 export function exportShareApiDefinition(data: ApiDefinitionBatchExportParams, type: string) {
-  return MSR.post({ url: `${ExportShareDefinitionUrl}/${type}`, data });
+  return MSR.post({
+    url: `${ExportShareDefinitionUrl}/${type}`,
+    data,
+    headers: shareAccessHeaders(data.shareId),
+  });
 }
 
 // 获取分享导出的文件
-export function getShareApiDownloadFile(projectId: string, fileId: string) {
+export function getShareApiDownloadFile(projectId: string, fileId: string, shareId: string) {
   return MSR.get(
     {
       url: `${GetShareApiDownloadFileUrl}/${projectId}/${fileId}`,
       responseType: 'blob',
+      headers: shareAccessHeaders(shareId),
     },
     { isTransformResponse: false }
   );
 }
 // 停止分享导出
-export function stopShareApiExport(taskId: string) {
-  return MSR.get({ url: `${StopShareApiExportUrl}/${taskId}` });
+export function stopShareApiExport(taskId: string, shareId: string) {
+  return MSR.get({ url: `${StopShareApiExportUrl}/${taskId}`, headers: shareAccessHeaders(shareId) });
 }
 
 // 获取定义分享插件配置
-export function getDocSharePluginScript(id: string | number, orgId: string) {
-  return MSR.get<PluginConfig>({ url: `${GetShareDefinitionPluginUrl}/${id}/${orgId}` });
+export function getDocSharePluginScript(id: string | number, orgId: string, shareId: string) {
+  return MSR.get<PluginConfig>({
+    url: `${GetShareDefinitionPluginUrl}/${id}/${orgId}`,
+    headers: shareAccessHeaders(shareId),
+  });
 }
 
 // 获取接口定义分享详情
-export function getShareDefinitionDetail(id: string | number) {
-  return MSR.get<ApiDefinitionDetail>({ url: GetShareDefinitionDetailUrl, params: id });
+export function getShareDefinitionDetail(id: string | number, shareId: string) {
+  return MSR.get<ApiDefinitionDetail>({
+    url: GetShareDefinitionDetailUrl,
+    params: id,
+    headers: shareAccessHeaders(shareId),
+  });
 }
 
 // 用例执行率统计

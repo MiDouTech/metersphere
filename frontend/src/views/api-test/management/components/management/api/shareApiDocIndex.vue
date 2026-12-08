@@ -7,6 +7,7 @@
           <div class="flex flex-col">
             <div class="p-[16px]">
               <moduleTree
+                v-if="docCheckStore.isDocVerified(docShareId)"
                 ref="moduleTreeRef"
                 :active-node-id="activeNodeId"
                 :doc-share-id="docShareId"
@@ -94,7 +95,6 @@
   import { checkSharePsd, shareDetail } from '@/api/modules/api-test/management';
   import { useI18n } from '@/hooks/useI18n';
   import { NOT_FOUND_RESOURCE } from '@/router/constants';
-  import { useUserStore } from '@/store';
   import useDocShareCheckStore from '@/store/modules/api/docShareCheck';
   import useAppStore from '@/store/modules/app';
 
@@ -106,7 +106,6 @@
   const { t } = useI18n();
   const router = useRouter();
   const docCheckStore = useDocShareCheckStore();
-  const userStore = useUserStore();
 
   const activeNodeId = ref<string | number>('all');
   const activeModule = ref<string>('all');
@@ -225,6 +224,9 @@
   async function getShareDetail() {
     try {
       shareDetailInfo.value = await shareDetail(docShareId.value);
+      if (shareDetailInfo.value.accessToken) {
+        docCheckStore.markDocAsVerified(docShareId.value, shareDetailInfo.value.accessToken);
+      }
       // 资源无效
       if (shareDetailInfo.value.invalid) {
         router.push({
@@ -235,7 +237,7 @@
         });
       }
       // 限制访问校验
-      if (shareDetailInfo.value.isPrivate && !docCheckStore.isDocVerified(docShareId.value, userStore.id || '')) {
+      if (shareDetailInfo.value.isPrivate && !docCheckStore.isDocVerified(docShareId.value)) {
         checkPsdModal.value = true;
       }
     } catch (error) {
@@ -261,11 +263,11 @@
       if (!errors) {
         try {
           checkLoading.value = true;
-          const res = await checkSharePsd(checkForm.value);
-          if (res) {
+          const accessToken = await checkSharePsd(checkForm.value);
+          if (accessToken) {
             closeShareHandler();
-            // 标记为已验证
-            docCheckStore.markDocAsVerified(docShareId.value, userStore.id || '');
+            // 仅保存服务器签发的分享访问凭证
+            docCheckStore.markDocAsVerified(docShareId.value, accessToken);
             checkPsdModal.value = false;
           } else {
             Message.error(t('apiTestManagement.apiSharePsdError'));
