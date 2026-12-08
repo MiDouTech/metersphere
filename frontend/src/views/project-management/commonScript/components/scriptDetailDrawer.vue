@@ -113,7 +113,7 @@
   } from '@/api/modules/project-management/commonScript';
   import { useI18n } from '@/hooks/useI18n';
   import useAppStore from '@/store/modules/app';
-  import { getGenerateId } from '@/utils';
+  import { getSecureReportId } from '@/utils';
 
   import type { AddOrUpdateCommonScript } from '@/models/projectManagement/commonScript';
   import { TableKeyEnum } from '@/enums/tableEnum';
@@ -299,7 +299,7 @@
   const reportId = ref('');
 
   function testHandler() {
-    reportId.value = getGenerateId();
+    reportId.value = getSecureReportId();
   }
 
   const loading = ref<boolean>(false);
@@ -334,9 +334,9 @@
     run();
   }
 
-  function debugSocket() {
+  async function debugSocket() {
     loading.value = true;
-    websocket.value = getSocket(reportId.value);
+    websocket.value = await getSocket(reportId.value);
     websocket.value.onopen = onOpen;
     websocket.value.addEventListener('message', (event: any) => {
       const result = JSON.parse(event.data);
@@ -353,7 +353,9 @@
     () => reportId.value,
     (val) => {
       if (val) {
-        debugSocket();
+        debugSocket().catch(() => {
+          loading.value = false;
+        });
       }
     }
   );

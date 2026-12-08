@@ -511,7 +511,7 @@
   import useRequestCompositionStore from '@/store/modules/api/requestComposition';
   import useAppStore from '@/store/modules/app';
   import useUserStore from '@/store/modules/user';
-  import { filterTree, filterTreeNode, getGenerateId, parseQueryParams } from '@/utils';
+  import { filterTree, filterTreeNode, getGenerateId, getSecureReportId, parseQueryParams } from '@/utils';
   import { scrollIntoView } from '@/utils/dom';
   import { hasAllPermission, hasAnyPermission } from '@/utils/permission';
 
@@ -1104,7 +1104,7 @@
         polymorphicName,
       } as ExecutePluginRequestParams;
     }
-    reportId.value = getGenerateId();
+    reportId.value = getSecureReportId();
     requestVModel.value.reportId = reportId.value; // 存储报告ID
     if (isExecute && !props.isCase) {
       await debugSocket(executeType); // 开启websocket
