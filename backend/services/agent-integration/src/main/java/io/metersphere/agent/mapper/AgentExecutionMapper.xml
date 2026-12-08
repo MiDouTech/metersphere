@@ -869,30 +869,54 @@
 
     <update id="recoverExpiredTaskLease">
         UPDATE ai_execution_task
-        SET status = CASE WHEN attempt_count &lt; max_attempts THEN 'QUEUED' ELSE 'FAILED' END,
-            verdict = CASE WHEN attempt_count &lt; max_attempts THEN NULL ELSE 'AGENT_FAILED' END,
-            verdict_reason = CASE WHEN attempt_count &lt; max_attempts
-                                  THEN CONCAT('LEASE_EXPIRED_REQUEUED:', attempt_count, '/', max_attempts)
-                                  ELSE CONCAT('LEASE_EXPIRED_MAX_ATTEMPTS:', attempt_count, '/', max_attempts) END,
+        SET verdict = CASE
+                WHEN status IN ('PREPARING_BROWSER', 'WAITING_LOGIN') AND attempt_count &lt; max_attempts THEN NULL
+                WHEN status IN ('RUNNING', 'PAUSED', 'WAITING_HUMAN') THEN 'BLOCKED'
+                ELSE 'AGENT_FAILED' END,
+            verdict_reason = CASE
+                WHEN status IN ('PREPARING_BROWSER', 'WAITING_LOGIN') AND attempt_count &lt; max_attempts
+                    THEN CONCAT('LEASE_EXPIRED_REQUEUED:', attempt_count, '/', max_attempts)
+                WHEN status IN ('RUNNING', 'PAUSED', 'WAITING_HUMAN')
+                    THEN CONCAT('LEASE_EXPIRED_ACTION_OUTCOME_UNCERTAIN:', status, ':', attempt_count, '/', max_attempts)
+                ELSE CONCAT('LEASE_EXPIRED_MAX_ATTEMPTS:', attempt_count, '/', max_attempts) END,
             runner_lease_id = NULL,
-            runner_id = CASE WHEN attempt_count &lt; max_attempts THEN NULL ELSE runner_id END,
-            finished_at = CASE WHEN attempt_count &lt; max_attempts THEN NULL ELSE #{updateTime} END,
-            update_time = #{updateTime}, version = version + 1
+            runner_id = CASE
+                WHEN status IN ('PREPARING_BROWSER', 'WAITING_LOGIN') AND attempt_count &lt; max_attempts THEN NULL
+                ELSE runner_id END,
+            finished_at = CASE
+                WHEN status IN ('PREPARING_BROWSER', 'WAITING_LOGIN') AND attempt_count &lt; max_attempts THEN NULL
+                ELSE #{updateTime} END,
+            update_time = #{updateTime}, version = version + 1,
+            status = CASE
+                WHEN status IN ('PREPARING_BROWSER', 'WAITING_LOGIN') AND attempt_count &lt; max_attempts THEN 'QUEUED'
+                ELSE 'FAILED' END
         WHERE id = #{taskId} AND runner_lease_id = #{leaseId}
           AND status IN ('PREPARING_BROWSER', 'WAITING_LOGIN', 'WAITING_HUMAN', 'RUNNING', 'PAUSED')
     </update>
 
     <update id="releaseTaskLease">
         UPDATE ai_execution_task
-        SET status = CASE WHEN attempt_count &lt; max_attempts THEN 'QUEUED' ELSE 'FAILED' END,
-            verdict = CASE WHEN attempt_count &lt; max_attempts THEN NULL ELSE 'AGENT_FAILED' END,
-            verdict_reason = CASE WHEN attempt_count &lt; max_attempts
-                                  THEN CONCAT('AGENT_RELEASED: ', COALESCE(#{reason}, 'no reason'))
-                                  ELSE CONCAT('AGENT_RELEASED_MAX_ATTEMPTS: ', COALESCE(#{reason}, 'no reason')) END,
+        SET verdict = CASE
+                WHEN status IN ('PREPARING_BROWSER', 'WAITING_LOGIN') AND attempt_count &lt; max_attempts THEN NULL
+                WHEN status IN ('RUNNING', 'PAUSED', 'WAITING_HUMAN') THEN 'BLOCKED'
+                ELSE 'AGENT_FAILED' END,
+            verdict_reason = CASE
+                WHEN status IN ('PREPARING_BROWSER', 'WAITING_LOGIN') AND attempt_count &lt; max_attempts
+                    THEN CONCAT('AGENT_RELEASED: ', COALESCE(#{reason}, 'no reason'))
+                WHEN status IN ('RUNNING', 'PAUSED', 'WAITING_HUMAN')
+                    THEN CONCAT('AGENT_RELEASED_ACTION_OUTCOME_UNCERTAIN: ', COALESCE(#{reason}, 'no reason'))
+                ELSE CONCAT('AGENT_RELEASED_MAX_ATTEMPTS: ', COALESCE(#{reason}, 'no reason')) END,
             runner_lease_id = NULL,
-            runner_id = CASE WHEN attempt_count &lt; max_attempts THEN NULL ELSE runner_id END,
-            finished_at = CASE WHEN attempt_count &lt; max_attempts THEN NULL ELSE #{updateTime} END,
-            update_time = #{updateTime}, version = version + 1
+            runner_id = CASE
+                WHEN status IN ('PREPARING_BROWSER', 'WAITING_LOGIN') AND attempt_count &lt; max_attempts THEN NULL
+                ELSE runner_id END,
+            finished_at = CASE
+                WHEN status IN ('PREPARING_BROWSER', 'WAITING_LOGIN') AND attempt_count &lt; max_attempts THEN NULL
+                ELSE #{updateTime} END,
+            update_time = #{updateTime}, version = version + 1,
+            status = CASE
+                WHEN status IN ('PREPARING_BROWSER', 'WAITING_LOGIN') AND attempt_count &lt; max_attempts THEN 'QUEUED'
+                ELSE 'FAILED' END
         WHERE id = #{taskId} AND runner_lease_id = #{leaseId}
           AND status IN ('PREPARING_BROWSER', 'WAITING_LOGIN', 'WAITING_HUMAN', 'RUNNING', 'PAUSED')
     </update>
