@@ -25,11 +25,11 @@ with zipfile.ZipFile(app) as archive:
             assert agent.read(entry) == compiled, f'Stale packaged class: {name}'
             result['checks'][name] = sha(compiled)
     domain_name = next(n for n in archive.namelist() if n.startswith('BOOT-INF/lib/metersphere-domain-') and n.endswith('.jar'))
-    migration = 'migration/3.7.2/ddl/V3.7.2_172__agent_run_closure.sql'
+    migration = 'migration/3.7.2/ddl/V3.7.2_173__agent_run_closure.sql'
     with zipfile.ZipFile(io.BytesIO(archive.read(domain_name))) as domain:
         source = (root / 'backend/framework/domain/src/main/resources' / migration).read_bytes()
         assert domain.read(migration) == source, 'Migration missing or stale'
-        result['checks']['migration172'] = sha(source)
+        result['checks']['migration173'] = sha(source)
     record_file = next((root / 'frontend/dist/assets').glob('reuse-records-*.js'))
     record_code = record_file.read_text(encoding='utf-8')
     assert '存在测试失败' in record_code and '这里保存每次执行的事实' in record_code, 'Record bundle predates final UI'
