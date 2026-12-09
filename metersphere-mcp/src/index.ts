@@ -7,6 +7,7 @@ import { managedExecutionTools } from "./tools/managedExecution.js";
 import { caseAssetTools } from "./tools/caseAssets.js";
 import { businessAssetTools } from "./tools/businessAssets.js";
 import { dataAssetTools } from "./tools/dataAssets.js";
+import { executionPackageTools } from "./tools/executionPackages.js";
 import { sharedConfigurationTools } from "./tools/sharedConfigurations.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -60,6 +61,7 @@ type ToolDef = {
 
 const tools: ToolDef[] = [
   ...dataAssetTools,
+  ...executionPackageTools,
   ...sharedConfigurationTools,
   ...businessAssetTools,
   ...caseAssetTools,

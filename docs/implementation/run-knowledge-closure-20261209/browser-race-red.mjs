@@ -1,0 +1,11 @@
+const task=await taskSpace(31);const page=task.page('p1');
+await page.cdp('Network.enable');
+await page.cdp('Network.emulateNetworkConditions',{offline:false,latency:700,downloadThroughput:1000000,uploadThroughput:1000000});
+await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='刷新记录').click());
+await page.click('article.record-content button');
+await page.waitForSelector('.arco-drawer-body');
+await new Promise(resolve=>setTimeout(resolve,2500));
+const result=await page.evaluate(()=>({spins:[...document.querySelectorAll('section.execution-records .arco-spin')].map(el=>el.className),buttons:[...document.querySelectorAll('section.execution-records button')].map(el=>({text:el.textContent.trim(),disabled:el.disabled}))}));
+console.log(result);
+await page.cdp('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+if(result.spins.some(value=>value.includes('arco-spin-loading')))throw new Error('LIST_LOADING_STUCK_AFTER_DETAIL_OPEN');

@@ -1,0 +1,53 @@
+[ {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/execution-runs"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/execution-runs/7616a2c6-97c1-4ffe-b4fd-04da997ee8a5"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/execution-runs/source/EXTERNAL_SESSION/7616a2c6-97c1-4ffe-b4fd-04da997ee8a5"
+}, {
+  "method" : "POST",
+  "status" : 200,
+  "path" : "/execution-runs/7616a2c6-97c1-4ffe-b4fd-04da997ee8a5/knowledge-job/retry"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/execution-runs/7616a2c6-97c1-4ffe-b4fd-04da997ee8a5"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/execution-runs/source/EXTERNAL_SESSION/7616a2c6-97c1-4ffe-b4fd-04da997ee8a5"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/execution-runs"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/business-assets"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/reuse-records"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/reuse-records"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/reuse-records"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/reuse-records"
+}, {
+  "method" : "GET",
+  "status" : 200,
+  "path" : "/reuse-records/a71c8cb7-92ed-4f7a-82b1-1977f51f96be"
+} ]

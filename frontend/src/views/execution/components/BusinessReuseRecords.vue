@@ -1,20 +1,66 @@
 <template>
-  <section aria-label="独立执行复用记录">
-    <a-space
+  <section class="execution-records" aria-label="独立执行记录">
+    <a-space wrap aria-label="执行记录筛选">
+      <a-select
+        v-model="recordStatus"
+        allow-clear
+        placeholder="全部结果"
+        :options="
+          ['RUNNING', 'PASS', 'FAIL', 'BLOCKED', 'CANCELED', 'NOT_EXECUTED'].map((value) => ({
+            value,
+            label: statusLabel(value),
+          }))
+        "
+        style="width: 160px"
+      />
+      <a-select
+        v-model="knowledgeUsage"
+        allow-clear
+        placeholder="全部知识关联"
+        :options="[
+          { value: 'NONE', label: '未关联知识资产' },
+          { value: 'REFERENCED', label: '已引用知识版本' },
+        ]"
+        style="width: 180px"
+      />
+      <a-input v-model="recordKeyword" placeholder="记录或来源编号" :max-length="255" @press-enter="resetPages" />
+      <a-button :loading="loading" @click="resetPages">查询</a-button>
+      <a-button @click="resetFilters">重置</a-button>
+    </a-space>
+    <a-space wrap class="record-toolbar"
       ><a-button @click="resetPages">刷新记录</a-button><a-button @click="createRecord">关联运行 / 新增记录</a-button
       ><span>实际运行事实与业务知识独立保存</span></a-space
     >
     <a-alert v-if="error" type="error">{{ error }}</a-alert>
     <a-spin :loading="loading">
-      <a-empty v-if="!loading && !records.length" description="暂无可读取的复用记录" />
-      <a-list v-else>
-        <a-list-item v-for="row in records" :key="row.recordId">
-          <a-link @click="open(row.recordId)">{{ row.recordId }}</a-link>
-          <span>
-            · {{ row.sourceType }} ·
-            {{ row.sourceType === 'LEGACY_UNATTRIBUTED' ? '历史未归属片段（非实测）' : row.status }} · 修订
-            {{ row.revision }}</span
-          >
+      <a-empty v-if="!loading && !records.length && !error" description="暂无可读取的执行记录" />
+      <a-list v-if="records.length" aria-label="执行记录列表">
+        <a-list-item v-for="row in records" :key="row.recordId" class="record-item">
+          <article class="record-content">
+            <div class="record-heading"
+              ><h3>{{ row.title || row.recordId }}</h3
+              ><a-button :aria-label="`查看 ${row.title || row.recordId} 详情`" @click="open(row.recordId)"
+                >查看详情</a-button
+              ></div
+            >
+            <p class="record-meta"
+              >{{ sourceLabel(row.sourceType) }} ·
+              {{ row.sourceType === 'LEGACY_UNATTRIBUTED' ? '历史未归属片段（非实测）' : statusLabel(row.status) }} ·
+              {{ recordTime(row.createdAt) }} · 修订 {{ row.revision }}</p
+            >
+            <p v-if="row.resultSummary"
+              >通过 {{ row.resultSummary.passed }} / 失败 {{ row.resultSummary.failed }} / 未执行
+              {{ row.resultSummary.notExecuted }}</p
+            >
+            <p
+              >{{
+                row.knowledgeUsage?.referenceCount
+                  ? `已引用 ${row.knowledgeUsage.referenceCount} 项固定知识版本`
+                  : '未关联知识资产'
+              }}；{{ archiveLabel(row.archiveState) }}</p
+            >
+            <p class="record-id">记录编号：{{ row.recordId }}</p>
+          </article>
         </a-list-item>
       </a-list>
     </a-spin>
@@ -139,6 +185,26 @@
   const emit = defineEmits<{ (e: 'version', value: { assetId: string; versionId: string }): void }>();
   type Value = Record<string, any>;
   const options = { handleForbiddenLocally: true, ignoreCancelToken: true };
+  const recordStatus = ref('');
+  const knowledgeUsage = ref('');
+  const recordKeyword = ref('');
+  const statusLabels: Record<string, string> = {
+    RUNNING: '执行中',
+    PASS: '通过',
+    FAIL: '存在测试失败',
+    BLOCKED: '受阻',
+    CANCELED: '已取消',
+    NOT_EXECUTED: '未执行',
+  };
+  const statusLabel = (value: string) => statusLabels[value] || '结果未记录';
+  const sourceLabel = (value: string) =>
+    ({ EXTERNAL_SESSION: '外部运行', SUBMISSION: '用例提交', TASK: '托管运行', LEGACY_UNATTRIBUTED: '历史片段' }[
+      value
+    ] || value);
+  const archiveLabel = (value: string) =>
+    ({ DONE: '已归档', PENDING: '待归档', PROCESSING: '归档中', FAILED: '归档失败', NOT_READY: '尚未归档' }[value] ||
+    '归档状态未记录');
+  const recordTime = (value: number) => (value ? new Date(value).toLocaleString() : '时间未记录');
   const records = ref<Value[]>([]);
   const total = ref(0);
   const page = ref(1);
@@ -317,7 +383,6 @@
     }
   }
   async function refresh() {
-    const epoch = generation;
     const listEpoch = ++listGeneration;
     loading.value = true;
     error.value = '';
@@ -339,21 +404,24 @@
             page: page.value,
             size: 20,
             cursor: cursors.value[page.value - 1],
+            status: recordStatus.value || undefined,
+            knowledgeUsage: knowledgeUsage.value || undefined,
+            keyword: recordKeyword.value || undefined,
           },
         },
         options
       );
-      if (epoch === generation && listEpoch === listGeneration) {
+      if (listEpoch === listGeneration) {
         records.value = result.records;
         total.value = result.records.length;
         nextCursor.value = result.nextCursor;
         hasMore.value = result.hasMore === true;
       }
     } catch (failure) {
-      if (epoch === generation && listEpoch === listGeneration)
+      if (listEpoch === listGeneration)
         error.value = businessAssetError(failure, '记录读取失败，请检查权限或网络后重试。');
     } finally {
-      if (epoch === generation && listEpoch === listGeneration) loading.value = false;
+      if (listEpoch === listGeneration) loading.value = false;
     }
   }
   function resetPages() {
@@ -362,6 +430,12 @@
     hasMore.value = false;
     nextCursor.value = undefined;
     return refresh();
+  }
+  function resetFilters() {
+    recordStatus.value = '';
+    knowledgeUsage.value = '';
+    recordKeyword.value = '';
+    resetPages();
   }
   function changePage(value: number) {
     if (loading.value || value < 1) return;
@@ -506,10 +580,44 @@
     { immediate: true }
   );
   watch(() => detail.value?.recordId, clearImage, { flush: 'sync' });
-  onBeforeUnmount(close);
+  onBeforeUnmount(() => {
+    listGeneration++;
+    close();
+  });
 </script>
 
 <style scoped>
+  .execution-records {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+  }
+  .record-toolbar {
+    flex-wrap: wrap;
+  }
+  .record-item,
+  .record-content {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .record-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .record-heading h3 {
+    flex: 1 1 240px;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .record-meta,
+  .record-id {
+    color: var(--color-text-3);
+    overflow-wrap: anywhere;
+  }
   pre {
     overflow: auto;
     padding: 12px;

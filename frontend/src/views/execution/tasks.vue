@@ -4,7 +4,7 @@
       v-if="hasAnyPermission(['BUSINESS_ASSET:READ'])"
       class="m-4"
       @click="router.push({ path: '/execution/reuse-records' })"
-      >独立复用记录 / 关联真实执行</a-button
+      >独立执行记录 / 关联真实执行</a-button
     >
     <a-tabs
       v-if="!route.params.id"

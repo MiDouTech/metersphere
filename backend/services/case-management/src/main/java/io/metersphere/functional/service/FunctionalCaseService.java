@@ -939,7 +939,7 @@ public class FunctionalCaseService {
      */
     /** Publish a personal execution without modifying authoring steps; caller owns the transaction and authorization. */
     public void publishPersonalExecution(String projectId,String caseId,String submissionId,String result,String userId,long now) {
-        if(!java.util.Set.of("SUCCESS","ERROR").contains(result))throw new MSException("AGENT_VALIDATION_ERROR");
+        if(!java.util.Set.of("SUCCESS","ERROR","BLOCKED","PENDING","SKIP").contains(result))throw new MSException("AGENT_VALIDATION_ERROR");
         if(caseLifecycleJdbc.update("UPDATE functional_case SET last_execute_result=?,last_execute_user=?,last_execute_time=?,update_time=GREATEST(COALESCE(update_time,0)+1,?) WHERE id=? AND project_id=? AND deleted=0",result,userId,now,now,caseId,projectId)!=1)
             throw new MSException("VERSION_CONFLICT");
         caseLifecycleJdbc.update("INSERT INTO agent_case_current_execution(case_id,submission_id,execute_time) VALUES (?,?,?) ON DUPLICATE KEY UPDATE submission_id=VALUES(submission_id),execute_time=VALUES(execute_time)",caseId,submissionId,now);

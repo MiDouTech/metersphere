@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(rollbackFor = Exception.class)
 public class ExternalExecutorService {
+  @org.springframework.beans.factory.annotation.Value("${agent.executor.heartbeat-timeout-ms:90000}")
+  private long heartbeatTimeoutMillis=90000;
   private final JdbcTemplate jdbc;
   private final BusinessAssetService assets;
 
@@ -118,7 +120,7 @@ public class ExternalExecutorService {
                 + " status='RUNNING' AND heartbeat_at<? THEN TRUE ELSE FALSE END AS disconnected"
                 + " FROM external_executor_session WHERE project_id=? ORDER BY create_time DESC"
                 + " LIMIT 200",
-            System.currentTimeMillis() - 90000,
+            System.currentTimeMillis() - heartbeatTimeoutMillis,
             project),
         "id",
         "executorId",

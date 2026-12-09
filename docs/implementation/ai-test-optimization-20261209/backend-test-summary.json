@@ -1,0 +1,65 @@
+[
+  {
+    "suite": "io.metersphere.agent.security.AgentSensitiveDataSanitizerTests",
+    "skipped": 0,
+    "tests": 4,
+    "errors": 0,
+    "failures": 0
+  },
+  {
+    "suite": "io.metersphere.agent.service.AgentDirectExecutionMySqlTests",
+    "skipped": 0,
+    "tests": 1,
+    "errors": 0,
+    "failures": 0
+  },
+  {
+    "suite": "io.metersphere.agent.service.AgentDirectExecutionTests",
+    "skipped": 0,
+    "tests": 8,
+    "errors": 0,
+    "failures": 0
+  },
+  {
+    "suite": "io.metersphere.agent.service.AgentExecutionPackageServiceTests",
+    "skipped": 0,
+    "tests": 5,
+    "errors": 0,
+    "failures": 0
+  },
+  {
+    "suite": "io.metersphere.agent.service.AgentExecutionProgressServiceTests",
+    "skipped": 0,
+    "tests": 1,
+    "errors": 0,
+    "failures": 0
+  },
+  {
+    "suite": "io.metersphere.agent.service.AgentExecutionReuseContractTests",
+    "skipped": 0,
+    "tests": 4,
+    "errors": 0,
+    "failures": 0
+  },
+  {
+    "suite": "io.metersphere.agent.service.AgentExecutionReuseHttpTests",
+    "skipped": 0,
+    "tests": 3,
+    "errors": 0,
+    "failures": 0
+  },
+  {
+    "suite": "io.metersphere.agent.service.AgentExecutionReuseMySqlTests",
+    "skipped": 0,
+    "tests": 1,
+    "errors": 0,
+    "failures": 0
+  },
+  {
+    "suite": "io.metersphere.agent.service.AgentMcpStreamableServiceTests",
+    "skipped": 0,
+    "tests": 21,
+    "errors": 0,
+    "failures": 0
+  }
+]

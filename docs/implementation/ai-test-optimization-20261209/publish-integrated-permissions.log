@@ -1,0 +1,5 @@
+
+> meter-sphere@3.1.0 test:permission-resources C:\Users\midoo\.codex\worktrees\ai-test-optimization\metersphere\frontend
+> node ./scripts/verify-permission-resource-coverage.mjs
+
+Permission resource coverage passed: 82 exact code bindings, 61 audited compatibility bindings, 0 unbound resources.

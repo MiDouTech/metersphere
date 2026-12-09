@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-09",
+  "base": "c2aab0df4fc1397d0c1ecfcfa5f21a351d059018",
+  "branch": "codex/ai-test-optimization-current-20261209",
+  "upstreamSync": {
+    "migration": "172 runner authorization,173 lifecycle closure,174 execution reuse",
+    "textConflicts": 0,
+    "migrationVersionCheck": "passed",
+    "commits": 51,
+    "to": "c2aab0df4fc1397d0c1ecfcfa5f21a351d059018",
+    "from": "4416d13228959ec73a8dec80f01343901ad28220"
+  },
+  "backend": {
+    "command": "mvn -o -pl backend/app -am -DskipTests=false -Dquality.mysql=true -Dtest=AgentExecutionReuseContractTests,AgentExecutionPackageServiceTests,AgentExecutionProgressServiceTests,AgentExecutionReuseHttpTests,AgentExecutionReuseMySqlTests,AgentDirectExecutionTests,AgentDirectExecutionMySqlTests,AgentMcpStreamableServiceTests,AgentSensitiveDataSanitizerTests,AgentRunnerServiceTests,AgentTokenServiceTests,AgentLeaseRecoveryReplayPolicyTests,AgentBugBatchUpdateTests,AgentCredentialReferenceServiceTests,AgentRunClosureTests,AgentRunLifecycleTests,AgentRunRequirementAcceptanceTests,BusinessKnowledgeMcpToolsTests,BusinessReuseRecordServiceTests,ExternalExecutorServiceTests,ProjectOriginalFileValidatorTests -Dsurefire.failIfNoSpecifiedTests=false -DskipAntRunForJenkins=true package -q",
+    "suites": 21,
+    "log": "publish-integrated-backend.log",
+    "tests": 188,
+    "exitCode": 0,
+    "skipped": 0,
+    "errors": 0,
+    "testSummary": "publish-integrated-test-summary.json",
+    "failures": 0
+  },
+  "mcp": {
+    "command": "npm --prefix metersphere-mcp test",
+    "log": "publish-integrated-mcp.log",
+    "failures": 0,
+    "exitCode": 0,
+    "skipped": 0,
+    "tests": 77
+  },
+  "portable": {
+    "tests": 4,
+    "log": "publish-portable-tests.log",
+    "command": "python -m unittest discover -s scripts/ai-test-reuse -p test_portable_reuse.py",
+    "exitCode": 0
+  },
+  "frontend": {
+    "status": "passed",
+    "log": "publish-integrated-frontend.log",
+    "command": "pnpm -C frontend run build",
+    "exitCode": 0,
+    "artifactProof": "frontend-artifact-proof.json"
+  },
+  "staticChecks": {
+    "lint": "passed",
+    "apiContracts": "passed",
+    "logs": [
+      "publish-integrated-permissions.log",
+      "publish-integrated-api.log",
+      "publish-integrated-lint.log"
+    ],
+    "permissionResources": "passed"
+  },
+  "review": {
+    "criticalImportant": 0,
+    "record": "publish-review.json"
+  },
+  "secretPreflight": {
+    "valuesPrinted": false,
+    "status": "passed; staged file contents scanned; private values not printed"
+  },
+  "database": {
+    "shutdown": "datadir verified, graceful shutdown complete",
+    "isolated": true,
+    "port": 13326
+  },
+  "notRun": [
+    "deployed end-to-end/UI/online MCP",
+    "WeChat and Android device execution",
+    "Docker/container health",
+    "paired performance and accuracy evaluation",
+    "whole repository full test suite; related targeted regressions and reactor compile/package run"
+  ],
+  "mergeParent": "cc2a9e0c730a85b4d21b06f219216aed97132de5",
+  "resourcePackage": {
+    "log": "publish-integrated-package.log",
+    "command": "mvn -o -pl backend/app -am -Dmaven.main.skip=true -Dmaven.test.skip=true package -q",
+    "exitCode": 0,
+    "proof": "application-artifact-proof.json"
+  },
+  "precommitChecks": {
+    "fullVueTypecheck": "passed as part of final build",
+    "commitHook": "HUSKY=0 reuses checks already performed on this source tree",
+    "lintStaged": "passed before final build"
+  }
+}

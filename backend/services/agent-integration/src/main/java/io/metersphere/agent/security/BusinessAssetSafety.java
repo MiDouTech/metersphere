@@ -18,7 +18,7 @@ public final class BusinessAssetSafety {
     if(value instanceof java.util.Map<?,?> map) {
       for(var entry:map.entrySet()) {
         String key=String.valueOf(entry.getKey());String next=(path+"."+key).substring(0,Math.min(500,path.length()+1+key.length()));
-        if(key.matches("(?i)password|passwd|token|access[-_]?token|authorization|cookie|set-cookie|secret|api[-_]?key|private[-_]?key|密码|口令|密钥") && entry.getValue()!=null && !String.valueOf(entry.getValue()).isBlank())return java.util.Optional.of(next);
+        if(key.matches("(?i)password|passwd|token|access[-_]?token|authorization|cookie|set-cookie|secret|api[-_]?key|private[-_]?key|owner[-_]?key|lease[-_]?token|resume[-_]?token|密码|口令|密钥") && entry.getValue()!=null && !String.valueOf(entry.getValue()).isBlank())return java.util.Optional.of(next);
         var found=secretPath(entry.getValue(),next,depth+1);if(found.isPresent())return found;
       }
     }else if(value instanceof java.util.List<?> list) {

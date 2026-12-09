@@ -1,0 +1,28 @@
+{
+  "jar": "backend/app/target/app-3.x.jar",
+  "entries": [
+    {
+      "sha256": "14D7DCFA781175463C83E6ACCF339B79D7BC7BE7DF9863047DFAADCB9F7F5CCC",
+      "matchesBuiltArtifact": true,
+      "entry": "BOOT-INF/classes/static/assets/reuse-packages-CSzyJgM-.js"
+    },
+    {
+      "sha256": "375D481515EA0314794E54BCE5EC783DC6E0CA0AE34E091678DBEBD33D35880C",
+      "matchesBuiltArtifact": true,
+      "entry": "BOOT-INF/classes/static/index.html"
+    },
+    {
+      "sha256": "3DC7582EF9F44889525F99BEBA043AA5C25304AFFFE4C5DB55AAD7F13CCAAC27",
+      "matchesBuiltArtifact": true,
+      "entry": "BOOT-INF/lib/metersphere-agent-integration-3.x.jar"
+    },
+    {
+      "sha256": "3F74887633E71684B7811626F87482A017DC9C3D69BF857B58DA43C047813306",
+      "matchesBuiltArtifact": true,
+      "entry": "BOOT-INF/lib/metersphere-case-management-3.x.jar"
+    }
+  ],
+  "base": "c2aab0df4fc1397d0c1ecfcfa5f21a351d059018",
+  "mergeParent": "cc2a9e0c730a85b4d21b06f219216aed97132de5",
+  "sha256": "565830A5F25D4211C22CB6DB5C6F3313103C6AC0DEE49C684B0580CD7769DDC7"
+}

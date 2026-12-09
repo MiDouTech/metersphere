@@ -1,0 +1,198 @@
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\midoo\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+15:18:19.586 [main] WARN io.metersphere.agent.service.AgentGenericMcpWriteService -- BUG_BATCH_ITEM_FAILED traceId=bd80151c-928e-48fc-a5ca-846b34eb3aaf stage=UPDATE_ITEM_1 category=VERSION_CONFLICT rootType=MSException sqlState=NONE databaseCode=0 time=1796800699583
+15:18:25.569 [main] INFO org.hibernate.validator.internal.util.Version -- HV000001: Hibernate Validator 8.0.3.Final
+15:18:27.191 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:27.191 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:27.197 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 5 ms
+15:18:27.502 [main] WARN io.metersphere.agent.controller.BusinessGovernanceExceptionHandler -- BUSINESS_GOVERNANCE_FAILURE traceId=a6a6ac35-b848-431c-ba8d-f56ae6db3240 stage=REQUEST category=EXECUTION_PACKAGE_VALIDATION rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800707502
+15:18:28.351 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=6b4eda81-0884-4b8f-a7aa-9d2fa48785e3 stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708351
+15:18:28.354 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=68968218-8414-40ca-83a1-5606c9628106 stage=TOOL_CALL category=MCP_TOOL_FORBIDDEN rootType=MSException sqlState=NONE databaseCode=0 time=1796800708354
+15:18:28.411 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=7a5ffa0e-d291-4bb1-9e5f-51e47f5c6afb stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708411
+15:18:28.419 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=4df61fec-d944-4ef3-a0ae-9d4f2ee92dd4 stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708419
+15:18:28.425 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=915b6575-9459-4c99-84be-ed82f3e44187 stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708425
+15:18:28.435 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=1156b104-c597-4916-b5d2-515cc856812d stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708435
+15:18:28.442 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=42d94348-c2d2-44ea-aa47-138fd7a18544 stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708442
+15:18:28.451 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=6af5086a-9b83-4da0-9308-212fc86471d2 stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708451
+15:18:28.459 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=618edfe3-2682-46d1-af7b-36091f25c4f4 stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708459
+15:18:28.465 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=e50b8d82-8d55-4bd5-b48a-4b2bd3c8baed stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708465
+15:18:28.472 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=b17e1551-30ff-4d3b-9d3c-e8ec45a499be stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708472
+15:18:28.477 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=f01ddcf3-7545-418a-a382-c605536790b6 stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708477
+15:18:28.485 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=1e425653-4e36-48b9-9292-191ec6bf10c4 stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708485
+15:18:28.492 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=22174ae3-f803-499b-aa96-1a231e1ea00e stage=TOOL_CALL category=AGENT_RESOURCE_NOT_ACCESSIBLE rootType=MSException sqlState=NONE databaseCode=0 time=1796800708492
+15:18:28.496 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=100f4336-be65-479c-ae7d-f07c2654fb89 stage=TOOL_CALL category=AGENT_VALIDATION_ERROR rootType=MSException sqlState=NONE databaseCode=0 time=1796800708496
+15:18:28.632 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=f501dcf9-ce24-420d-97ff-3a52e386cfbe stage=TOOL_CALL category=MCP_TOOL_FORBIDDEN rootType=MSException sqlState=NONE databaseCode=0 time=1796800708632
+15:18:29.131 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=diagnostic action=UPDATE
+15:18:29.131 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=UPDATE category=RUN_VERSION_CONFLICT rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800709131
+15:18:29.393 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=database-fault action=UPDATE
+15:18:29.393 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=UPDATE category=RUN_OPERATION_FAILED rootType=JdbcSQLSyntaxErrorException sqlState=42S02 databaseCode=42102 time=1796800709393
+15:18:29.769 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=unsafe action=RECOVER
+15:18:29.770 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=RECOVER category=RUN_RECOVERY_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800709770
+15:18:29.842 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=late action=HEARTBEAT
+15:18:29.843 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=HEARTBEAT category=RUN_FINISHED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800709843
+15:18:30.084 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=other-user action=KNOWLEDGE_RETRY
+15:18:30.084 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=KNOWLEDGE_RETRY category=RUN_OPERATION_FAILED rootType=MSException sqlState=NONE databaseCode=0 time=1796800710084
+15:18:30.308 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=old-generation action=KNOWLEDGE_CLAIM
+15:18:30.310 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=KNOWLEDGE_CLAIM category=KNOWLEDGE_JOB_LEASE_CONFLICT rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800710310
+15:18:30.323 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=old-heartbeat action=KNOWLEDGE_HEARTBEAT
+15:18:30.323 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=KNOWLEDGE_HEARTBEAT category=KNOWLEDGE_JOB_LEASE_CONFLICT rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800710323
+15:18:30.375 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=erase action=CHECKPOINT
+15:18:30.375 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=CHECKPOINT category=RUN_CHECKPOINT_CONFLICT rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800710375
+15:18:30.579 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=claim-two action=KNOWLEDGE_CLAIM
+15:18:30.580 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=KNOWLEDGE_CLAIM category=KNOWLEDGE_JOB_LEASE_CONFLICT rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800710580
+15:18:30.996 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=diagnostic action=UPDATE
+15:18:30.996 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=UPDATE category=RUN_VERSION_CONFLICT rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800710996
+15:18:31.174 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=s requestId=database-fault action=UPDATE
+15:18:31.175 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=s stage=UPDATE category=RUN_OPERATION_FAILED rootType=JdbcSQLSyntaxErrorException sqlState=42S02 databaseCode=42102 time=1796800711175
+15:18:31.528 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:31.528 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:31.528 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:31.715 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:31.715 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:31.715 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:31.860 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:31.860 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:31.860 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:31.953 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=ecd4ff9f-24bf-443b-9db2-dd61201fd176 requestId=late action=UPDATE
+15:18:31.954 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=ecd4ff9f-24bf-443b-9db2-dd61201fd176 stage=UPDATE category=RUN_FINISHED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800711954
+15:18:32.112 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:32.112 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:32.113 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+15:18:32.447 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:32.448 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:32.448 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:32.702 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:32.702 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:32.703 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+15:18:32.837 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:32.838 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:32.838 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:33.016 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:33.016 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:33.017 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+15:18:33.158 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:33.158 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:33.158 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:33.349 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:33.350 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:33.351 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+15:18:33.520 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:33.523 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:33.523 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:33.729 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:33.730 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:33.731 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+15:18:33.810 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=b54d1e97-0af8-46bc-a48b-5f862a38d519 requestId=bad-success action=FINISH
+15:18:33.811 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=b54d1e97-0af8-46bc-a48b-5f862a38d519 stage=FINISH category=RUN_OUTCOME_MISMATCH rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800713811
+15:18:33.952 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:33.952 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:33.952 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:34.083 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:34.083 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:34.083 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:34.221 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:34.222 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:34.222 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:34.626 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:34.627 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:34.627 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:34.682 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=134ca2d7-9676-46a7-a7ea-efda2a441301 requestId=bad-materials action=UPDATE
+15:18:34.683 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=134ca2d7-9676-46a7-a7ea-efda2a441301 stage=UPDATE category=RUN_MATERIALS_INVALID rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800714683
+15:18:34.812 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:34.812 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:34.812 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:34.844 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=63e460a1-cca4-4c4f-90f5-4b4802e7507a requestId=bad-materials action=UPDATE
+15:18:34.845 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=63e460a1-cca4-4c4f-90f5-4b4802e7507a stage=UPDATE category=RUN_MATERIALS_INVALID rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800714845
+15:18:34.936 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:34.936 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:34.937 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:34.950 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=6a278d8b-9af2-4cbc-9f7d-c1bffe662c42 requestId=bad-materials action=UPDATE
+15:18:34.951 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=6a278d8b-9af2-4cbc-9f7d-c1bffe662c42 stage=UPDATE category=RUN_FIELDS_INVALID rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800714951
+15:18:35.062 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:35.062 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:35.063 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+15:18:35.091 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=a96bb9e9-486b-41a0-9ca7-44e6042327a2 requestId=bad-materials action=UPDATE
+15:18:35.092 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=a96bb9e9-486b-41a0-9ca7-44e6042327a2 stage=UPDATE category=RUN_MATERIALS_INVALID rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800715092
+15:18:35.179 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:35.179 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:35.179 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:35.375 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:35.375 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:35.375 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:35.391 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=UNAVAILABLE requestId=UNAVAILABLE action=LIST
+15:18:35.391 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=UNAVAILABLE stage=LIST category=RUN_PAGE_INVALID rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800715391
+15:18:35.394 [main] WARN io.metersphere.agent.controller.BusinessGovernanceExceptionHandler -- BUSINESS_GOVERNANCE_FAILURE traceId=39a36f6d-632f-40d4-b9c1-625145dc697f stage=REQUEST category=RUN_PAGE_INVALID rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800715394
+15:18:35.502 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:35.503 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:35.504 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:35.536 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=e90cfdb7-6600-4c3a-97ae-467b4cfadd27 requestId=invalid action=FINISH
+15:18:35.536 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=e90cfdb7-6600-4c3a-97ae-467b4cfadd27 stage=FINISH category=RUN_SCOPE_INCOMPLETE rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800715536
+15:18:35.720 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:35.721 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:35.722 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+15:18:35.766 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=7fc9fc08-a3f4-459d-a5c2-3265cd64b9c2 requestId=invalid action=FINISH
+15:18:35.766 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=7fc9fc08-a3f4-459d-a5c2-3265cd64b9c2 stage=FINISH category=RUN_RESULTS_INVALID rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800715766
+15:18:35.844 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:35.845 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:35.845 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:35.865 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=6e0899ae-2000-41e2-9667-7373301349ba requestId=invalid action=FINISH
+15:18:35.865 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=6e0899ae-2000-41e2-9667-7373301349ba stage=FINISH category=RUN_SCOPE_INCOMPLETE rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800715865
+15:18:35.945 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:35.945 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:35.946 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:35.987 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=a135a786-76b0-460c-a231-63d092f9b798 requestId=invalid action=FINISH
+15:18:35.988 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=a135a786-76b0-460c-a231-63d092f9b798 stage=FINISH category=RUN_FIELDS_INVALID rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800715988
+15:18:36.098 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:36.098 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:36.099 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+15:18:36.118 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=3fba60b9-6244-4cb8-9b29-6b6b4ee95f96 requestId=incomplete-candidate action=KNOWLEDGE
+15:18:36.118 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=3fba60b9-6244-4cb8-9b29-6b6b4ee95f96 stage=KNOWLEDGE category=RUN_FIELDS_INVALID rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800716118
+15:18:36.218 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:36.218 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:36.219 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+15:18:36.313 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:36.313 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:36.313 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:36.336 [main] WARN io.metersphere.agent.controller.BusinessGovernanceExceptionHandler -- BUSINESS_GOVERNANCE_FAILURE traceId=be890184-ef5d-41bf-8cca-b1732d43c54a stage=REQUEST category=VALIDATION_ERROR rootType=NumberFormatException sqlState=NONE databaseCode=0 time=1796800716336
+15:18:36.345 [main] WARN io.metersphere.agent.controller.BusinessGovernanceExceptionHandler -- BUSINESS_GOVERNANCE_FAILURE traceId=ef18e9ef-d4e2-4d11-823b-616f3ce82d43 stage=REQUEST category=VALIDATION_ERROR rootType=NumberFormatException sqlState=NONE databaseCode=0 time=1796800716345
+15:18:36.379 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:36.380 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:36.380 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+15:18:36.481 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=f6446bd3-cdda-412c-a2b4-c1b23116016f requestId=fake action=KNOWLEDGE
+15:18:36.481 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=f6446bd3-cdda-412c-a2b4-c1b23116016f stage=KNOWLEDGE category=RUN_KNOWLEDGE_INVALID rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800716481
+15:18:36.485 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_CONTEXT sessionId=f6446bd3-cdda-412c-a2b4-c1b23116016f requestId=unreadable action=KNOWLEDGE
+15:18:36.485 [main] WARN io.metersphere.agent.service.AgentRunLifecycleService -- AGENT_RUN_FAILED traceId=f6446bd3-cdda-412c-a2b4-c1b23116016f stage=KNOWLEDGE category=VERSION_UNAVAILABLE rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800716485
+15:18:37.301 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=6442997d-c683-4275-8d20-d6f8d77f7c81 stage=TOOL_CALL category=GOVERNANCE_VALIDATION_ERROR rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800717301
+15:18:37.310 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=7cf46996-5c07-455f-bc27-375ec3af8aa9 stage=TOOL_CALL category=AGENT_VALIDATION_ERROR rootType=MSException sqlState=NONE databaseCode=0 time=1796800717310
+15:18:37.313 [main] WARN io.metersphere.agent.service.AgentMcpStreamableService -- MCP_OPERATION_FAILED traceId=28ff706d-3872-45cf-baa4-00d586742515 stage=TOOL_CALL category=GOVERNANCE_VALIDATION_ERROR rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800717313
+15:18:39.971 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=250be317-d40d-497c-a227-0f4b0a84bfbf stage=SAVE_RECORD category=RECORD_SAVE_FAILED rootType=MSException sqlState=NONE databaseCode=0 time=1796800719971
+15:18:39.990 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=bda98f46-e89c-43fb-97cf-1ddba97c190a stage=SAVE_RECORD category=RECORD_SAVE_FAILED rootType=MSException sqlState=NONE databaseCode=0 time=1796800719990
+15:18:40.296 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=c69d88fb-dd3e-4c47-9a8d-b4246296bb67 stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720296
+15:18:40.299 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=457d8739-2f96-4641-8243-84170f453ccf stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720299
+15:18:40.301 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=87559920-5d47-41e2-8c5a-3f6bf9678085 stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720301
+15:18:40.303 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=fddd2a9d-3e8d-49e5-8b69-7c81bf73352b stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720303
+15:18:40.311 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=d9ec9e21-cbeb-48f2-995c-53e5a975dc11 stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720311
+15:18:40.316 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=d842a6ca-7859-428b-a72f-eef1184f92fa stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720316
+15:18:40.320 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=c1c3a934-c2b2-4e64-95dd-4cd9f5bf605d stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720320
+15:18:40.334 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=2500ae2c-cb01-4b66-89af-9e4ffdd4a826 stage=SAVE_RECORD category=SOURCE_FACTS_IMMUTABLE rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720334
+15:18:40.355 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=1d869845-d0d4-455a-8242-4b4a2de9bcb8 stage=SAVE_RECORD category=RECORD_SAVE_FAILED rootType=MSException sqlState=NONE databaseCode=0 time=1796800720355
+15:18:40.391 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=2dc75c27-9754-47d6-9c69-6a84fd398ef7 stage=SAVE_RECORD category=RECORD_STEPS_INCOMPLETE rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720391
+15:18:40.400 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=8a2fa30d-2836-4a15-8862-4176cb5c9a94 stage=SAVE_RECORD category=RECORD_EXPECTATION_MISMATCH rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720400
+15:18:40.409 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=11dedf9b-324a-4ffe-9834-47fffc82788f stage=SAVE_RECORD category=RECORD_VALIDATION_ERROR rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720409
+15:18:40.418 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=ca4802a4-8738-4b5d-acaf-3bb0272ee79e stage=SAVE_RECORD category=RECORD_VALIDATION_ERROR rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720418
+15:18:40.446 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=7c36e5c8-1242-477d-9587-196c2b387530 stage=SAVE_RECORD category=RECORD_SAVE_FAILED rootType=MSException sqlState=NONE databaseCode=0 time=1796800720446
+15:18:40.449 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=37abf75b-3a25-4c80-aedf-459080b404f7 stage=SAVE_RECORD category=RECORD_SAVE_FAILED rootType=MSException sqlState=NONE databaseCode=0 time=1796800720449
+15:18:40.673 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=7219bdfc-dd15-418c-943a-b64d2b8a7ce0 stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720673
+15:18:40.681 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=b5907cad-e601-40cb-bee3-6fc85dc0f129 stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720681
+15:18:40.687 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=adc6d774-3d9e-4ff8-89b0-1fd0d783d3a5 stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720687
+15:18:40.695 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=7903fed6-867c-4e95-81d8-292995150b9d stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720695
+15:18:40.702 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=cfd76746-f7fb-4d01-baf7-aba74700cf4e stage=SAVE_RECORD category=RECORD_SECRET_REFERENCE_REQUIRED rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720702
+15:18:40.731 [main] WARN io.metersphere.agent.service.BusinessReuseRecordService -- BUSINESS_REUSE_SAVE_FAILED traceId=232571a1-d721-4a33-9548-a7c1926f3625 stage=SAVE_RECORD category=SOURCE_FACTS_IMMUTABLE rootType=BusinessGovernanceException sqlState=NONE databaseCode=0 time=1796800720731
+15:18:41.413 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+15:18:41.413 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+15:18:41.413 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+[Fatal Error] :1:10: ������ "http://apache.org/xml/features/disallow-doctype-decl" ����Ϊ���桱ʱ, ������ʹ�� DOCTYPE��

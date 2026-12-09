@@ -34,6 +34,7 @@ public class AgentDirectExecutionService {
     @Resource private GlobalQualityGate gate;
     @Resource private AgentFactCipher cipher;
     @Resource private AgentRunLifecycleService runs;
+    @Resource private AgentExecutionReuseAccess reuseAccess;
     @org.springframework.beans.factory.annotation.Value("${agent.personal-execution.writes-enabled:true}")
     private boolean writesEnabled=true;
     public void assertWritesEnabled(){if(!writesEnabled)throw new MSException("PERSONAL_EXECUTION_WRITE_DISABLED");}
@@ -121,10 +122,25 @@ public class AgentDirectExecutionService {
     public Map<String,Object> report(Map<String,Object> input) {
         var args=canonicalArguments(input);
         authorize(args,false);
+        return authorizedReport(args);
+    }
+
+    /** Internal publication reader supporting authenticated browser Session and Agent Token alike. */
+    public Map<String,Object> reportForPackage(Map<String,Object> args) {
+        String project=string(args,"projectId"),caseId=string(args,"caseId");
+        reuseAccess.authorize(project,false,"FUNCTIONAL_CASE:READ",AgentTokenScope.FUNCTIONAL_READ);
+        Long count=jdbc.queryForObject("SELECT COUNT(*) FROM functional_case WHERE id=? AND project_id=? AND deleted=0",Long.class,caseId,project);
+        if(count==null || count!=1)throw AgentBusinessAccess.denied();
+        return authorizedReport(args);
+    }
+
+    private Map<String,Object> authorizedReport(Map<String,Object> args) {
         var rows=jdbc.queryForList("SELECT id,result,gate_status,review_code,reviewer_version,content_hash,policy_hash,facts,create_time FROM agent_case_submission WHERE id=? AND case_id=? AND project_id=?",
                 string(args,"submissionId"),string(args,"caseId"),string(args,"projectId"));
         if(rows.size()!=1) throw AgentBusinessAccess.denied();
-        var result=new LinkedHashMap<>(rows.getFirst());
+        var result=new LinkedHashMap<String,Object>();
+        // Normalize driver column labels before dropping JdbcTemplate's case-insensitive map.
+        for(String column:List.of("id","result","gate_status","review_code","reviewer_version","content_hash","policy_hash","facts","create_time"))result.put(column,rows.getFirst().get(column));
         result.put("facts",parse(io.metersphere.agent.security.AgentSensitiveDataSanitizer.sanitizeJson(cipher.reveal((String)result.get("facts")))));
         // Keep legacy fields readable while exposing the same status vocabulary as submit.
         String gateStatus = (String) result.get("gate_status");
@@ -148,11 +164,27 @@ public class AgentDirectExecutionService {
     }
 
     public Map<String,Object> submit(Map<String,Object> input) {
+        return submitInternal(input,false);
+    }
+
+    public Map<String,Object> contractV2(Map<String,Object> input){
+        var result=new LinkedHashMap<String,Object>(contract(input));
+        result.put("validationMode","INTENT_COVERAGE_V2");
+        result.put("assertionStatuses",List.of("PASS","FAIL","BLOCKED","NOT_EXECUTED","NOT_APPLICABLE"));
+        result.put("instructions","Freeze contentHash and policyHash. Preserve purpose and hard conditions; equivalent paths are allowed. Map each assertion to originalStepNums and provide current evidence. Unverified assertions cannot pass.");
+        return result;
+    }
+
+    public Map<String,Object> submitV2(Map<String,Object> input){return submitInternal(input,true);}
+
+    @SuppressWarnings("unchecked")
+    private Map<String,Object> submitInternal(Map<String,Object> input,boolean intentMode) {
         var args=canonicalArguments(input);
         authorize(args,true);
-        var replay=operations.completed("functional.execution.submit",string(args,"requestId"),args,Map.class,()->authorize(args,true));
+        String operation=intentMode?"functional.execution.submit_v2":"functional.execution.submit";
+        var replay=operations.completed(operation,string(args,"requestId"),args,Map.class,()->authorize(args,true));
         if(replay.isPresent()) return replay.get();
-        return operations.execute("functional.execution.submit",string(args,"requestId"),args,Map.class,
+        return operations.execute(operation,string(args,"requestId"),args,Map.class,
                 () -> authorize(args,true), () -> {
                     assertWritesEnabled();
                     // Same case row as normal editing; no stale source may be published.
@@ -160,7 +192,14 @@ public class AgentDirectExecutionService {
                     var source=AgentMcpTiming.measure("source_read", () -> source(args));
                     String sourceHash=hash(source);
 
-                    JsonNode steps=MAPPER.valueToTree(args.get("steps"));
+                    List<Map<String,Object>> assertionResults=null;
+                    if(intentMode){
+                        if(!sourceHash.equals(args.get("contentHash")) || !gate.currentForSubmission().contentHash().equals(args.get("policyHash")))fail("VERSION_CONFLICT");
+                        if(!(args.get("assertionResults") instanceof List<?>))fail("QUALITY_FINAL_FACTS_INCOMPLETE");
+                        assertionResults=(List<Map<String,Object>>)args.get("assertionResults");
+                        if(!(args.get("intent") instanceof Map<?,?> intent) || !(intent.get("goal") instanceof String goal) || goal.isBlank())fail("QUALITY_ASSERTION_INVALID");
+                    }
+                    JsonNode steps=MAPPER.valueToTree(intentMode?AgentExecutionReuseContract.mappedSteps(assertionResults,source.getSteps().size()):args.get("steps"));
                     requireStepCoverage(steps,source.getSteps().size());
                     var token=AgentTokenContext.get(); long now=System.currentTimeMillis();
                     Set<String> evidenceIds=collectEvidence(args,steps);
@@ -187,7 +226,7 @@ public class AgentDirectExecutionService {
                     }
                     for(JsonNode step:steps) {
                         if(!step.path("actual").isTextual() || step.path("actual").asText().isBlank() || step.path("actual").asText().length()>20000) fail("QUALITY_ASSERTION_INVALID");
-                        if(!step.path("result").isTextual() || !Set.of("SUCCESS","ERROR").contains(step.path("result").asText())) fail("QUALITY_ASSERTION_INVALID");
+                        if(!step.path("result").isTextual() || !(intentMode?Set.of("SUCCESS","ERROR","BLOCKED","PENDING","SKIP"):Set.of("SUCCESS","ERROR")).contains(step.path("result").asText())) fail("QUALITY_ASSERTION_INVALID");
                         failed|="ERROR".equals(step.path("result").asText());
                     }
                     var policy=gate.currentForSubmission();
@@ -197,12 +236,14 @@ public class AgentDirectExecutionService {
                         artifact.setSizeBytes(((Number)file.get("size_bytes")).longValue()); artifacts.add(artifact);
                     }
                     gate.verifyDirectCaseEvidence(artifacts);
-                    String id=UUID.randomUUID().toString(), result=failed?"ERROR":"SUCCESS";
+                    String id=UUID.randomUUID().toString(), result=intentMode?AgentExecutionReuseContract.caseResult(assertionResults.stream().map(a->AgentExecutionReuseContract.text(a,"status")).toList()):failed?"ERROR":"SUCCESS";
                     var facts=new LinkedHashMap<String,Object>();
                     facts.put("schemaVersion","direct-execution.v2");facts.put("definition",definition(source));facts.put("steps",steps);
+                    if(intentMode){facts.put("assertionResults",assertionResults);facts.put("intent",args.get("intent"));facts.put("schemaVersion","intent-execution.v1");}
                     facts.put("policySnapshot",parse(policy.rulesJson()));facts.put("evidence",evidence);facts.put("evidenceIds",evidenceIds);
                     facts.put("evidenceScope","CASE");facts.put("validationMode",VALIDATION_MODE);facts.put("resultSource","AGENT_REPORTED");
                     facts.put("directEvidenceRuleVersion","case-image-v1");
+                    if(intentMode)facts.put("validationMode","INTENT_COVERAGE_V2");
                     String encodedFacts=JSON.toJSONString(facts);
                     if(encodedFacts.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>1024*1024)
                         fail("STEP_FACTS_LIMIT_EXCEEDED");
@@ -227,7 +268,7 @@ public class AgentDirectExecutionService {
                     });
                     if(args.get("sessionId") instanceof String session)runs.link(string(args,"projectId"),session,"submission:"+id,Map.of("submissionId",id));
                     var response=new LinkedHashMap<String,Object>(Map.of("submissionId",id,"caseId",args.get("caseId"),"result",result,"gateStatus","ACCEPTED","publishStatus","PUBLISHED","attachmentIds",evidenceIds,"policyHash",policy.contentHash(),"validationMode",VALIDATION_MODE,"resultSource","AGENT_REPORTED"));
-                    response.put("evidenceIds",evidenceIds);response.put("evidenceScope","CASE");response.put("attachments",publishedAttachments);return response;
+                    response.put("evidenceIds",evidenceIds);response.put("evidenceScope","CASE");response.put("attachments",publishedAttachments);if(intentMode)response.put("validationMode","INTENT_COVERAGE_V2");return response;
                 });
     }
 

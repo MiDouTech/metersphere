@@ -1,0 +1,12 @@
+{
+  "sha256": "14D7DCFA781175463C83E6ACCF339B79D7BC7BE7DF9863047DFAADCB9F7F5CCC",
+  "features": [
+    "新增版本",
+    "较新版本",
+    "固定版本清单"
+  ],
+  "file": "reuse-packages-CSzyJgM-.js",
+  "mergeParent": "cc2a9e0c730a85b4d21b06f219216aed97132de5",
+  "sourceSha256": "FA1489BC5DB9CA3622396FE817DF1A758942518CE569CA708960816D2553DDED",
+  "baseline": "c2aab0df4fc1397d0c1ecfcfa5f21a351d059018"
+}

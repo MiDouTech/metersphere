@@ -1,33 +1,15 @@
 <template>
   <div class="p-4">
-    <h2>独立复用记录</h2>
+    <h2>独立执行记录</h2>
     <a-alert
-      >业务知识资产为可选筛选；没有知识资产也可以保存和查看真实执行事实。TASK 使用
-      executionId；外部执行选择已有真实会话；提交使用 SUBMISSION ID。知识读取权限不授予原运行事实权限。</a-alert
+      >这里保存每次执行的事实，没有业务知识资产时也可使用。选择知识资产可筛选关联记录；查看记录仍受原任务权限限制。</a-alert
     >
     <a-alert v-if="error" type="error">{{ error }}</a-alert>
-    <section v-if="sourceType && sourceId">
-      <h3>当前来源事实</h3><p>{{ sourceType }} · {{ sourceId }}</p>
-      <a-alert v-if="sourceError" type="error">{{ sourceError }}</a-alert>
-      <a-spin :loading="sourceLoading"
-        ><template v-if="sourceDetail">
-          <p>结论：{{ sourceDetail.runFacts?.outcome || sourceDetail.status || '尚未提交终态' }}</p>
-          <ul
-            ><li v-for="(step, index) in sourceSteps" :key="index"
-              >{{ step.key || step.stepNum || step.step_id }}：{{ step.actual || step.output_summary }} ·
-              {{ step.result || step.status }}</li
-            ></ul
-          >
-          <p v-if="!sourceSteps.length">来源尚无步骤结果；独立记录为空不等于该运行不存在。</p>
-          <p v-if="sourceDetail.runFacts?.results?.retention"
-            >数据留存：{{ sourceDetail.runFacts.results.retention }}</p
-          >
-        </template></a-spin
-      >
-    </section>
+
     <a-space class="my-4">
       <a-select
         v-model="selected"
+        allow-clear
         :loading="loading"
         placeholder="选择业务知识资产"
         :options="assets.map((a) => ({ label: a.title || a.id, value: a.id }))"
@@ -48,6 +30,25 @@
       @version="showVersion"
     />
     <a-empty v-else description="请选择真实来源项目" />
+    <section v-if="sourceType && sourceId">
+      <h3>当前来源事实</h3><p>{{ sourceType }} · {{ sourceId }}</p>
+      <a-alert v-if="sourceError" type="error">{{ sourceError }}</a-alert>
+      <a-spin :loading="sourceLoading"
+        ><template v-if="sourceDetail">
+          <p>结论：{{ sourceDetail.runFacts?.outcome || sourceDetail.status || '尚未提交终态' }}</p>
+          <ul
+            ><li v-for="(step, index) in sourceSteps" :key="index"
+              >{{ step.key || step.stepNum || step.step_id }}：{{ step.actual || step.output_summary }} ·
+              {{ step.result || step.status }}</li
+            ></ul
+          >
+          <p v-if="!sourceSteps.length">来源尚无步骤结果；独立记录为空不等于该运行不存在。</p>
+          <p v-if="sourceDetail.runFacts?.results?.retention"
+            >数据留存：{{ sourceDetail.runFacts.results.retention }}</p
+          >
+        </template></a-spin
+      >
+    </section>
   </div>
 </template>
 

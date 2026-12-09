@@ -1,0 +1,100 @@
+[
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.mapper.AgentLeaseRecoveryReplayPolicyTests",
+    "tests": 2,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.security.AgentSensitiveDataSanitizerTests",
+    "tests": 4,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.security.AgentTokenServiceTests",
+    "tests": 7,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentBugBatchUpdateTests",
+    "tests": 8,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentCredentialReferenceServiceTests",
+    "tests": 3,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentDirectExecutionMySqlTests",
+    "tests": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentDirectExecutionTests",
+    "tests": 8,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentExecutionPackageServiceTests",
+    "tests": 5,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentExecutionProgressServiceTests",
+    "tests": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentExecutionReuseContractTests",
+    "tests": 4,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentExecutionReuseHttpTests",
+    "tests": 3,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentExecutionReuseMySqlTests",
+    "tests": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentMcpStreamableServiceTests",
+    "tests": 21,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "failures": 0,
+    "suite": "io.metersphere.agent.service.AgentRunnerServiceTests",
+    "tests": 6,
+    "errors": 0,
+    "skipped": 0
+  }
+]

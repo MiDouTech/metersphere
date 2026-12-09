@@ -162,7 +162,7 @@ class AgentMcpStreamableServiceTests {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings={"metersphere.business_asset.manage","metersphere.test_asset.governance","metersphere.case_asset.manage","metersphere.functional.attachment.upload.complete","metersphere.functional.import.commit","metersphere.functional.archive.prepare","metersphere.functional.snapshot.create","metersphere.functional.case.delete_preview"})
+    @org.junit.jupiter.params.provider.ValueSource(strings={"metersphere.business_asset.manage","metersphere.test_asset.governance","metersphere.case_asset.manage","metersphere.functional.attachment.upload.complete","metersphere.functional.import.commit","metersphere.functional.archive.prepare","metersphere.functional.snapshot.create","metersphere.functional.case.delete_preview","metersphere.execution_package.candidate_save","metersphere.execution_progress.claim","metersphere.execution_progress.save","metersphere.functional.execution.submit_v2"})
     void durableResourceProtocolsReachCurrentAuthorizationWithoutGenericRequestKey(String name) {
         var token=new io.metersphere.system.domain.AgentToken();token.setId("test-token");token.setScopes("CASE_ATTACHMENT");
         io.metersphere.agent.security.AgentTokenContext.set(token);

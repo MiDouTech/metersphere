@@ -1,0 +1,92 @@
+{
+  "bindings": [
+    {
+      "agentId": "5ed52096-9135-4f96-82d1-e37b08ec7a50",
+      "skills": [
+        {
+          "id": "cc9cf67b-cce9-43fb-adad-a2bb113a5a64",
+          "name": "metersphere-agent"
+        },
+        {
+          "id": "595e16a9-9e74-4d00-b2b6-99ed392f1dad",
+          "name": "miduo-wechat-testing"
+        },
+        {
+          "id": "6d9fd2e8-5c8d-40b7-94c8-cc8a2c2821ca",
+          "name": "msp-business-asset-management"
+        },
+        {
+          "id": "367300de-1e53-4fa0-83a8-8ec4898ab422",
+          "name": "visual-ui-testing"
+        }
+      ]
+    },
+    {
+      "agentId": "f61e6f9b-4448-4112-930d-7132c9b84778",
+      "skills": [
+        {
+          "id": "cc9cf67b-cce9-43fb-adad-a2bb113a5a64",
+          "name": "metersphere-agent"
+        },
+        {
+          "id": "595e16a9-9e74-4d00-b2b6-99ed392f1dad",
+          "name": "miduo-wechat-testing"
+        },
+        {
+          "id": "6d9fd2e8-5c8d-40b7-94c8-cc8a2c2821ca",
+          "name": "msp-business-asset-management"
+        },
+        {
+          "id": "367300de-1e53-4fa0-83a8-8ec4898ab422",
+          "name": "visual-ui-testing"
+        }
+      ]
+    },
+    {
+      "agentId": "938ae67e-b7d1-44ff-a400-0b0503a5f654",
+      "skills": [
+        {
+          "id": "5c8b40a5-3784-488d-9a9d-869763530cb0",
+          "name": "metersphere-agent"
+        },
+        {
+          "id": "2983d0f5-74b4-4907-ad1b-fe5c39bd78a4",
+          "name": "miduo-wechat-testing"
+        },
+        {
+          "id": "9ab1660d-584a-407e-9c8e-14474641fbb2",
+          "name": "msp-business-asset-management"
+        },
+        {
+          "id": "ab40f84e-c0fc-4a44-a1c5-18bd0278b674",
+          "name": "visual-ui-testing"
+        }
+      ]
+    }
+  ],
+  "uniqueSkills": {
+    "cc9cf67b-cce9-43fb-adad-a2bb113a5a64": "metersphere-agent",
+    "595e16a9-9e74-4d00-b2b6-99ed392f1dad": "miduo-wechat-testing",
+    "6d9fd2e8-5c8d-40b7-94c8-cc8a2c2821ca": "msp-business-asset-management",
+    "367300de-1e53-4fa0-83a8-8ec4898ab422": "visual-ui-testing",
+    "5c8b40a5-3784-488d-9a9d-869763530cb0": "metersphere-agent",
+    "2983d0f5-74b4-4907-ad1b-fe5c39bd78a4": "miduo-wechat-testing",
+    "9ab1660d-584a-407e-9c8e-14474641fbb2": "msp-business-asset-management",
+    "ab40f84e-c0fc-4a44-a1c5-18bd0278b674": "visual-ui-testing"
+  },
+  "instructionChecks": [
+    {
+      "agentId": "5ed52096-9135-4f96-82d1-e37b08ec7a50",
+      "latestRequired": true
+    },
+    {
+      "agentId": "f61e6f9b-4448-4112-930d-7132c9b84778",
+      "latestRequired": true
+    },
+    {
+      "agentId": "938ae67e-b7d1-44ff-a400-0b0503a5f654",
+      "latestRequired": true
+    }
+  ],
+  "secretPreflight": "passed"
+}

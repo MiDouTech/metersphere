@@ -1,0 +1,17 @@
+# Local exploration and historical failure output stay outside the publication.
+*.log
+!backend-verified-package.log
+!backend-frozen-package.log
+!frontend-build-frozen.log
+!typecheck-final.log
+!lint-verified-final.log
+!mcp-tests-final.log
+!portable-final.log
+!permission-resources.log
+!api-contracts.log
+!e2e-discovery.log
+!protocol-green.log
+!publish-*.log
+maven-thread-diagnostic.txt
+progress.md
+skills-before/
