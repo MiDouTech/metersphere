@@ -19,6 +19,11 @@ public class AgentRuntimeRoleAccess {
 
     public void authorize(AgentMcpToolHandler handler, Map<String,Object> args) {
         String name=handler.name();
+        if(name.startsWith("metersphere.execution_package.") || name.startsWith("metersphere.execution_progress.")) {
+            String permission=java.util.Set.of("metersphere.execution_package.publish","metersphere.execution_package.rollback","metersphere.execution_package.status_update").contains(name)?"AI_EXECUTION:PUBLISH":handler.readOnlyHint()?"AI_EXECUTION:READ":"AI_EXECUTION:RUN";
+            access.project(projects.resolveProjectId(text(args,"projectId")),permission,!handler.readOnlyHint());
+            return;
+        }
         String metadataPermission=switch(name) {
             case "metersphere.environment.profile.list", "metersphere.environment.profile.get",
                  "metersphere.page_object.get", "metersphere.business_flow.get" -> "AI_EXECUTION:READ";

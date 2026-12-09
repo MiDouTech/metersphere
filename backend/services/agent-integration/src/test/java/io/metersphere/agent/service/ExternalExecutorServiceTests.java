@@ -47,7 +47,8 @@ class ExternalExecutorServiceTests {
             root.resolve(
                 "backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_151__external_executor_sessions.sql"));
     for (var statement : sql.split(";")) if (!statement.isBlank()) jdbc.execute(statement);
-    for(var statement:Files.readString(root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_171__agent_run_lifecycle.sql")).split(";"))if(!statement.isBlank())jdbc.execute(statement);
+    for(String migration:List.of("V3.7.2_171__agent_run_lifecycle.sql","V3.7.2_173__agent_run_closure.sql"))
+      for(var statement:Files.readString(root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/"+migration)).split(";"))if(!statement.isBlank())jdbc.execute(statement);
     var evidence =
         Files.readString(
             root.resolve(

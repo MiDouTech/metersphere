@@ -6,6 +6,7 @@
           ><div class="text-base font-medium">Page Object</div
           ><div class="text-sm text-[var(--color-text-3)]">复用经过治理的语义定位器；禁止 XPath 和脚本定位。</div></div
         ><a-space
+          ><router-link to="/execution/reuse-packages">测试执行包</router-link
           ><a-button :loading="loading" @click="load">刷新</a-button
           ><a-button v-permission="['AI_EXECUTION:RUN']" type="primary" @click="open()">新增</a-button></a-space
         ></div

@@ -255,6 +255,20 @@ class AgentDirectExecutionMySqlTests {
             jdbc.update("UPDATE agent_case_current_execution SET submission_id='' WHERE case_id='c'");
             assertTrue(provider.current(detail).isEmpty());
             assertTrue(provider.current(asset).isEmpty());
+            // Intent mode retains a real unverified verdict and updates active plans consistently.
+            ReflectionTestUtils.setField(service,"writesEnabled",true);
+            detail.setSteps("[{\"num\":1,\"desc\":\"open\",\"result\":\"visible\"}]");
+            var intentContract=service.contractV2(base);
+            var intentUpload=new LinkedHashMap<>(minimal);intentUpload.put("requestId","intent-evidence");
+            String intentEvidence=(String)service.upload(intentUpload).get("evidenceId");
+            var intentSubmit=new LinkedHashMap<String,Object>(Map.of("projectId","p","caseId","c","requestId","intent-blocked","contentHash",intentContract.get("contentHash"),"policyHash",intentContract.get("policyHash"),"intent",Map.of("goal","验证参与限制","actualPath",List.of("复用活动","尝试参与")),"evidenceIds",List.of(intentEvidence)));
+            intentSubmit.put("assertionResults",List.of(Map.of("assertionId","participation","originalStepNums",List.of(1),"status","BLOCKED","actual","参与条件待外部恢复","reason","必要外部服务不可用","evidenceIds",List.of(intentEvidence))));
+            var intentResult=service.submitV2(intentSubmit);
+            assertEquals("BLOCKED",intentResult.get("result"));
+            assertEquals("INTENT_COVERAGE_V2",intentResult.get("validationMode"));
+            assertEquals("BLOCKED",jdbc.queryForObject("SELECT last_execute_result FROM functional_case",String.class));
+            assertEquals("BLOCKED",jdbc.queryForObject("SELECT last_exec_result FROM test_plan_functional_case WHERE test_plan_id='active'",String.class));
+            assertEquals(intentResult.get("submissionId"),service.submitV2(intentSubmit).get("submissionId"));
         } finally {
             AgentTokenContext.clear();
             try {new JdbcTemplate(ds).execute("DROP DATABASE IF EXISTS `"+schema+"`");}

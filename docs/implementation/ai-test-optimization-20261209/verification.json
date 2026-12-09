@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-09",
+  "baseline": "4416d13228959ec73a8dec80f01343901ad28220",
+  "branch": "codex/ai-test-optimization-current-20261209",
+  "backend": {
+    "command": "mvn -o -pl backend/app -am -DskipTests=false -Dquality.mysql=true -Dtest=AgentExecutionReuseContractTests,AgentExecutionPackageServiceTests,AgentExecutionProgressServiceTests,AgentExecutionReuseHttpTests,AgentExecutionReuseMySqlTests,AgentDirectExecutionTests,AgentDirectExecutionMySqlTests,AgentMcpStreamableServiceTests,AgentSensitiveDataSanitizerTests -Dsurefire.failIfNoSpecifiedTests=false -DskipAntRunForJenkins=true package -q",
+    "failures": 0,
+    "exitCode": 0,
+    "skipped": 0,
+    "log": "backend-verified-package.log",
+    "errors": 0,
+    "tests": 48
+  },
+  "mcp": {
+    "command": "npm --prefix metersphere-mcp test",
+    "tests": 72,
+    "failures": 0,
+    "log": "mcp-tests-final.log"
+  },
+  "portable": {
+    "command": "python -m unittest discover -s scripts/ai-test-reuse -p test_portable_reuse.py",
+    "tests": 4,
+    "failures": 0,
+    "log": "portable-final.log"
+  },
+  "typecheck": {
+    "command": "pnpm -C frontend exec vue-tsc --noEmit --skipLibCheck",
+    "exitCode": 0,
+    "log": "typecheck-final.log"
+  },
+  "lint": {
+    "command": "pnpm -C frontend exec eslint <changed TS/Vue and e2e files>",
+    "exitCode": 0,
+    "log": "lint-verified-final.log"
+  },
+  "permissionResources": {
+    "unbound": 0,
+    "exactBindings": 82,
+    "compatibilityBindings": 61,
+    "log": "permission-resources.log"
+  },
+  "apiContracts": {
+    "log": "api-contracts.log",
+    "result": "passed"
+  },
+  "protocolProbe": {
+    "failures": 0,
+    "log": "protocol-green.log"
+  },
+  "hifox": {
+    "log": "hifox-final-readback.json",
+    "readback": "passed",
+    "agents": 3,
+    "uniqueSkills": 8
+  },
+  "e2e": {
+    "deployedTestsRun": 0,
+    "reason": "No deployed branch and real authorized login/project supplied",
+    "discovered": 2,
+    "command": "pnpm -C frontend exec playwright test e2e/execution-reuse.spec.ts"
+  },
+  "frontendProduction": {
+    "command": "pnpm -C frontend exec vite build --config ./config/vite.config.prod.ts",
+    "status": "passed",
+    "exitCode": 0,
+    "log": "frontend-build-frozen.log",
+    "artifactProof": "frontend-artifact-proof.json",
+    "previousBuild": "passed but stale; superseded"
+  },
+  "applicationPackageWithFrontend": {
+    "status": "passed",
+    "command": "mvn -o -pl backend/app -am -Dmaven.main.skip=true -Dmaven.test.skip=true package -q",
+    "log": "backend-frozen-package.log",
+    "note": "Packages already compiled/tested frozen backend with newly verified frontend; does not rerun tests",
+    "exitCode": 0,
+    "artifactProof": "application-artifact-proof.json"
+  },
+  "notRun": [
+    "Docker image build: Docker CLI unavailable",
+    "Application container start and health: no deployed branch/environment",
+    "Real Web/WeChat/Android E2E: deployment and authorized test identity/device required",
+    "Stored-clone upgrade comparison: no target database clone",
+    "Before/after performance and verdict accuracy sample: no paired execution dataset",
+    "Entire repository tests: scoped related regression only"
+  ],
+  "database": {
+    "isolated": true,
+    "shutdown": "completed after datadir verification",
+    "engine": "MySQL 8.0.46",
+    "bind": "127.0.0.1:13326"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "status": "EXTERNAL_RESOURCE_BLOCK",
+  "date": "2026-12-09",
+  "totalPhysicalMemoryMB": 16213,
+  "observedAvailablePhysicalMemoryMB": [32, 6, 4],
+  "stage": "final frontend vue-tsc before production Vite build",
+  "actionsTried": ["stopped this task's intermediate application compile", "closed this task's browser tabs and Vite fixture server", "stopped isolated MySQL and HTTP fixture", "continued observing final build while requesting memory release"],
+  "finalBuild": {"stoppedOwnProcessTree": true, "exitCode": 1, "passed": false},
+  "pending": ["final source type check and production frontend build", "final application package", "packaged frontend/backend/migration consistency verification", "container startup and health in an environment with Docker/Podman", "deployment acceptance after user deployment notice"],
+  "minimumSupport": "Release approximately 3 GB of available memory; provide a container-capable test environment for runtime acceptance.",
+  "sourceChangesRetained": true,
+  "priorIterativeBundleRejectedAsFinal": true
+}

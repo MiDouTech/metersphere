@@ -54,12 +54,24 @@
             ><tr v-for="row in rows" :key="`${row.sourceType}:${row.id}`">
               <th scope="row">{{ row.title }}</th
               ><td>{{ label(row.sourceType) }}</td
-              ><td>{{ row.executorId || '未记录' }}</td
-              ><td>{{ label(row.phase) }} / {{ label(row.outcome) }}</td
-              ><td>{{ label(row.connection) }}</td
+              ><td>{{
+                row.sourceType === 'SUBMISSION'
+                  ? `提交用户：${row.submittedBy || '未记录'}`
+                  : row.executorId || '未记录'
+              }}</td
+              ><td
+                >{{ label(row.phase) }} / {{ label(row.outcome) }}
+                <p v-if="row.resultSummary"
+                  >通过 {{ row.resultSummary.passed }} / 失败 {{ row.resultSummary.failed }} / 未执行
+                  {{ row.resultSummary.notExecuted }}</p
+                > </td
+              ><td>{{ row.connection === 'NOT_APPLICABLE' ? '无需持续连接' : label(row.connection) }}</td
               ><td>{{ label(row.archive.state) }}</td
               ><td>{{ time(row.createdAt) }}</td> <td>{{ time(row.finishedAt) }}</td
-              ><td>{{ label(row.knowledgeState) }}</td>
+              ><td
+                >{{ knowledgeLabel(row.knowledgeState)
+                }}<p v-if="row.knowledge?.origin === 'PARENT'">来自所属运行</p></td
+              >
               <td><a-button :aria-label="`查看 ${row.title} 详情`" @click="open(row)">详情</a-button></td>
             </tr></tbody
           >
@@ -77,6 +89,12 @@
           <h2>{{ detail.title }}</h2
           ><p>{{ label(detail.phase) }} / {{ label(detail.outcome) }}</p>
           <p v-if="selected">来源运行编号：{{ selected.id }}</p>
+          <MsExecutionProgress
+            v-if="selected && ['TASK', 'EXTERNAL_SESSION'].includes(selected.sourceType)"
+            :project-id="app.currentProjectId"
+            :source-type="selected.sourceType"
+            :source-id="selected.id"
+          />
           <p v-if="detail.previousSessionId"
             >前次运行：{{ detail.previousSessionId }}
             <a-button @click="openRelated('EXTERNAL_SESSION', detail.previousSessionId)">查看前次运行</a-button></p
@@ -114,14 +132,34 @@
             @click="showRecord(record.recordId)"
             >查看记录 {{ record.recordId }}</a-button
           >
-          <p v-if="!detail.reuseRecords?.length">尚无可读取的独立复用记录；运行结果与派生文档归档分别显示。</p>
+          <p v-if="!detail.reuseRecords?.length">尚无可读取的独立执行记录；运行结果与派生文档归档分别显示。</p>
           <h3>关键事件</h3
           ><ul
             ><li v-for="event in detail.events || []" :key="event.id"
               >{{ event.stage }}：{{ event.summary }} · {{ time(event.createTime) }}</li
             ></ul
           >
-          <h3>知识处理</h3><p>{{ label(detail.knowledge.state) }}：{{ detail.knowledge.reason || '尚未评估' }}</p>
+          <h3>知识处理</h3
+          ><p>{{ knowledgeLabel(detail.knowledge.state) }}：{{ detail.knowledge.reason || '暂无评估说明' }}</p>
+          <p v-if="detail.closure"
+            >测试事实：{{ detail.closure.facts === 'DONE' ? '已保存' : '待保存' }}；知识收尾：{{
+              detail.closure.complete ? '已完成' : '待处理'
+            }}</p
+          >
+          <p v-if="detail.knowledgeJob?.state"
+            >评估任务：{{ knowledgeLabel(detail.knowledgeJob.state) }}；已尝试 {{ detail.knowledgeJob.attempts }} 次</p
+          >
+          <a-button v-if="canRetryKnowledge" :loading="knowledgeRetrying" @click="retryKnowledge">{{
+            detail.knowledge.state === 'NOT_ASSESSED' ? '为本运行补建知识评估待办' : '重试知识评估'
+          }}</a-button>
+          <a-button v-if="canReadReuse" @click="router.push('/test-assets/business')">查看业务知识资产</a-button>
+          <h3>等待与恢复</h3>
+          <p>{{ detail.waiting?.reason || '暂无等待原因' }}</p>
+          <p v-if="detail.waiting?.requiredSupport">所需支持：{{ detail.waiting.requiredSupport }}</p>
+          <p v-if="detail.waiting?.recoverySteps">恢复步骤：{{ detail.waiting.recoverySteps }}</p>
+          <p v-if="detail.checkpointId"
+            >检查点：{{ detail.checkpointId }}；恢复前必须核对未知操作回执，不能自动重复操作。</p
+          >
           <p v-if="detail.knowledge.environment">适用环境：{{ detail.knowledge.environment }}</p>
           <p v-if="detail.knowledge.baseline"
             >原知识基线：{{
@@ -199,6 +237,8 @@
   import { computed, onBeforeUnmount, ref, watch } from 'vue';
   import { useRouter } from 'vue-router';
 
+  import MsExecutionProgress from '@/components/business/ms-execution-progress/index.vue';
+
   import MSR from '@/api/http';
   import useAppStore from '@/store/modules/app';
   import businessAssetError from '@/utils/businessAssetError';
@@ -208,6 +248,7 @@
   const app = useAppStore();
   const router = useRouter();
   const canReadReuse = computed(() => hasAnyPermission(['BUSINESS_ASSET:READ']));
+  const knowledgeRetrying = ref(false);
   const rows = ref<Value[]>([]);
   const sourceType = ref('');
   const keyword = ref('');
@@ -233,6 +274,14 @@
   let detailGeneration = 0;
   let receiptSequence = 0;
   const options = { handleForbiddenLocally: true, ignoreCancelToken: true };
+  const canRetryKnowledge = computed(
+    () =>
+      selected.value?.sourceType === 'EXTERNAL_SESSION' &&
+      detail.value?.phase === 'TERMINAL' &&
+      ['NOT_ASSESSED', 'FAILED'].includes(detail.value?.knowledge?.state) &&
+      hasAnyPermission(['AI_EXECUTION:RUN']) &&
+      hasAnyPermission(['BUSINESS_ASSET:WRITE'])
+  );
   const labels: Record<string, string> = {
     PREPARING: '准备中',
     EXECUTING: '执行中',
@@ -271,6 +320,15 @@
     LINK: '关联提交',
   };
   const label = (value: string) => labels[value] || value;
+  const knowledgeLabel = (value: string) =>
+    ({
+      PENDING: '待评估',
+      PROCESSING: '评估处理中',
+      FAILED: '知识处理失败',
+      UNLINKED: '未关联可读取的运行评估',
+      UNSUPPORTED: '该来源尚未接入评估',
+      NOT_ASSESSED: '历史记录尚未评估',
+    }[value] || label(value));
   const time = (value: number) => (value ? new Date(value).toLocaleString() : '未记录');
   async function load() {
     const epoch = ++generation;
@@ -403,7 +461,7 @@
                   })
                 ),
               },
-              knowledge: { state: 'NOT_ASSESSED' },
+              knowledge: row.knowledge || { state: 'UNLINKED' },
               reuseRecords: source.reuseRecords,
               events: source.events,
               archive,
@@ -475,6 +533,34 @@
       if (epoch === detailGeneration) detailError.value = businessAssetError(failure, '归档重试失败。');
     } finally {
       retrying.value = false;
+    }
+  }
+  async function retryKnowledge() {
+    if (!canRetryKnowledge.value || !selected.value || knowledgeRetrying.value) return;
+    const epoch = detailGeneration;
+    const current = selected.value;
+    knowledgeRetrying.value = true;
+    try {
+      await MSR.post(
+        {
+          url: `/execution-runs/${encodeURIComponent(current.id)}/knowledge-job/retry`,
+          data: {
+            projectId: app.currentProjectId,
+            requestId: `knowledge-retry:${current.id}:${detail.value?.revision}`,
+            data: { expectedRevision: detail.value?.revision },
+          },
+        },
+        options
+      );
+      if (epoch === detailGeneration) {
+        await open(current);
+        await load();
+      }
+    } catch (failure) {
+      if (epoch === detailGeneration)
+        detailError.value = businessAssetError(failure, '知识评估待办创建失败，请刷新处理状态后重试。');
+    } finally {
+      knowledgeRetrying.value = false;
     }
   }
   watch(

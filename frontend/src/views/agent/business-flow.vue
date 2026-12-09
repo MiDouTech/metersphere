@@ -6,7 +6,10 @@
         ><div
           ><div class="text-base font-medium">业务流</div
           ><div class="text-sm text-[var(--color-text-3)]">版本化保存节点、边与退出条件；发布后供执行使用。</div></div
-        ><a-button v-permission="['AI_EXECUTION:RUN']" type="primary" @click="open()">新建</a-button></div
+        ><a-space
+          ><router-link to="/execution/reuse-packages">测试执行包</router-link
+          ><a-button v-permission="['AI_EXECUTION:RUN']" type="primary" @click="open()">新建</a-button></a-space
+        ></div
       >
       <a-table :data="items" :loading="loading" row-key="id" :pagination="false"
         ><template #columns

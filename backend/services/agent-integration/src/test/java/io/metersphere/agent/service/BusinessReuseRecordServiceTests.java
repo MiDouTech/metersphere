@@ -11,10 +11,28 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class BusinessReuseRecordServiceTests {
+  @Test void taskAndSubmissionRecordsIncludeActualResultSummaries() {
+    jdbc.execute("CREATE TABLE ai_execution_task(id varchar(64),project_id varchar(64),name varchar(255))");
+    jdbc.execute("CREATE TABLE ai_execution_attempt(id varchar(64),task_id varchar(64))");
+    jdbc.execute("CREATE TABLE ai_execution_step_result(execution_id varchar(64),step_id varchar(64),attempt int,status varchar(24))");
+    jdbc.execute("CREATE TABLE functional_case(id varchar(64),project_id varchar(64),name varchar(255),deleted int)");
+    jdbc.execute("CREATE TABLE agent_case_submission(id varchar(64),project_id varchar(64),case_id varchar(64),result varchar(24))");
+    jdbc.update("INSERT INTO ai_execution_task VALUES('task','project','托管任务')");jdbc.update("INSERT INTO ai_execution_attempt VALUES('attempt','task')");
+    jdbc.update("INSERT INTO ai_execution_step_result VALUES('attempt','one',1,'FAILED'),('attempt','one',2,'SUCCESS'),('attempt','two',1,'FAILED')");
+    jdbc.update("INSERT INTO functional_case VALUES('case','project','已提交用例',0)");jdbc.update("INSERT INTO agent_case_submission VALUES('submission','project','case','SUCCESS')");
+    for(String type:List.of("TASK","SUBMISSION")) {
+      String source=type.equals("TASK")?"attempt":"submission";
+      jdbc.update("INSERT INTO business_reuse_record VALUES(?,?,?,?,?,'FAIL',1,?,NULL,'actor',1,1)",type,"org","project",type,source,"{\"knowledgeRefs\":[],\"configRefs\":[],\"datasetRefs\":[],\"evidenceRefs\":[]}");
+    }
+    var records=(List<Map<String,Object>>)service.list("project",null,1,20).get("records");
+    assertEquals(2,records.size());
+    var task=records.stream().filter(row->row.get("sourceType").equals("TASK")).findFirst().orElseThrow();
+    assertEquals(Map.of("total",2,"passed",1,"failed",1,"notExecuted",0),task.get("resultSummary"));
+    var submission=records.stream().filter(row->row.get("sourceType").equals("SUBMISSION")).findFirst().orElseThrow();
+    assertEquals(Map.of("total",1,"passed",1,"failed",0,"notExecuted",0),submission.get("resultSummary"));
+  }
   @Test void sourceReadDiscoversArchiveCreatedAfterInitialNotReady(){
     noKnowledgeReferencesStillAllowRunningFactsAndGlobalListing();
-    jdbc.execute("CREATE TABLE agent_run_lifecycle(session_id varchar(64),title varchar(255),previous_session_id varchar(64),phase varchar(24),outcome varchar(24),scope_json longtext,materials_json longtext,result_json longtext)");
-    jdbc.execute("CREATE TABLE agent_execution_archive(id varchar(64),source_type varchar(32),run_id varchar(64),state varchar(24))");
     assertEquals("NOT_READY",((Map<?,?>)service.sourceFacts("project","EXTERNAL_SESSION","standalone").get("archive")).get("state"));
     jdbc.update("INSERT INTO agent_execution_archive VALUES('new-archive','EXTERNAL_SESSION','standalone','PENDING')");
     assertEquals("new-archive",((Map<?,?>)service.sourceFacts("project","EXTERNAL_SESSION","standalone").get("archive")).get("id"));
@@ -40,6 +58,8 @@ class BusinessReuseRecordServiceTests {
   EvidenceCatalogService catalog;
   @BeforeEach void setup() throws Exception {
     jdbc=new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;NON_KEYWORDS=USER;DB_CLOSE_DELAY=-1","sa",""));
+    jdbc.execute("CREATE TABLE agent_run_lifecycle(session_id varchar(64),title varchar(255),previous_session_id varchar(64),phase varchar(24),outcome varchar(24),scope_json longtext,materials_json longtext,result_json longtext)");
+    jdbc.execute("CREATE TABLE agent_execution_archive(id varchar(64),source_type varchar(32),run_id varchar(64),state varchar(24))");
     jdbc.execute("CREATE TABLE organization(id varchar(64) primary key)");
     jdbc.update("INSERT INTO organization VALUES('org')");
     jdbc.execute("CREATE TABLE business_asset(id varchar(64),organization_id varchar(64))");

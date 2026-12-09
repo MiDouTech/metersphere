@@ -245,6 +245,7 @@ class AgentRunLifecycleTests {
                     "backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_171__agent_run_lifecycle.sql"))
             .split(";")) if (!sql.isBlank()) jdbc.execute(sql);
     external = mock(ExternalExecutorService.class);
+    for(String sql:Files.readString(root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_173__agent_run_closure.sql")).split(";"))if(!sql.isBlank())jdbc.execute(sql);
     when(external.connect("p", "e", "start")).thenReturn(Map.of("sessionId", "s"));
     when(external.monitor("p", "s")).thenReturn(Map.of("events", List.of()));
     service =

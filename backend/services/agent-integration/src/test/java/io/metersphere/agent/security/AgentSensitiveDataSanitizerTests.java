@@ -6,6 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AgentSensitiveDataSanitizerTests {
+    @Test void recoveryCapabilitiesAreNotPersistedInAuditFacts() {
+        String input="{\"ownerKey\":\"synthetic-owner-capability\",\"leaseToken\":\"synthetic-lease-capability\"}";
+        String result=AgentSensitiveDataSanitizer.sanitizeJson(input);
+        assertFalse(result.contains("synthetic-owner-capability"));
+        assertFalse(result.contains("synthetic-lease-capability"));
+        assertTrue(BusinessAssetSafety.secretPath(java.util.Map.of("ownerKey","synthetic-owner-capability")).isPresent());
+    }
     @Test void nestedJsonStringIsRedactedWithoutChangingItsFieldType() throws Exception {
         var mapper=new com.fasterxml.jackson.databind.ObjectMapper();
         String input="[{\"actual\":\"{\\\"password\\\":\\\"synthetic-nested\\\"}\"}]";

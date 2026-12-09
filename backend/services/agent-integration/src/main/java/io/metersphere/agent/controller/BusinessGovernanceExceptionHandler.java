@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.*;
       BusinessKnowledgeController.class,
       BusinessReuseRecordController.class,
       AgentRunLifecycleController.class,
+      AgentExecutionPackageController.class,
+      AgentExecutionProgressController.class,
+      AgentIntentExecutionController.class,
       SharedConfigurationController.class,
       ExternalExecutorController.class
     })
@@ -54,6 +57,6 @@ public class BusinessGovernanceExceptionHandler {
     }
     io.metersphere.agent.security.AgentSafeDiagnostics.failure(
         LOG, "BUSINESS_GOVERNANCE_FAILURE", "REQUEST", trace, code, error);
-    return ResponseEntity.status(status).body(new AgentApiErrorDTO(code, message, error instanceof BusinessGovernanceException safe?safe.details():Map.of(), trace));
+    return ResponseEntity.status(status).contentType(org.springframework.http.MediaType.APPLICATION_JSON).body(new AgentApiErrorDTO(code, message, error instanceof BusinessGovernanceException safe?safe.details():Map.of(), trace));
   }
 }

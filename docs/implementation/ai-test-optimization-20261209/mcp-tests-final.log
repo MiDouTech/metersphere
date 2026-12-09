@@ -1,0 +1,89 @@
+
+> @midoo/metersphere-mcp@0.11.0 test C:\Users\midoo\.codex\worktrees\ai-test-optimization\metersphere\metersphere-mcp
+> npm run build && node --test test/*.test.mjs
+
+npm warn Unknown env config "dir". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @midoo/metersphere-mcp@0.11.0 build
+> tsc
+
+✔ browser management adapters preserve exact action identity confirmation and replay key (14.2231ms)
+✔ new business and governance actions use the actual authenticated Streamable client (313.5303ms)
+✔ original image, metadata and structured content survive the bridge unchanged with one call (128.7605ms)
+✔ temporary storage error preserves retryability and does not automatically retry (36.9069ms)
+✔ older server explicitly reports unsupported without fetching any image URL (44.8509ms)
+✔ schema requires all resource identifiers and rejects URL references (5.1232ms)
+✔ unbound index error preserves REFRESH_BUG without automatically refreshing or retrying (18.1236ms)
+✔ actual stdio process advertises and returns image content through tools/call (1340.7124ms)
+✔ bug creation requires an idempotency key (32.4427ms)
+✔ bug transfer forwards unchanged preview and commit arguments (1.0117ms)
+✔ bug export rejects empty and oversized selections; import commit requires hash (1.7084ms)
+✔ legacy upload preserves provided authenticated source and allows isolated draft omission (7.9218ms)
+✔ executor adapter forwards events without inventing actions or requiring a legacy lease (1.0036ms)
+✔ credential errors expose safe guidance instead of raw technical details (1.1653ms)
+✔ existing execution tools retain the authenticated native MCP transport and creation contract (1.1253ms)
+✔ case asset SDK forwards original data to native authorization protocol (2.8523ms)
+✔ read and bounded binary actions retain native contract (4.3592ms)
+✔ native business rejection propagates without a fabricated success (4.4753ms)
+✔ catalog templates use native type and preserve explicit size failure (0.7703ms)
+✔ native image content survives the Node bridge without text conversion (190.8083ms)
+✔ HTTP business errors retain safe code and correlation with a useful bounded message (45.31ms)
+✔ export download rejects unbounded chunks and preserves native authorization arguments (15.8289ms)
+✔ export creation requires a stable bounded idempotency key (1.4699ms)
+✔ export stop declares the idempotency key required by the native write gate (0.6498ms)
+✔ case library remains the default even when a default test plan is configured (173.0422ms)
+✔ case update and module mutations require versions and cannot set execution verdicts (34.2257ms)
+✔ search schema preserves project identity and explicit tag matching (3.6362ms)
+✔ comment edit requires version, stable request identity and bounded content (7.4317ms)
+✔ comment deletion and independent reply pages validate lifecycle inputs (1.7505ms)
+✔ create_functional_module requires and preserves caller identity (7.217ms)
+✔ create_functional_case requires and preserves caller identity (13.3704ms)
+✔ batch_create_functional_cases requires and preserves caller identity (1.353ms)
+✔ local evidence upload sends bytes and never sends the local path (112.3495ms)
+✔ direct submit supports case evidence without client hashes and preserves old requests (52.5451ms)
+✔ new case-scoped evidence schema does not require legacy bindings (2.3013ms)
+✔ intent submission keeps frozen hashes, blocked verdict and original coverage when forwarded (18.692ms)
+✔ progress ownership and transport retries preserve source identities without extra token grants (2.186ms)
+✔ URL image tools preserve target context and stable request keys without fetching in the MCP client (10.7538ms)
+✔ data management forwards every supported operation and preserves native safe errors (10.3428ms)
+✔ global business and configuration tools accept explicit context without legacy projectId (1.1692ms)
+✔ data CRUD upload replacement batch and download use authenticated native HTTP without changing context (262.5279ms)
+✔ record actions forward immutable version keys and idempotency using the existing token contract (1.3367ms)
+✔ data upload schema accepts 30MiB base64 boundary and rejects overflow (0.8637ms)
+✔ all sixteen schema2 native proxies preserve data and identity (15.5263ms)
+✔ minimal schema2 upload preserves real source without legacy publication fields (1.118ms)
+✔ record list cursor survives proxy validation and forwarding (0.8472ms)
+✔ v3 document upload forwards chapters without support coupling; legacy schemas remain accepted (0.9415ms)
+✔ knowledge_get accepts false but rejects execution fact expansion (0.9997ms)
+✔ legacy isolated uploads allow omitted source while provided source must be complete (0.8524ms)
+✔ actual generated bundle v3 example parses with real connected identity substitutions (82.0451ms)
+✔ new plan input requires explicit valid review settings and never supplies a fallback reviewer (11.6999ms)
+✔ real stdio protocol exposes preview/confirm separately and preserves the original identity over HTTP (1570.0037ms)
+✔ native adapter forwards requestId and preserves structured MCP errors (198.1473ms)
+✔ batch schema keeps execution context and rejects oversized batches (12.2722ms)
+✔ native adapter does not expose a raw HTTP failure body (64.4482ms)
+✔ real stdio process discovers maintenance tools without a backend call (1218.3864ms)
+✔ patch discovery accepts definition fields and legacy nullable clears, rejects execution verdicts and invalid nested steps (8.7837ms)
+✔ safe field repair details survive the bridge while opaque data is dropped (2.0806ms)
+✔ JSON-RPC field errors remain errors with actionable hints across the HTTP bridge (145.6668ms)
+✔ review schemas require stable keys and reject unknown rules (13.7871ms)
+✔ review HTTP forwards requestId and reads the persisted review (201.5454ms)
+✔ HTTP 200 business failure cannot masquerade as success (43.0962ms)
+✔ native errors discard raw details while retaining safe correlation (32.2561ms)
+✔ wrapped HTTP errors preserve safe code and trace without exposing server messages (1.1361ms)
+✔ installed stdio review tool preserves wrapped conflict code safely (1290.6007ms)
+✔ assignment lifecycle forwards stable identity and facts without requiring a knowledge asset (14.3236ms)
+✔ external archives and optional submission session use native contracts (2.6193ms)
+✔ configuration tools expose the whole governed service contract (12.9847ms)
+✔ configuration adapters preserve identity, version and native authorization without local persistence (1.8163ms)
+✔ audit metadata query forwards optional filters and enforces pagination without extra grants (1.3456ms)
+✔ built stdio server advertises package version and current execution/create contracts (1366.8004ms)
+✔ tabular upload interpretation survives native forwarding without extra token grants (7.4795ms)
+ℹ tests 72
+ℹ suites 0
+ℹ pass 72
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3729.6697

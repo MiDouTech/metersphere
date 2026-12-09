@@ -1,0 +1,80 @@
+[
+  {
+    "files": [],
+    "name": "metersphere-agent",
+    "mainReadback": "passed",
+    "remoteExtrasPreserved": true,
+    "skillId": "cc9cf67b-cce9-43fb-adad-a2bb113a5a64"
+  },
+  {
+    "files": [],
+    "name": "miduo-wechat-testing",
+    "mainReadback": "passed",
+    "remoteExtrasPreserved": true,
+    "skillId": "595e16a9-9e74-4d00-b2b6-99ed392f1dad"
+  },
+  {
+    "files": [
+      {
+        "path": "references/execution-reuse.md",
+        "sha256": "8C8F1C53AAA22CC75BA2815918E2A1387F9BA7A26F79E4976E9281CC95CFE972",
+        "readback": "passed"
+      },
+      {
+        "path": "scripts/portable_reuse.py",
+        "sha256": "DF1410A5F2677BFC798D727EBC1E5C4CB58FA6281F5BBF9E33CDAA85E137BDBB",
+        "readback": "passed"
+      }
+    ],
+    "name": "msp-business-asset-management",
+    "mainReadback": "passed",
+    "remoteExtrasPreserved": true,
+    "skillId": "6d9fd2e8-5c8d-40b7-94c8-cc8a2c2821ca"
+  },
+  {
+    "files": [],
+    "name": "visual-ui-testing",
+    "mainReadback": "passed",
+    "remoteExtrasPreserved": true,
+    "skillId": "367300de-1e53-4fa0-83a8-8ec4898ab422"
+  },
+  {
+    "files": [],
+    "name": "metersphere-agent",
+    "mainReadback": "passed",
+    "remoteExtrasPreserved": true,
+    "skillId": "5c8b40a5-3784-488d-9a9d-869763530cb0"
+  },
+  {
+    "files": [],
+    "name": "miduo-wechat-testing",
+    "mainReadback": "passed",
+    "remoteExtrasPreserved": true,
+    "skillId": "2983d0f5-74b4-4907-ad1b-fe5c39bd78a4"
+  },
+  {
+    "files": [
+      {
+        "path": "references/execution-reuse.md",
+        "sha256": "8C8F1C53AAA22CC75BA2815918E2A1387F9BA7A26F79E4976E9281CC95CFE972",
+        "readback": "passed"
+      },
+      {
+        "path": "scripts/portable_reuse.py",
+        "sha256": "DF1410A5F2677BFC798D727EBC1E5C4CB58FA6281F5BBF9E33CDAA85E137BDBB",
+        "readback": "passed"
+      }
+    ],
+    "name": "msp-business-asset-management",
+    "mainReadback": "passed",
+    "remoteExtrasPreserved": true,
+    "skillId": "9ab1660d-584a-407e-9c8e-14474641fbb2"
+  },
+  {
+    "files": [],
+    "name": "visual-ui-testing",
+    "mainReadback": "passed",
+    "remoteExtrasPreserved": true,
+    "skillId": "ab40f84e-c0fc-4a44-a1c5-18bd0278b674"
+  }
+]

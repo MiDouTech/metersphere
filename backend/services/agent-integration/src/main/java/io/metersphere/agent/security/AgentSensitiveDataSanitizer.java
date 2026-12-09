@@ -20,7 +20,7 @@ public final class AgentSensitiveDataSanitizer {
     }
 
     private static boolean sensitiveKey(String key) {
-        return key.matches("(?i)authorization|cookie|set-cookie|password|passwd|token|secret|api[-_]?key");
+        return key.matches("(?i)authorization|cookie|set-cookie|password|passwd|token|secret|api[-_]?key|owner[-_]?key|lease[-_]?token|resume[-_]?token");
     }
 
     private static void checkLimits(String value, int depth) {
@@ -47,8 +47,8 @@ public final class AgentSensitiveDataSanitizer {
         }
         return value
                 .replaceAll("(?i)bearer\\s+[a-z0-9._~-]+", "Bearer ***")
-                .replaceAll("(?i)([\"']?(?:authorization|cookie|set-cookie|password|passwd|token|secret|api[-_]?key)[\"']?\\s*[:=]\\s*)[\"'][^\"']*[\"']", "$1\"***\"")
-                .replaceAll("(?i)(authorization|cookie|set-cookie|password|passwd|token|secret|api[-_]?key)\\s*[:=]\\s*[^,;\\s}]+", "$1=***");
+                .replaceAll("(?i)([\"']?(?:authorization|cookie|set-cookie|password|passwd|token|secret|api[-_]?key|owner[-_]?key|lease[-_]?token|resume[-_]?token)[\"']?\\s*[:=]\\s*)[\"'][^\"']*[\"']", "$1\"***\"")
+                .replaceAll("(?i)(authorization|cookie|set-cookie|password|passwd|token|secret|api[-_]?key|owner[-_]?key|lease[-_]?token|resume[-_]?token)\\s*[:=]\\s*[^,;\\s}]+", "$1=***");
     }
 
     /** Parse first: redacting serialized JSON can consume its closing quotes. */

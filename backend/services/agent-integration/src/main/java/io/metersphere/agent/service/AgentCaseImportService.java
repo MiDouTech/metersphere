@@ -58,6 +58,10 @@ public class AgentCaseImportService {
             if(failure.getCause()==null)throw failure;
             throw new MSException(io.metersphere.system.controller.handler.result.MsHttpResultCode.FAILED,
                 io.metersphere.functional.asset.service.CaseAssetOperationDiagnostics.record(phase,UUID.randomUUID().toString(),failure));
+        } catch(io.metersphere.functional.planreview.PlanReviewFailure refusal) {
+            // Safe business validation keeps its actionable code (for example missing confirmation).
+            io.metersphere.functional.asset.service.CaseAssetOperationDiagnostics.record(phase,UUID.randomUUID().toString(),refusal);
+            throw refusal;
         } catch(org.apache.shiro.lang.ShiroException refusal) {
             // Existing Shiro handlers retain their original 401/403 refusal protocol.
             throw refusal;

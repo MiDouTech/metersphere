@@ -1,0 +1,4 @@
+Listing tests:
+  [chromium] › execution-reuse.spec.ts:23:1 › 执行包入口读取真实授权项目并可打开版本清单
+  [chromium] › execution-reuse.spec.ts:57:1 › 保存候选并上传真实ZIP，服务端返回的文件hash与输入一致
+Total: 2 tests in 1 file

@@ -43,6 +43,10 @@
             "name": "permission.ai_execution.run"
           },
           {
+            "id": "AI_EXECUTION:PUBLISH",
+            "name": "permission.ai_execution.publish"
+          },
+          {
             "id": "AI_EXECUTION:CANCEL",
             "name": "permission.ai_execution.cancel"
           },

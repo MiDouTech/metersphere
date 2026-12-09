@@ -1,0 +1,149 @@
+[
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 2,
+    "suite": "io.metersphere.agent.mapper.AgentLeaseRecoveryReplayPolicyTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 4,
+    "suite": "io.metersphere.agent.security.AgentSensitiveDataSanitizerTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 7,
+    "suite": "io.metersphere.agent.security.AgentTokenServiceTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 8,
+    "suite": "io.metersphere.agent.service.AgentBugBatchUpdateTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 3,
+    "suite": "io.metersphere.agent.service.AgentCredentialReferenceServiceTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 1,
+    "suite": "io.metersphere.agent.service.AgentDirectExecutionMySqlTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 8,
+    "suite": "io.metersphere.agent.service.AgentDirectExecutionTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 5,
+    "suite": "io.metersphere.agent.service.AgentExecutionPackageServiceTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 1,
+    "suite": "io.metersphere.agent.service.AgentExecutionProgressServiceTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 4,
+    "suite": "io.metersphere.agent.service.AgentExecutionReuseContractTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 3,
+    "suite": "io.metersphere.agent.service.AgentExecutionReuseHttpTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 1,
+    "suite": "io.metersphere.agent.service.AgentExecutionReuseMySqlTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 21,
+    "suite": "io.metersphere.agent.service.AgentMcpStreamableServiceTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 25,
+    "suite": "io.metersphere.agent.service.AgentRunClosureTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 14,
+    "suite": "io.metersphere.agent.service.AgentRunLifecycleTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 6,
+    "suite": "io.metersphere.agent.service.AgentRunnerServiceTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 29,
+    "suite": "io.metersphere.agent.service.AgentRunRequirementAcceptanceTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 5,
+    "suite": "io.metersphere.agent.service.BusinessKnowledgeMcpToolsTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 23,
+    "suite": "io.metersphere.agent.service.BusinessReuseRecordServiceTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 10,
+    "suite": "io.metersphere.agent.service.ExternalExecutorServiceTests",
+    "skipped": 0
+  },
+  {
+    "errors": 0,
+    "failures": 0,
+    "tests": 8,
+    "suite": "io.metersphere.agent.service.ProjectOriginalFileValidatorTests",
+    "skipped": 0
+  }
+]

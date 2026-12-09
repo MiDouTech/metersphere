@@ -1,0 +1,26 @@
+[33m[STARTED][39m Preparing lint-staged...
+[32m[COMPLETED][39m Preparing lint-staged...
+[33m[STARTED][39m Running tasks for staged files...
+[33m[STARTED][39m package.json — 15 files
+[33m[STARTED][39m *.{js,ts,jsx,tsx} — 4 files
+[33m[STARTED][39m *.vue — 9 files
+[33m[STARTED][39m *.{less,css,scss,sass} — 0 files
+[33m[SKIPPED][39m *.{less,css,scss,sass} — no files
+[33m[STARTED][39m prettier --write
+[33m[STARTED][39m stylelint --fix
+[32m[COMPLETED][39m prettier --write
+[33m[STARTED][39m eslint --fix
+[32m[COMPLETED][39m stylelint --fix
+[33m[STARTED][39m prettier --write
+[32m[COMPLETED][39m prettier --write
+[33m[STARTED][39m eslint --fix
+[32m[COMPLETED][39m eslint --fix
+[32m[COMPLETED][39m *.{js,ts,jsx,tsx} — 4 files
+[32m[COMPLETED][39m eslint --fix
+[32m[COMPLETED][39m *.vue — 9 files
+[32m[COMPLETED][39m package.json — 15 files
+[32m[COMPLETED][39m Running tasks for staged files...
+[33m[STARTED][39m Applying modifications from tasks...
+[32m[COMPLETED][39m Applying modifications from tasks...
+[33m[STARTED][39m Cleaning up temporary files...
+[32m[COMPLETED][39m Cleaning up temporary files...
