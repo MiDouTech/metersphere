@@ -1,0 +1,1 @@
+{"scenario":"列表刷新期间通过键盘等方式打开已有条目详情","networkLatencyMs":1000,"observedBeforeFix":{"listSpinnerStuck":true},"cause":"详情generation变化后列表响应和finally被共同丢弃"}

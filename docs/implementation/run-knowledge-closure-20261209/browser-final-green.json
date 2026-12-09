@@ -1,0 +1,23 @@
+{
+  "run": {
+    "mixed": true,
+    "historical": true,
+    "pending": true
+  },
+  "queued": true,
+  "record": {
+    "toolbarAbove": true,
+    "noKnowledge": true,
+    "localized": true,
+    "noError": true
+  },
+  "narrow": {
+    "overflow": false,
+    "toolbarAbove": true
+  },
+  "empty": true,
+  "race": {
+    "stuck": false
+  },
+  "fixture": "real lifecycle and record controllers/services/database; fixture IAM and empty inventory"
+}

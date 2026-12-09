@@ -565,6 +565,7 @@ class AgentRunRequirementAcceptanceTests {
 
   @Test
   void r22MixedSourcesWithEqualTimesPageWithoutDuplicatesAndApplyTimeAndStatusFilters() {
+    fixture.jdbc.execute("CREATE TABLE ai_execution_step_result(execution_id varchar(64),step_id varchar(64),attempt int,status varchar(24))");
     fixture.jdbc.execute(
         "CREATE TABLE ai_execution_task(id varchar(64),project_id varchar(64),name varchar(255))");
     fixture.jdbc.execute(

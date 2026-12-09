@@ -1,0 +1,42 @@
+[
+  {
+    "name": "AgentRunClosureMySqlTests",
+    "tests": 25,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sha256": "D55EC175A7B1B14250B95FBB66E0F2F12ABE16D1414353B04ED2DD4280670074"
+  },
+  {
+    "name": "AgentRunLifecycleMySqlTests",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sha256": "E10E33B10C40A4AE8457E5129ADD300560495133110FA45D48578F958AB6A0B4"
+  },
+  {
+    "name": "AgentRunRequirementMySqlTests",
+    "tests": 29,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sha256": "4F2A688656DCB05D10EA528261E41DE77AEF52372DC49933C233C1CDBE444EBA"
+  },
+  {
+    "name": "AgentRunConcurrentRequirementMySqlTests",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sha256": "B37C0B1C9E5E9063AC06F60D9258AFCED97E41524C42ADC2AC3590F21F57BE3A"
+  },
+  {
+    "name": "AgentRunMigrationRequirementMySqlTests",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "sha256": "BCB4F823BC25BA2D6B4B772B55DC9E69DC4A800416D78A967CFE7A55808B53E0"
+  }
+]

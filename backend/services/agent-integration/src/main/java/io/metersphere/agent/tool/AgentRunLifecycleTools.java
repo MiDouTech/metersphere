@@ -27,7 +27,12 @@ public class AgentRunLifecycleTools {
                    + " data.expectedRevision from GET. FINISH validates every checkpoint and"
                    + " retention. GET recovers the same session and outcome after a lost response."
                    + " No knowledge asset required. Use stable requestId; never invent results or"
-                   + " infer finish from heartbeat expiry.";
+                   + " infer finish from heartbeat expiry. FINISH queues assessment. HEARTBEAT"
+                   + " every 30 seconds. CHECKPOINT and RECOVER require expectedRevision; resolve"
+                   + " unknown operation receipts before recovery. KNOWLEDGE_JOBS pages authorized"
+                   + " work; KNOWLEDGE_CLAIM requestId is leaseId, renew using KNOWLEDGE_HEARTBEAT"
+                   + " and send leaseId to KNOWLEDGE. assessmentVersion=2 NO_CHANGE requires basis"
+                   + " and assessedScope.";
       }
 
       public Map<String, Object> annotations() {
@@ -48,7 +53,14 @@ public class AgentRunLifecycleTools {
                     "UPDATE",
                     "FINISH",
                     "LINK_SUBMISSION",
-                    "KNOWLEDGE")));
+                    "KNOWLEDGE",
+                    "HEARTBEAT",
+                    "CHECKPOINT",
+                    "RECOVER",
+                    "KNOWLEDGE_JOBS",
+                    "KNOWLEDGE_CLAIM",
+                    "KNOWLEDGE_HEARTBEAT",
+                    "KNOWLEDGE_RETRY")));
         fields.put("projectId", AgentMcpToolSchemas.string(1, 64));
         fields.put("sessionId", AgentMcpToolSchemas.string(1, 64));
         fields.put("previousSessionId", AgentMcpToolSchemas.string(1, 64));

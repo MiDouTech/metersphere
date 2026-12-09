@@ -4,6 +4,25 @@ import { z } from 'zod';
 import { businessAssetTools } from '../dist/tools/businessAssets.js';
 import { caseLibraryTools } from '../dist/tools/caseLibrary.js';
 
+test('closure actions are available through the same native tool',()=>{
+  const schema=z.object(businessAssetTools.find(t=>t.name==='metersphere.executor.run').inputSchema);
+  for(const action of ['HEARTBEAT','CHECKPOINT','RECOVER','KNOWLEDGE_JOBS','KNOWLEDGE_CLAIM','KNOWLEDGE_HEARTBEAT','KNOWLEDGE_RETRY'])
+    assert.equal(schema.safeParse({action,projectId:'p',sessionId:'s',requestId:'r'}).success,true,action);
+});
+
+test('heartbeat helper stops after the operation and exposes heartbeat failures',async()=>{
+  const {withRunHeartbeat}=await import('../dist/runSession.js');
+  const calls=[];
+  const client={callNativeTool:async(name,args)=>{calls.push(args);return {};}};
+  assert.equal(await withRunHeartbeat(client,{projectId:'p',sessionId:'s'},async()=>42,{intervalMs:5}),42);
+  const count=calls.length;
+  await new Promise(resolve=>setTimeout(resolve,20));assert.equal(calls.length,count);
+  await assert.rejects(withRunHeartbeat({callNativeTool:async()=>{throw new Error('unavailable');}},{projectId:'p',sessionId:'s'},async()=>42),/unavailable/);
+  let operated=false;
+  await assert.rejects(withRunHeartbeat({callNativeTool:async()=>({isError:true,content:[{type:'text',text:'private response'}]})},{projectId:'p',sessionId:'s'},async()=>{operated=true;}),/HEARTBEAT_FAILED/);
+  assert.equal(operated,false);
+});
+
 test('assignment lifecycle forwards stable identity and facts without requiring a knowledge asset', async () => {
   const tool = businessAssetTools.find(t => t.name === 'metersphere.executor.run');
   assert.ok(tool);

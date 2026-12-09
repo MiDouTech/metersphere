@@ -29,9 +29,10 @@ class ProjectOriginalFileValidatorTests {
         return bytes.toByteArray();
     }
 
-    @Test void fileScopesAreExplicitAndNotInheritedFromWildcards() {
+    @Test void legacyFileScopesDoNotAddASecondAuthorizationGate() {
         for (String scope : Set.of(AgentTokenScope.PROJECT_FILE_READ, AgentTokenScope.PROJECT_FILE_WRITE, AgentTokenScope.PROJECT_FILE_DOWNLOAD)) {
-            assertFalse(AgentTokenScopeParser.hasScope("AGENT_ALL;FUNCTIONAL_ALL;PROJECT_WRITE", scope));
+            assertTrue(AgentTokenScopeParser.hasScope("AGENT_ALL;FUNCTIONAL_ALL;PROJECT_WRITE", scope));
+            assertTrue(AgentTokenScopeParser.hasScope("", scope));
             assertTrue(AgentTokenScopeParser.hasScope(scope, scope));
             assertEquals(scope, AgentTokenScopeParser.normalizeAndValidate(scope));
         }

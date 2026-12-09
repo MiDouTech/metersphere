@@ -1,0 +1,1989 @@
+{
+  "exitCode": 0,
+  "reports": [
+    {
+      "name": "io.metersphere.agent.constants.AgentAttachmentPurposeTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "EED150EF2DA85A12691528B47D93E50FE8DB92300118F6318831074DBD85F3F4"
+    },
+    {
+      "name": "io.metersphere.agent.constants.AgentDualChannelContractTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "252DF0770CFAB4B3EC596CA7ECA5BD0962533148E23D066C3916656ABAC71FA8"
+    },
+    {
+      "name": "io.metersphere.agent.constants.AgentExecutionModeTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "48068B362682E044ACCA27F37438CA0A8CF65EE5EA0AE833ADAA15B2B1FC20E8"
+    },
+    {
+      "name": "io.metersphere.agent.controller.AgentCaseImportActionValidationTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0761FCC25F4FD1F8F762ADFBF4B47744380D31B3463426F77AD9860F9F1DAF08"
+    },
+    {
+      "name": "io.metersphere.agent.controller.AgentExecutionExceptionHandlerTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "98A106A80737E411FAA502B8E56864896277E307BB6682780CB335585AAED132"
+    },
+    {
+      "name": "io.metersphere.agent.controller.AgentFunctionalCaseControllerTests",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "230049AA31A34C40B39E837D4076445BC62543865F8EBF86B984FB9FF4F2221C"
+    },
+    {
+      "name": "io.metersphere.agent.controller.AgentMcpStreamableControllerTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "678AE278BA398949E971EE64F58207DC24085A53FC87DBDD9F60098C74AF4C80"
+    },
+    {
+      "name": "io.metersphere.agent.controller.BusinessAssetEvidenceControllerTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "123E61EC612D8B3B28FF707988009D6D0888EB0970723B41C5C1E71E11F42F58"
+    },
+    {
+      "name": "io.metersphere.agent.controller.BusinessGovernanceExceptionHandlerTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "06319BEBB2DD556EB772877AB774D04F259C4E9E4D4B94B055BF1F35940BA9A0"
+    },
+    {
+      "name": "io.metersphere.agent.controller.DataAssetExceptionHandlerTests",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "166E36CE0DA150199E1EE74C08C5A21161809864695CEE2F804451B166E9D1F6"
+    },
+    {
+      "name": "io.metersphere.agent.controller.DataAssetHttpCapacityTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "17D811F9F78ADBB7586961464AB2ADCF1FD91F5E0C79B2A3FC3A2179CA14A0C9"
+    },
+    {
+      "name": "io.metersphere.agent.controller.EvidenceCatalogControllerTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3A4985148D1E2F3762834A37FD03EBA2B36654F4D8C32A98C7EAD7B235F71B0C"
+    },
+    {
+      "name": "io.metersphere.agent.controller.PersonalAgentTokenControllerTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9B2D06256A354E860B4E3871F7C5EBE97738B7B21511C2D77E1291E109AE10F4"
+    },
+    {
+      "name": "io.metersphere.agent.controller.TestAssetControllerPermissionTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0B3C16C1145394D7931B3205780BE0D20A8C7CB8BAAC62C73E32F9888D17803A"
+    },
+    {
+      "name": "io.metersphere.agent.mapper.AgentCaseSchemaMapperTests",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D826F7B222F8EDDB1AA1F925AC41602CB249969619E2B9EF47BD695567EA65B2"
+    },
+    {
+      "name": "io.metersphere.agent.mapper.AgentPersonalHistorySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5E2C1686E6C71E247CB930B85E60B6376252E21EABC951EEB499C584F4E644B7"
+    },
+    {
+      "name": "io.metersphere.agent.quality.AgentEvidenceContentReviewerTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B63DB5A619DEF0EE4405F39546551584D4439CF13C42B250EB253922C7F4A00D"
+    },
+    {
+      "name": "io.metersphere.agent.quality.GlobalQualityAccessMySqlTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3,
+      "sha256": "6397D352737E8AD729CAD01DF152547B21A257FBBEEE1DBE1FDD603A1D1C672B"
+    },
+    {
+      "name": "io.metersphere.agent.quality.GlobalQualityAnalysisTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "45B0CC0C8E65A11CABCBB51937BDA08C7D76B0BD288DDD2980DFE85D5754A79D"
+    },
+    {
+      "name": "io.metersphere.agent.quality.GlobalQualityGateTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0FD2A47463804BEDE45FE4140A005DB2A12FD065E7E3945B1B823F9ABE96F899"
+    },
+    {
+      "name": "io.metersphere.agent.quality.GlobalQualityPolicyControllerTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D7F7A5C8075D564AABA0F1692B9AB9204B2191F4ABFDBC77F15A5E4D1E6C6A26"
+    },
+    {
+      "name": "io.metersphere.agent.quality.GlobalQualityPolicyMySqlTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6,
+      "sha256": "47F62446FB40AF6C74172F3DAD7ACDCC424681CD689EC8B08B017DF530CB5374"
+    },
+    {
+      "name": "io.metersphere.agent.quality.QualityPolicyAccessTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B5169CE6E8EE13E881DAD4BE7BAF21040C84CF2754240909D5A741E59E6933B4"
+    },
+    {
+      "name": "io.metersphere.agent.quality.QualityPolicyControllerTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F106687EF76B6933B1207D23B9C1AF7698DB2EDF5483E677C1FDF34DA3E25F61"
+    },
+    {
+      "name": "io.metersphere.agent.quality.QualityPolicyMySqlTests",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 7,
+      "sha256": "FF5CA6AA1B23CC60140D1FA32CC69D65ABA155C84B557ED37D1F4304711E7AAF"
+    },
+    {
+      "name": "io.metersphere.agent.quality.QualityPolicyValidatorTests",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "FCFEECF1D6A07F8DAF6A275E72FB063D8763D2C9FD1A69AD0D16A0348C2B1761"
+    },
+    {
+      "name": "io.metersphere.agent.quality.TypedAssertionComparatorTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "576FAA362136142C5FA5214970D1C30396C634ED9E12218C3229F5F6A7324E27"
+    },
+    {
+      "name": "io.metersphere.agent.resolver.AgentExecutionNaturalLanguageResolverTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "92018D733EE97E8DDC512AC3919A3B7E8277196134F656C46A2E889CEFEA10E8"
+    },
+    {
+      "name": "io.metersphere.agent.resolver.AgentQueryResolverTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0BB6D36204D313C82A9EDC2D31807CE99B554377E5A6B646E301747137E6D70D"
+    },
+    {
+      "name": "io.metersphere.agent.secret.AgentSecretProviderTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1236D2AE51960954F00EB707095C891A33B93D95BCD0CC0159DFF1FDAE570C28"
+    },
+    {
+      "name": "io.metersphere.agent.security.AgentIdentityAuthorizationTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B9F33366588A83654C3D67463D6C23A2BF156D0139FC9C1639DCFA814E5F49F4"
+    },
+    {
+      "name": "io.metersphere.agent.security.AgentScopeAssertTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "EEE1E7C13A45B6729180FEC8B424AFD571DCFB40340E28B7868E136FA75C6FE9"
+    },
+    {
+      "name": "io.metersphere.agent.security.AgentSensitiveDataSanitizerTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "99AF36F32CA50CFCEEC8D909E10F1F8456DDD7A4CFF3D78CB7258692325EEAA5"
+    },
+    {
+      "name": "io.metersphere.agent.security.AgentTokenFilterTests",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5936446A626025AF2D6F46969BD0E9514205E6B577597212E2F8B03EE2461FEF"
+    },
+    {
+      "name": "io.metersphere.agent.security.AgentTokenProjectAccessTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1A2199FD394823858DDAD06221570111A9ADDE9B8B66567908480AA337CA2471"
+    },
+    {
+      "name": "io.metersphere.agent.security.AgentTokenRateLimiterRedisTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2,
+      "sha256": "7F78B96F20E00593B6A35C4D7A90434DD9AAF528C0AFAE0BEBC365A6E56D77B1"
+    },
+    {
+      "name": "io.metersphere.agent.security.AgentTokenRateLimiterTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "62EA627E9F4AC1852EE81D0DD2806950C5499C4309F5BC2E4AB8D7FD373C41E9"
+    },
+    {
+      "name": "io.metersphere.agent.security.AgentTokenScopeParserTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "6AE0EA01AEF3F4C1DBC3276C0FBD6F7CF5D7B7BA0C1843E54C2459FA531B6503"
+    },
+    {
+      "name": "io.metersphere.agent.security.AgentTokenServiceTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2C63579163A58807A455C9E2B7D8D5E94DC0ACC50560E75772E89DEBAC8E21AF"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentAssetExecutionViewTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "DE0E14B2A8D246539F421B33A480B5E682AEFFA719E621E9FEAC99443DD023A9"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentAttachmentDeleteContractTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "26D06A1E2769C00F27574DB6B53E9E99C38E2D8BC60C05F4E88A1EABC9C3A88B"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentAttachmentDownloadTests",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D34DA47417A985D3AF72B1716D518921A3229725CC3E3D100D093FD7C8DFF1C6"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentAttachmentIntentPermissionTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "C075659B7DC0F03EE7152B4F4D43D9C7D1EBAE461E6D6FCBC67FEBB4D52B0C1C"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBatchBodyFailureTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A0B611B32A50DEA6ED860C5AD32F57EE2EEFCAB3FCB0479647334AB584544E34"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBatchCaseAccessTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "6E1FAC004BA1BD12352FCE2FE1A0ECCA6F1D5ED22059D1F7A2561DC4A938B35C"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBatchReadTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D0BE0EAAC18E9D53AD4B63E52E4A0CE0D4FFDA144B52FC82A5E837783AD1FCAC"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBugCreateContractTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E622D16AF81024555845C1B2D7ABE063E815AC058E4A002C1368B2E1E5C9B825"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBugExportDownloadTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8BA1BBC1C900D4D3447BDC75670476FADE21CA0000E42134EC39684DCAEA7874"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBugImageFinalCheckMySqlTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6,
+      "sha256": "78254059F8A3A988E6A18F77F7B418AB6FF6CD15231263CC92A5E8FCE0C1ED02"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBugImagePermissionTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8CD011B2CD0CA9397E41C6D6CE8C648CD36750FDC2452FDECF15B5646CB13244"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBugImageServiceTests",
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "38AADDEB303CE5517A2E0FB351169DEC1ED3B99B48FC3AAD7874FB8C01952171"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBugImageStoreTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2F6072498E6E6B210AA75EFA68522549F95D66951D6F4A3870FBC76ACCAC04A1"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBugSearchRoleTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "730541487601F31335494AD1D8B29E674E84B027D84A094D985E92599AA7F604"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBugTransferTests",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "DCCF2EC4FA7D6B9423FD175130DC013F7AA33DD05D4FEDCD1BE6F0481AA00045"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBugWriteRelationTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1D7243F1AC9D4BECEF28CDFD8F2AB69723F8A4E426A474163184945206FE2D13"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentBusinessFlowServiceTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F0B57D75932F15D93992439D3BCD9876912AC06A197CA29C78FC6DDC53854459"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCaseBatchValidationTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "BE51E3AF55553C2C74010358667D5AE1EB98559934CC439A110D5623E886C224"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCaseContentMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "59D37A0D73CBB8DA69D0ADA3115D2C26DB9D734B681AD2E20E1A28A20D82BD19"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCaseContentReaderTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B53DD223ECEE19A935300532E9A37B058029831EA8C24F7F44C4ED20394F318E"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCaseImportDiagnosticsTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F4D0D1313577DBC27EBA9B9BAC3E027873EB12473143A52524071EBEF031A419"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCaseImportMySqlTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 4,
+      "sha256": "15DF3BFD1D0102A679D53A75F3740E0B57441B623819280FC68E654D33CE7423"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCaseImportStageTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "328BE4A760F00B9A43350C5BAB1C23460EEB58D0CF9266F3E447DCB5DBCA3FDF"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCaseInputValidationTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "FEF2616E2A5EFAAB82EBF3F9EB0BD5B87D06A033E82E6801758CBDC81AD9890A"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCaseScopeMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "3E9E9CAC20688F15617E91384F072C67FCB06ECEFE80EB77E6F6AF29053BD27C"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCheckpointResumeTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7ED5463EEFC8A89E970CFFE9555CD3D50791D946D2B6D07C0D4615F487B2F1C1"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCommentEditTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "997DFA363C8E3704E4403DB109463522C1D618312F1B7ADB6033824D89FBFB3C"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentConfigurationVersionTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A65F131F4F720838F7B9C8365D650FD78B91B0878BEF64BA60D3E9735A6E3C2A"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentCredentialReferenceServiceTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "42FAF49CE9EC3518A2500BBC989703AE4E97FFDC426DBD8BBD480BE2C50DD056"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentDirectExecutionMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "58AE623921F67629E8A45C47C056BC91DF0CA1B7908AD39425A50C901574F6B3"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentDirectExecutionTests",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "FE2002AECEF4BE90F48948D987F99A697BB596DD7DE0D806C31F2B110C7700DA"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentEnvironmentAssetBindingTests",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D2C84315E4FED09B2ACE6446C033408DC54EC1D22563E78B870B4A769C23AA02"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentEnvironmentBindingMigrationMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "FB4323FE629071C88C91A270807FF163C81F6E69FBC1BAE296CF2698A28D5751"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentEnvironmentProfileServiceTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "C729E9710497377A76F3F6176AE34EDBAC32B78888EEFB71EEE4E275103DFABA"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentEvaluationServiceTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5401A7952C8CA1A786040EB7A71E83E0A403E032EAC0CFAA57D628C2307FA610"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentEvidenceRedactionServiceTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "431746A6CEBF21CDB73F77DF9D6D2F04FC446253245BE5FC7C5E4636BD07EDC0"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecLogServiceTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "811A32DCCD80DD4EFA46791704095B34D04BC161E6D9CB20BCA5555B0E0602DF"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionArtifactRelationTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "485DBE6D043A2F17610391E8BB1D6CBE57E0A17832C18622918B98F15F1CBFDF"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionChannelPolicyTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9F23B375215741E6D57DAE922A3216E81E1A8418105E91724BA149F508C6414C"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionCheckpointServiceTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "C281C33A8E580E566D4CF01E43C04971EC5BD535543ECB0455B8B5A84F9686FA"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionContextServiceTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "87CE82FD5F522DEDF2FA127B0087EF74B1FA6D03C84058A5346D58B6842422AC"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionHealingPolicyTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1B19B7C40F5464B116B7C1E73B03D319EE5B33E264B6979495F36A31C0F85AFB"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionMcpBoundaryValidationTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0B7E7EB2D6A292844228FA70C41D5678343912695E7591DED426520BE8A6DACA"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionPlanningServiceTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "C0890725AE6C7C25704F0F3CA991E902AA30CECD091E0A714BE2DC1EED26D7A4"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionPreflightResourceContractTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5F7F6EFF78C19FA85BCE8131E1CA57040B5935D46D16AA5EB2B3AD0102F2DDD8"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionPreflightServiceTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3C9A2584B1BF4ED610C1843D31E909DABCCDB1E05E63B00A744EA63714EFDEC0"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionServiceAssetNormalizationTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3E7289DAEF1668A2FA6BEB721085E5FAEA7897616166DF9C7860A78AD0E5326D"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionServiceTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "719B041539CF339635CE06CCEDB7048F1CE0FEFADB8990F70CCFE13D36238394"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExecutionStateMachineTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0CC15003AEEBDE5F1DDF4A3AE13081D85DA234A4382954BE1E3820A0CE9F903D"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExternalImageDownloaderTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D7ED97E0CD785F319F7C4E6752EE671418B85E854EABFF2103E5ECFD362B6D07"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExternalImageNetworkTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "0FFC0C1F2D4F698D245437CA4B5249A7FC7C04429B81B72AAF85F90106E47E51"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentExternalImageServiceTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A18DE8A90A9D8987F6547ED0155C3C17FE674061D6D3BEFE73870DA2D5497ADE"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentFactCipherConfigurationTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "794D1480CF98D5BD1F2C9AF373F98DCCDCA369C8135F55E99EAAC3D356C83696"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentFactCipherTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9AA33B2F2C7E7E3BF985F51AE05E80CDF3A993E790F329EED2E6AEBAEEFE4977"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentFailureClassifierTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "13276E2910AC2A8D6156A17B90AA5A3634DEA1A7B3EAB98DA2436CC8542385D6"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentFrozenCaseContentTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0E7571957279786840AC3DE69CC3CCC989F093312D1253764031C0EF7CC7DB46"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentFrozenWritebackTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "75F454BFBDE2950A1D6F01EE2DC465DF9F1085E15ABB5DDF48719929B5C4AD23"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentFunctionalCaseSearchServiceTests",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "893E27E7D885820072C62D5D6DA1A01BDB79181B8476302087B5C6D67F5359C9"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentFunctionalCaseSubmitServiceTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A59B92C35655273D2CD088AC82AC5775456D03B185E94CAEB1E33F7225D0F740"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentHistoricalCompatibilityTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "850DCE4B0BD692145DCA72573D22089EC766F74B16D4D3FAD47121A96A78DF52"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentHumanRequestConcurrencyTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1CBE34F1B1C1A004D281C9C64B3332B434D81CAA7991778242C7B1AC81E6F55D"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentIdempotencyCanonicalTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A856D68EAC4997FA4AF9EFC806024AAC0FD8F4742CFA27D0DF5E7B8B657D14E1"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentLegacyImportMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "CA4DC6AB88923BC79D2DDE575194283F85B674246FE971311F986144F4C4B1CD"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentLibraryLifecycleMySqlTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6,
+      "sha256": "4494D0D526875EB79C8AF093CE1DF7C7E70E513EF0FA03EC191221B09000F5E7"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentLibraryModuleTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "79D357E30517E8A17402BE4071F2A78298F64125D703DD71769E17C39C766C5B"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentLibrarySearchMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "B1C95E0B618E3AA44E8B6F43F9EF0E3E25F9B5911B508DE9AC92891BA6A770A8"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentLoginProfileServiceTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1456B67CD6402143148576D5475C5D32D692037676D01EF779E0E0CA18051570"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentMcpBatchTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9409A327FC6A8EDAEA3E9974C7C0DCFD75DA0444AD650877CFFABA7A150DBD04"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentMcpBundleServiceTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "456B7988A61036B2524AF5D8606AD0626F0FD04BA49B389C5172D00C785B6CE8"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentMcpErrorRecoveryTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "38D3C91DD066EFBC04253BB05C4407EE95426405B2099ADF12700C07470735A1"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentMcpMaintenanceServiceTests",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "83CEE842C4233F41E4860E06F99635C77ACF23A583C84055E840A64E0681B6CE"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentMcpStartupTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4F1F09EB0D580FB65A6B08FFFE8EFCFB82EDB7CE22228B677490B0766DC776F3"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentMcpStreamableServiceTests",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "595B5002C23EE1C7172AD5D9ACFE3D196E045F8EA779BC8F23BE8AA86E646C13"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentMcpWriteRoutingTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9BBA61B232E3D70A9AE5D3FCCF27722EEC93AB3B91CFE9D6C46384888AE189ED"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentModelFeatureBoundaryTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "FEE282BD0DA4A58194794F0C13304CAF6B950508B6F26D34EAFC21936A75BE11"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentOperationMySqlTests",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 10,
+      "sha256": "857CB40FC3CDF3BDC60F15D7398D34D86105D40A0D862836B1C8B53683F843F4"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentPersonalOperationMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "A461B5C4DC97B3E5BE4F010AF57188E44FEADDF36AA6F347557746A4C26027E9"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentPlanDefectSyncMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "149C58F580C630455CADDA3E801BE155B304C3327E36FA74AF6960FEB5749008"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentPlanDetailCountTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "FFB750151FC3179274105FE1C53481B3E93D284AF339D9DF67A959461BF14A2E"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentPreflightTransactionMySqlTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 4,
+      "sha256": "639FD0ACA34BC3464E6D63EE9C2BE43C109103F46C2733E611FA2786BDEDF150"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentProjectFileServiceTests",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9A553FDA15391A2FE85524672A3F3EFF7BF91585E57A9370AAD4BC489FF2095D"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentProjectServiceResourceContractTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "93AFCBCD814F551B5A9F90B626D465FE7257CA86BC5038C09735900E5678925B"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentProjectServiceTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A63F4A6E7314D643FF3EF0B7F740CA8FE3620B5722E31A6C151752C3F5413646"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentQualityFinalizationMySqlTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3,
+      "sha256": "44955D406D8A923F1A60F01EAB35B8458E038924313D36F66DE92524EF087B5E"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRecoveryScanHealthTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F73DFD92BD4FA0E0E7439F265717542F83CD2017CE1C4902423C27AB5B661D65"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRecoveryScanMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "D648E9E37146F88F12C573CE329CFFEE7BE7DC8BB0886694B157A72FAC1493B0"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunArchiveQueueRequirementsMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "83EB2FD9FE11FB884E1449B2E097F356700C0398FE5AAEE6E6E41712F7D4D40F"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunArchiveTests",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B96E986A788AEFA61E56E997EB2FBEC5FD21A3CA89EEE1C371C867AD3515FE72"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunArchiveToolsTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1EA621CE3A0CCAF1DF051780E538BB38AE63B84EC6F2B0E2E98F277D62457C92"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunBrowserFixtureTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "E9A4ED2A4CCC1A11E3F50D397F68B6E2A83D4A1FAD7C0572CB54242CA648F206"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunClosureBrowserFixtureTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "703ADC8A3FA6D750E9B68AEFEF60A4959950C477C06F1A80E7F0924672A46F62"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunClosureMySqlTests",
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 25,
+      "sha256": "E430D934C22876E77E6748582AFE7B7360EAD50A137D4442BB44581B3954AC54"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunClosureTests",
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E46E9F609AF29501FC1FACF80A89BA223CC8B556CF70AD7151030BEB37170F5A"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunConcurrentRequirementMySqlTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 4,
+      "sha256": "9A4C7FFF11DE77F83B436A033251FF7E9F4C416B30C927A2BA2A4A21034E1D75"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunHttpTests",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5426BCDC98EB7DA14BBDF1A217FD1E3CEA1841074C408EEAD947EC3297E421A3"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunLifecycleMySqlTests",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 14,
+      "sha256": "21CA0597C3B036B48AB8C538775EA649D6E25F1A5A4A7909A9A666FD965E098E"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunLifecycleTests",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A0B3148C15F92DEF325115A29E9A98F6B0C6AD0733CF8CCF69A014905930A53F"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunMigrationRequirementMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "F090DAE54736E974F4BBD794930B217D984FC888367443726D01F12542A09B35"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunnerLeaseAuthorizationServiceTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "960A622B1DE7F365B258F5E558BA0A44B5A01AE2334009BD4CB054CE7528CB17"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunnerServiceTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D3A78EB326C37715DA1219505AF1431F875DEA48606EA1779AE7343385FC824F"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunRequirementAcceptanceTests",
+      "tests": 29,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "89E4F8491D73996A8BEF7EAFB27CAE1CE1D9EDEEDB8F9AF84AD246FF300B822E"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRunRequirementMySqlTests",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 23,
+      "sha256": "E04DCFF407597F1321EA0EC14A8B59ECC4D3E87B98DC441C1CC11076DFA2D6B9"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentRuntimeRoleAccessTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4F0308D110E1740837FE7201A2973A0879787D7CD194EC983D1470690080C492"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentSafeErrorMapperTests",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F0B02BB704CFEDB2EFA7A4A9E348C97683983F579F453CCC7BC31AB6645C516C"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentSecretProviderValidationTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "478493DCBA65CE572BB2D6C5B5B3F432C3E19D7D2970CA20717818D6A7FC18BF"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentServiceDependencyCycleTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A868A2B810ED1F2865B1B24413E1DCBCDB3A7182CD9F0459656365B91983AABC"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentStepFactsTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "394755AE144813DA50211D611171892A8D35734BBBC5EA2EF89AF0410CF25D3B"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentStepResultFactsTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5DF35F105D1053CF9632B8C4F75EAE692C5BB3716D7EB55F5BD3CE8B474C306D"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentTaskClaimServiceTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "40374627EFC02FC22942DC2BB45BCAD0FFEEE56259F5CA0157813D183FF8F458"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentTaskExecutionApplicationServiceTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0E1476EA4E61824764D3B0B6048E3FA3F137BECFC270A2B9E06DD9188803F812"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentTaskTriggerServiceTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A6D8B4E762DDD75C0DAE2CF062538CF35278E4B5630D2D83FE054CF72FEED9B9"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentTempAttachmentCleanupTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2BE013F4DD1F88FF09487306A828B696AC8F9E3471F0701EF96586C792211936"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentTestDataLeaseServiceTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "388077CE5D865C91AA71B3DF5B7BFBC06258DFEBF1165150D7F5A54D9B084B50"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentTestPlanQueryRoleTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "01B5D8F16FF846B22096999604B22B2EB6A4AA25465204316C1B76AB02AC1DB1"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentTokenManagementServiceTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "761D0C88F4A3427A1AC1B96852AE8F95BB288DD5834884357D8D7A0AF7967354"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentWebExecutionContractValidatorResourceContractTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "AE8FB04F7282F65ADB52D803FBA80438470180CC6F7B98F73582762509EEF8FF"
+    },
+    {
+      "name": "io.metersphere.agent.service.AgentWebExecutionContractValidatorTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "CE01258818A7CA89AAF4DDAB944EE411DCDBCBBC88873A39937C4183AB1D1F07"
+    },
+    {
+      "name": "io.metersphere.agent.service.AssetImportGuidanceServiceTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "240426BC6B49175CDB53AF2CA2C33A1531C754F48D723B02BC55E6708780D39B"
+    },
+    {
+      "name": "io.metersphere.agent.service.BugImageGitStorageTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B9BABE8E2D3C5E5B60013406110C899FD6F155BBE31F83C292D4297629E5E02B"
+    },
+    {
+      "name": "io.metersphere.agent.service.BugImageLocalGenerationTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E5B8623A7DEF3C235402C68CAA4AE0597CA6A390109F63D1B52A7708CA85D604"
+    },
+    {
+      "name": "io.metersphere.agent.service.BugImageMinioGenerationTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8EF4A0F2A704413F8D9EAD281A28D0AAAC0C585B44036F4F5AC6E7A2CE226539"
+    },
+    {
+      "name": "io.metersphere.agent.service.BugImageNativeProtocolTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "52C6459619646839162B0FEE82F28B14484E27A027290E9F45B3713E718B6740"
+    },
+    {
+      "name": "io.metersphere.agent.service.BugImageRollbackTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "AEC36FFEE93B9FDE2354A0F309F3E1DC40DFB4F79171327769BC79097722A751"
+    },
+    {
+      "name": "io.metersphere.agent.service.BugImageValidatorTests",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "498D0018CD35532CC140A8BDCF7DB54DCCD904A45867F86A460A8F2DEE10C79A"
+    },
+    {
+      "name": "io.metersphere.agent.service.BusinessAssetManagementMcpServiceTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "766A079EF0D08CEFE3CF0762738ADBE9C0D30F8004B5DFB25BEB115C15E9CD82"
+    },
+    {
+      "name": "io.metersphere.agent.service.BusinessAssetMcpTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "BF3022C6F5A80F0EB327B9CC8468851B90220FAD27EC256C7D6DDCE0177F1907"
+    },
+    {
+      "name": "io.metersphere.agent.service.BusinessAssetServiceTests",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "24ECC5D8B49CCBDEEDE2C932BF9783D753D64DF38AFE125DA2DDCF10537A7EE3"
+    },
+    {
+      "name": "io.metersphere.agent.service.BusinessKnowledgeContractTests",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "ABBBAE06A617EDCE77887723B38372A0E8612DE7FD03E4E11CB77F7AB0FFF7C6"
+    },
+    {
+      "name": "io.metersphere.agent.service.BusinessKnowledgeDocumentTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4FD717A077184735A09F4150031C882138B1A94C92D0AC1059B8E65256D8CCCC"
+    },
+    {
+      "name": "io.metersphere.agent.service.BusinessKnowledgeHttpIntegrationTests",
+      "tests": 50,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "CDEBA8C2339C9F1231BF93F34B2460C780E42561B76834034B466FBEC54233DB"
+    },
+    {
+      "name": "io.metersphere.agent.service.BusinessKnowledgeMcpToolsTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0F34BAF0AEB307E0E278B4DBF49626A21D1B98EA009E66339A87188AFA6A3E29"
+    },
+    {
+      "name": "io.metersphere.agent.service.BusinessKnowledgeMigrationMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "BA5FFC8E9B3FA2AECC272CE00EBEADA88C53AD8B004965A194C4EB0E184D3923"
+    },
+    {
+      "name": "io.metersphere.agent.service.BusinessKnowledgeServiceTests",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5DD2601B4AFE6C107999AC88E5232A88BBB96B001D40650E25E4A0996125C31C"
+    },
+    {
+      "name": "io.metersphere.agent.service.BusinessReuseRecordServiceTests",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "655CD183D900767C9BC6FA359EEE9069F5540FC49BD7BCE1A49C0B0F3F9B3AC5"
+    },
+    {
+      "name": "io.metersphere.agent.service.CaseAssetBatchServiceTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "AC020256DED90D5A887D0CF6C48B30D8C7BD0827DAEE9AE0C3BCD45662C79CAD"
+    },
+    {
+      "name": "io.metersphere.agent.service.CaseAssetManagementMcpMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "5DAD795F4CAB43D2A41FDF4CFB736489DE1BFAFD4966B89C6165D4121AA545F6"
+    },
+    {
+      "name": "io.metersphere.agent.service.CaseAssetManagementMcpServiceTests",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "ACDCFB3EB946534D1FF1257BE40DE070E14EE8B1A1447531694E18A1FEC87156"
+    },
+    {
+      "name": "io.metersphere.agent.service.CaseAssetTemplateServiceTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "DC095DB504ABAE507FDFA6C6D74C700229C9A7EE35D88A4C8D33D510FAD5EC2F"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetAllFormatRowsTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "201CA1B3070C5677AD8FD38E4F71881CAACFC0A0D95DA595A075CA4EC445E355"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetBatchServiceTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "BAC16422BB3B6366EEBF2AEAEC6D991CACDCE3ADF6F1B470E986EDC6D55EAAA4"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetCapacityTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "25CB0BB87664676E4CB032CCBD5A3BCD32B8F5032A3D81DB268C8D11AF2E4102"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetDiagnosticsTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D830E197F177CDB1BE09A4B68EF88BD7BE17F1C182A0FAE7B49F8848B2B1CB18"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetLegacyAutoMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "9061D74A3D5EB7764B5ECCF6BDEB043A70A24C41E7049331C9A18CC90BD377D4"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetLegacyAutoServiceTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "BE46CA958A70E8F16C85E5E80CFD771C5DF7398942EF3E745109CAE509BBC90C"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetLegacyConcurrencyMySqlTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3,
+      "sha256": "A3EF7519AAB42F169C6861E52E8E38C7D978FDB7A58EE117C9721782B98896FE"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetLegacyServiceTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5C5B66EFE5BD6F0B8D381124BA5181D8CF3BA7CF3CE5A05B11B8822E2D304418"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetMcpReplayMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "AAA53E03F053598656F0BC35642439A5885AF368C1478F56DFE78D603DCABB27"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetMcpRoutingTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "56149C285AF910EEB91C3E8E3BFCAD7106D0096C630A71984BB8805BC9B8EE59"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetMigrationMySqlTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2,
+      "sha256": "4FAC3A617A90BBDE9497FC20121E339FF56513877EF3FD6381B23F749AA52FD3"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetMinioPathTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B9B5767583A8B234DDA3207574B46816FE214726362381CF4DE5F705AFC0FCED"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetParseJobServiceTests",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F2B6AC33BF566A51562806EFCE0C1956C52E15C0F20E07E02CDB7DBA8A8F8A35"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetParserTests",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "08B731EDB14E5BBCAF81A8D959F29E2A4EE37066023F2B936D46747AAD964D6D"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetPublicationTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1399B49028AD545102B9E170CDB9BFE0B4125585967D843656FCC5B205D2B696"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetRealMinioIntegrationTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3,
+      "sha256": "EFF1E0D54394DDFFEDC177F4B1AA51343A04CEB853469317950BDEA9E3B246FB"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetRecordMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "765BB90A44626D9FD5C8A1D1CC540D40684E0E39F6C9A27F9C9C97AF08232D30"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetRecordServiceTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "CA45F607E5C4BCF1BA873F027601626D478E12DDE6778ADF33AE0BC5548BA99D"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetServiceTests",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F69E6B336E3A5C6EAB53D1B401106A7DE89A81B2E6825F471B74AB8EEC0694D9"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetSourcePolicyMySqlTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2,
+      "sha256": "81118CC445C03631F9D461F0B46743A28727B4725DA8F8D7CC9E4BEB2DD90466"
+    },
+    {
+      "name": "io.metersphere.agent.service.DataAssetTabularSchemaTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "CCA01294EEE9FB7A4B42249FEF75750266140D6BB2AEFC99E412A98DFBD3C0AD"
+    },
+    {
+      "name": "io.metersphere.agent.service.EvidenceCatalogMySqlTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5,
+      "sha256": "843ED4AA945AC6B170CDE95582268C7FEE1A974FCE474A3D0212D23BFE4EE437"
+    },
+    {
+      "name": "io.metersphere.agent.service.EvidenceCatalogServiceTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D14128655A714787EEE00EFCF946A721C845648BDF05044D2DA51F452EE80C1B"
+    },
+    {
+      "name": "io.metersphere.agent.service.ExternalExecutorServiceTests",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A60A6B34C487B313AFFBCB86DAB5B84E0874C6F069AF9C947FD44384D6BAD89F"
+    },
+    {
+      "name": "io.metersphere.agent.service.FunctionalCaseBlobRoundTripTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "709A7ED74D01042DD499504BA7B9979CCDCBA615CBBDB049D1FFA01D3BB61E04"
+    },
+    {
+      "name": "io.metersphere.agent.service.FunctionalCaseBodyRepairMySqlTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3,
+      "sha256": "064DC96779E75A1757AAFDA4A34618C94DAF7F2A21AA3AE8E4D1878DC54D78E0"
+    },
+    {
+      "name": "io.metersphere.agent.service.FunctionalCasePatchContractTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F1D2CC47D7A4E00390FA5B71D6CE94A3E4B2B3B5CB700EEF7728A74E6B44DFDA"
+    },
+    {
+      "name": "io.metersphere.agent.service.GlobalAssetAccessTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "010CD8EB1ED88DC03B9146FB08C3E05A896EA53011AD292F79A0B3CDE90E2DC3"
+    },
+    {
+      "name": "io.metersphere.agent.service.GlobalAssetCatalogServiceTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "099C0EDE36A630DD1B0277C8DA59F197D4B969B1AD3DDDD2578C9D002F9422E6"
+    },
+    {
+      "name": "io.metersphere.agent.service.GlobalAssetMigrationMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "1C882A1715F71A024DD436A46492FBC0E14FAB110D1C3F7F16677D3D211A5584"
+    },
+    {
+      "name": "io.metersphere.agent.service.GlobalAssetPermissionRegistryTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7EBB4744FF94BB6EBEFC9DE3FAC63E652CA447FD1682DF955F8830FDF37BD89D"
+    },
+    {
+      "name": "io.metersphere.agent.service.GlobalDataCategoryMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "FFDB4E6D1F31B0384F9F6B72B4D8F442FC410D946438196218ABACF935A45AE3"
+    },
+    {
+      "name": "io.metersphere.agent.service.GlobalDataExecutionMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "E2C1AF1D4F6C478D1736DA764DC8ADF19E9DB49A7319A88E137F0F15BCB418B3"
+    },
+    {
+      "name": "io.metersphere.agent.service.GlobalDataLeaseTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D23A14543F39F53DF67330AD9C4C9B9DA705FD9022F357F8EEF308604B1F6B7E"
+    },
+    {
+      "name": "io.metersphere.agent.service.ImportCommitConfirmationTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "872646D6B2F073044F809A339058C375632F6B21CB065F5E921708ADC9F195E2"
+    },
+    {
+      "name": "io.metersphere.agent.service.ImportFollowupCoordinatorMySqlTests",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 22,
+      "sha256": "E153B130C1BF122921AC8BA18B557F0902D2C8F972D937A30FCEF8A0E0A3CF24"
+    },
+    {
+      "name": "io.metersphere.agent.service.ImportFollowupOptionsTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E48EAF30DD16DBDFB16F3A3FB7850C5B793FABFB01012B922D21CC3137221EFA"
+    },
+    {
+      "name": "io.metersphere.agent.service.KnowledgeMigrationServiceTests",
+      "tests": 29,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4D00FCE6A65BC7D7E8D7DB1898A85790C0E669D571E9EBD6E8556E8188EA8275"
+    },
+    {
+      "name": "io.metersphere.agent.service.MapGatewayClientContractTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "50FB476104203BF881182B2EF9BBF5A6BAF6301480491FDED2347A23E89164E0"
+    },
+    {
+      "name": "io.metersphere.agent.service.MapGatewayRequestMapperTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B88241A37E71397314B366210E720DB995EF03DE7DB170A8223A93528CC298DD"
+    },
+    {
+      "name": "io.metersphere.agent.service.MybatisBodyParameterIsolationTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "76A539C2E55C1BC31EC7F06ADC8661E005C7218FE63C487D42EBA19D8399CD51"
+    },
+    {
+      "name": "io.metersphere.agent.service.PlanReviewCopyCoordinatorMySqlTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5,
+      "sha256": "54E365207AB9D145D9E069C744588A1AA7C5FB52DA7D389C3966152FF9330C78"
+    },
+    {
+      "name": "io.metersphere.agent.service.PlanReviewEntryBoundaryMySqlTests",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 21,
+      "sha256": "E35A04E03E902CC5C5EB53C69E922C48BB44BC74FBBDED561B30072659E77788"
+    },
+    {
+      "name": "io.metersphere.agent.service.PlanReviewHubOperationMySqlTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 4,
+      "sha256": "F520704AD84A46C5991E6B55E44DA24667EAB3FAFDB0668A533A194093075138"
+    },
+    {
+      "name": "io.metersphere.agent.service.PlanReviewLegacyImportMySqlTests",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6,
+      "sha256": "F6D9BCD65E869840D5E77986431B5748A2A8EF025E7A084F6994621CA7A55682"
+    },
+    {
+      "name": "io.metersphere.agent.service.PlanReviewNoticeChannelMySqlTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3,
+      "sha256": "77927667A3EAD411688FA1B017969D47E3BE16344AD7689C06CEEE689AC00952"
+    },
+    {
+      "name": "io.metersphere.agent.service.ProjectOriginalFileValidatorTests",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F71359C8A7DED5A0AE9239082F274470C20C2B6787AE95E8CC0200E0DEA719BE"
+    },
+    {
+      "name": "io.metersphere.agent.service.SharedConfigurationAuditMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "016292DA6AE1B006B91591A3C1F34F1055D84645FCCE6C4D8383CBBBCE5D79D8"
+    },
+    {
+      "name": "io.metersphere.agent.service.SharedConfigurationMcpToolsTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "381EE48E93B45A93486047161827F8C298C26BE9F9C772B5FD79545E9388377D"
+    },
+    {
+      "name": "io.metersphere.agent.service.SharedConfigurationServiceTests",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "70128564D9F0E0D3F03964AF57917A4BC2D06A1DE368A31FFFA7F663BC79385E"
+    },
+    {
+      "name": "io.metersphere.agent.service.SqlStabilityMySqlTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 4,
+      "sha256": "721EB88A7A40EA949FBDB0B5E84EB1107E6D9C05BE21DAAB2B41AEB175D9A8B6"
+    },
+    {
+      "name": "io.metersphere.agent.service.TestAssetCatalogServiceTests",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "C8EAEEF3671B4380F8326F863C680EF704CDFEBDBCAE5A3A80200AE0177FF550"
+    },
+    {
+      "name": "io.metersphere.agent.service.TestAssetGovernanceMcpMySqlTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "sha256": "BD8B370335EDF52E25896BA80C80B357A64A055AC310E634D1014AA6F209F900"
+    },
+    {
+      "name": "io.metersphere.agent.service.TestAssetGovernanceMcpServiceTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9E6EE231DAD9AEDF8929A59BD3FC8F0FC992B3511F154D1B8D148311E76AF503"
+    },
+    {
+      "name": "io.metersphere.agent.service.TestAssetGovernanceServiceTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9D177A0935BBFEA02DCCA85749149CD3EAE313F82F85E0E1EEFF0D8AE8204816"
+    },
+    {
+      "name": "io.metersphere.agent.service.TestAssetNativeVersionAuthorizationTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "18CD23A5A40E730BED8E39439632BC5A167DFAA768A9637E0B42DE198C832DD7"
+    },
+    {
+      "name": "io.metersphere.agent.service.TestAssetPublicationListenerTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "25E1A810F08F763B3819CBB2CA7352B82CD43CCB7470415EABCE7D72BED6F0E7"
+    },
+    {
+      "name": "io.metersphere.agent.service.TestAssetVersionServiceTests",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "79B086A7BAC771DA6C472F82DA796DF78582D327D70CC31696491D2F88CD6C18"
+    },
+    {
+      "name": "io.metersphere.agent.service.WeeklyRemediationMigrationMySqlTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2,
+      "sha256": "897605A017EC33955FDA540185B927E16D67910C47EC7E2B673E141D4BD09844"
+    },
+    {
+      "name": "io.metersphere.agent.tool.AgentBugAttachmentUploadContractTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "50BBF61F8229D8A203740C33B75A2A2A1A4E8A64CE9BA84E5740230A2238C67F"
+    },
+    {
+      "name": "io.metersphere.agent.tool.AgentMcpCreateSchemaTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "103BDF0F4379BC5ACA566A35E74B7A73FF8F1F0D47CD134F83A712703E719C92"
+    },
+    {
+      "name": "io.metersphere.agent.tool.AgentMcpLeaseContractTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7F3B2478D5B62BB9B5A746952415D0A4D913055B8EBBAB9EE55F2AB5B8D66573"
+    },
+    {
+      "name": "io.metersphere.agent.tool.AgentMcpMaintenanceToolTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "803A9ACEE973F4DBB4BF96145A4F01358901AA26FE62B7DB871CC1FE60E75290"
+    },
+    {
+      "name": "io.metersphere.agent.tool.AgentMcpToolContractTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D0C98DFB04E2BB2720398C618D02ABDF362281E3DE41366F8413E318F1666976"
+    },
+    {
+      "name": "io.metersphere.agent.tool.AgentMcpToolRegistryTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "FC1227680E0DEA5F647D6FD8D1A831FEDACB8617D458CF7691D51C736AB4FA15"
+    },
+    {
+      "name": "io.metersphere.agent.tool.AgentProjectFileToolTests",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "168D85DF4FD3C78DB95D0C8D33153B6C3CF8F423C5674BA4EDA393F373AAA6CB"
+    },
+    {
+      "name": "io.metersphere.agent.tool.AssetGovernanceMcpToolTests",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "917B979B7D2B80E811976E6B2FB3A5F9131F19E89DCB4B9DE0223D02B8393888"
+    },
+    {
+      "name": "io.metersphere.agent.tool.BuiltinAgentMcpTriggerToolTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "DFD379C51128575A5B5EA15959D5F4622D0C0A1E78E9686C356C1DE173C90EB3"
+    },
+    {
+      "name": "io.metersphere.agent.tool.data.DataAssetMcpToolsTests",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B070554CDF93215E74C157399F131C139023F9D614978F01A4C445595D4156D8"
+    },
+    {
+      "name": "io.metersphere.agent.tool.PersonalExecutionProjectReferenceTests",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "12A38265C78279ABD67FF2BCC547812E5CBFF75BC10CEA010ACE3D2C2DCAA385"
+    },
+    {
+      "name": "io.metersphere.functional.controller.AiSourceDocumentControllerSecurityTests",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "38359476E61E843A11CFC24721E0641A29924EBE36F6534CC097A62D71DFD3C8"
+    }
+  ]
+}

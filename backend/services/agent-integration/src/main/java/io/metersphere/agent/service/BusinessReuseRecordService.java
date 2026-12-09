@@ -150,6 +150,9 @@ public class BusinessReuseRecordService {
     return list(context,assetId,page,size,cursor,null,null);
   }
   public Map<String,Object> list(String context,String assetId,int page,int size,String cursor,String sourceType,String sourceId) {
+    return list(context,assetId,page,size,cursor,sourceType,sourceId,null,null,null);
+  }
+  public Map<String,Object> list(String context,String assetId,int page,int size,String cursor,String sourceType,String sourceId,String status,String knowledgeUsage,String keyword) {
     var scope=global.authorize(context,"BUSINESS_ASSET:READ");
     if(page<1||size<1||size>100)throw invalid();
     var args=new ArrayList<Object>(List.of(scope.organizationId()));
@@ -162,6 +165,15 @@ public class BusinessReuseRecordService {
       sourceFilter=" AND r.source_project_id=? AND r.source_type=? AND r.source_id=?";args.addAll(List.of(context,sourceType,sourceId));
     }
     String after="";
+    if(status!=null&&!status.isBlank()){if(!Set.of("RUNNING","PASS","FAIL","BLOCKED","CANCELED","NOT_EXECUTED").contains(status))throw invalid();sourceFilter+=" AND r.status=?";args.add(status);}
+    if(knowledgeUsage!=null&&!knowledgeUsage.isBlank()) {
+      if(!Set.of("NONE","REFERENCED").contains(knowledgeUsage))throw invalid();
+      sourceFilter+=" AND "+(knowledgeUsage.equals("NONE")?"NOT ":"")+"EXISTS(SELECT 1 FROM business_reuse_knowledge_ref k WHERE k.record_id=r.id)";
+    }
+    if(keyword!=null&&!keyword.isBlank()) {
+      if(keyword.length()>255||io.metersphere.agent.security.BusinessAssetSafety.containsSecret(keyword))throw invalid();
+      sourceFilter+=" AND (r.id LIKE ? OR r.source_id LIKE ?)";args.add("%"+keyword+"%");args.add("%"+keyword+"%");
+    }
     if(cursor!=null&&!cursor.isBlank()) {
       if(cursor.length()>1024)throw invalid();
       try {var c=read(new String(Base64.getUrlDecoder().decode(cursor),StandardCharsets.UTF_8));
@@ -174,10 +186,51 @@ public class BusinessReuseRecordService {
     boolean more=rows.size()>size;
     var batch=rows.subList(0,Math.min(size,rows.size()));
     List<Map<String,Object>> out=new ArrayList<>();
-    for(var row:batch)if(metadataVisible(context,scope.actorId(),row))out.add(Map.of("recordId",row.get("id"),"sourceType",row.get("source_type"),"status",row.get("status"),"revision",row.get("revision"),"countsAsExecution",!"LEGACY_UNATTRIBUTED".equals(row.get("source_type"))));
+    for(var row:batch)if(metadataVisible(context,scope.actorId(),row)) {
+      var summary=new LinkedHashMap<String,Object>();
+      summary.put("recordId",row.get("id"));summary.put("sourceType",row.get("source_type"));summary.put("sourceId",row.get("source_id"));summary.put("sourceProjectId",row.get("source_project_id"));
+      summary.put("status",row.get("status"));summary.put("revision",row.get("revision"));summary.put("createdAt",row.get("create_time"));summary.put("countsAsExecution",!"LEGACY_UNATTRIBUTED".equals(row.get("source_type")));
+      int count=items(read(String.valueOf(row.get("refs_json"))).get("knowledgeRefs")).size();
+      summary.put("knowledgeUsage",Map.of("state",count==0?"NONE":"REFERENCED","referenceCount",count));
+      out.add(summary);
+    }
+    enrichSummaries(out);
     String next="";
     if(more&&!batch.isEmpty()){var last=batch.getLast();next=Base64.getUrlEncoder().withoutPadding().encodeToString(write(Map.of("time",last.get("create_time"),"id",last.get("id"))).getBytes(StandardCharsets.UTF_8));}
     return Map.of("records",out,"total",(long)out.size(),"totalExact",false,"hasMore",more,"nextCursor",next,"summaryScope","CURRENT_BATCH");
+  }
+
+  private void enrichSummaries(List<Map<String,Object>> summaries) {
+    // Metadata authorization above already checked every source and every immutable reference.
+    // Batch by source kind to avoid loading evidence or private fact bodies per record.
+    for(String type:List.of("EXTERNAL_SESSION","TASK","SUBMISSION")) {
+      var selected=summaries.stream().filter(row->type.equals(row.get("sourceType"))).toList();
+      if(selected.isEmpty())continue;
+      String marks=String.join(",",Collections.nCopies(selected.size(),"?"));
+      Object[] ids=selected.stream().map(row->row.get("sourceId")).toArray();
+      String sql=switch(type){
+        case "EXTERNAL_SESSION" -> "SELECT session_id AS id,title,result_json FROM agent_run_lifecycle WHERE session_id IN ("+marks+")";
+        case "TASK" -> "SELECT a.id,t.name AS title FROM ai_execution_attempt a JOIN ai_execution_task t ON t.id=a.task_id WHERE a.id IN ("+marks+")";
+        default -> "SELECT s.id,s.result AS outcome,c.name AS title FROM agent_case_submission s JOIN functional_case c ON c.id=s.case_id AND c.project_id=s.project_id WHERE s.id IN ("+marks+")";
+      };
+      var metadata=new HashMap<String,Map<String,Object>>();for(var row:jdbc.queryForList(sql,ids))metadata.put(String.valueOf(row.get("id")),row);
+      var taskSteps=new HashMap<String,List<Map<String,Object>>>();
+      if(type.equals("TASK"))for(var step:jdbc.queryForList("SELECT execution_id,step_id,attempt,status FROM ai_execution_step_result WHERE execution_id IN ("+marks+")",ids))taskSteps.computeIfAbsent(String.valueOf(step.get("execution_id")),key->new ArrayList<>()).add(step);
+      for(var summary:selected){
+        var row=metadata.get(String.valueOf(summary.get("sourceId")));
+        summary.put("title",row==null?type+" · "+summary.get("sourceId"):row.get("title"));
+        if(row!=null&&row.get("result_json")!=null)summary.put("resultSummary",AgentRunPresentation.summarize(read(String.valueOf(row.get("result_json"))).get("results")));
+        if(type.equals("TASK"))summary.put("resultSummary",AgentRunPresentation.summarize(taskSteps.getOrDefault(String.valueOf(summary.get("sourceId")),List.of())));
+        if(type.equals("SUBMISSION")&&row!=null)summary.put("resultSummary",AgentRunPresentation.summarize(List.of(Map.of("result",row.get("outcome")))));
+        summary.put("summaryUnit",type.equals("SUBMISSION")?"CASE":"CHECKPOINT");
+      }
+    }
+    if(!summaries.isEmpty()) {
+      String marks=String.join(",",Collections.nCopies(summaries.size(),"?"));
+      var archive=new HashMap<String,Object>();
+      for(var row:jdbc.queryForList("SELECT source_type,run_id,state FROM agent_execution_archive WHERE run_id IN ("+marks+")",summaries.stream().map(row->row.get("sourceId")).toArray()))archive.put(row.get("source_type")+":"+row.get("run_id"),row.get("state"));
+      for(var summary:summaries)summary.put("archiveState",archive.getOrDefault(summary.get("sourceType")+":"+summary.get("sourceId"),"NOT_READY"));
+    }
   }
 
   private boolean metadataVisible(String context,String actor,Map<String,Object> row) {

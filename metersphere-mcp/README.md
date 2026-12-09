@@ -328,3 +328,19 @@ Facts and knowledge remain independent. `reuse_record.save` can have empty knowl
 KNOWLEDGE records NO_CHANGE or a sourced CANDIDATE when appropriate. PUBLISHED requires assetId, versionId and publicationRequestId; the server verifies the same actor's publication receipt and reads that immutable version. No knowledge update is required when rules and workflow are unchanged. New tools inherit current user permissions without additional Token scopes. On an older server, report unsupported lifecycle capability and use real existing connections/events/records; do not claim deployment from package installation alone.
 
 CANDIDATE also requires environment and baseline={assetId,versionId}, or baseline={newKnowledge:true} for genuinely new knowledge. Publish/readback failures are recorded separately as FAILED with safe reason and retained candidate context; keep any real publication receipt and query it before retrying publication. Never change the test outcome because a derived knowledge or archive operation fails.
+# 运行收尾协议 v1.1（2026-12-09）
+
+先发现目标环境 `metersphere.executor.run` 的 action schema；旧环境不支持以下动作时明确待同步，不将本工具包更新当作后端已部署。授权沿用当前用户角色、项目白名单和真实来源，无新增Token Scope。
+
+- `HEARTBEAT`：每30秒；projectId/sessionId/requestId必填，不改变业务revision，终态不复活。
+- `CHECKPOINT`：data={expectedRevision,completed:[检查点ID],nextStep?,unknownOperations:[原业务请求编号],reason}，保存后运行进入WAITING。
+- `RECOVER`：data={expectedRevision,checkpointId,conditionsVerified:true,resolvedOperations:[{requestId,resolution}]}，覆盖全部未知操作且固定范围一致后恢复。仅改变运行状态，绝不重放资金/补发/发券等业务操作。
+- `KNOWLEDGE_JOBS`：项目级游标分页，无需sessionId。返回授权来源范围内的待办，hasMore为true时包括空批次也继续分页。
+- `KNOWLEDGE_CLAIM`：使用稳定requestId领取，requestId即leaseId，同Token身份+代次校验，不是额外授权凭据；租约120秒。
+- `KNOWLEDGE_HEARTBEAT`：每30秒续租，data.leaseId必填；过期重新领取并GET当前revision。
+- `KNOWLEDGE_RETRY`：data.expectedRevision必填；失败或历史未评估运行可重新入队，遵守nextRetryAt、最多5次领取。无权Token不能接管其他Token运行。
+- `KNOWLEDGE`：assessmentVersion=2时NO_CHANGE必须包含basis、assessedScope；有效领取期间带leaseId；首次稳定知识用CANDIDATE baseline:{newKnowledge:true}。候选会释放租约，后续发布回写须GET并去掉旧leaseId；PUBLISHED仍须真实发布回执及固定版本回读。
+
+FINISH原子保存结果与评估待办，不等待模型、不自动发布知识。测试结束不等于知识处理结束。独立执行记录knowledgeRefs为空时显示未关联知识资产，不称为已经复用知识。
+
+有独立执行循环的Node宿主可显式引入 `@midoo/metersphere-mcp/dist/runSession.js` 的 `withRunHeartbeat(client,{projectId,sessionId},async(signal)=>{...})`。操作必须响应AbortSignal；心跳错误（包括MCP isError）会阻止开始或中止依赖连接的操作。退出前保存真实检查点；该辅助函数不自动接管任意Agent宿主，不自动重试业务写入。
