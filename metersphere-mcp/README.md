@@ -344,3 +344,19 @@ CANDIDATE also requires environment and baseline={assetId,versionId}, or baselin
 FINISH原子保存结果与评估待办，不等待模型、不自动发布知识。测试结束不等于知识处理结束。独立执行记录knowledgeRefs为空时显示未关联知识资产，不称为已经复用知识。
 
 有独立执行循环的Node宿主可显式引入 `@midoo/metersphere-mcp/dist/runSession.js` 的 `withRunHeartbeat(client,{projectId,sessionId},async(signal)=>{...})`。操作必须响应AbortSignal；心跳错误（包括MCP isError）会阻止开始或中止依赖连接的操作。退出前保存真实检查点；该辅助函数不自动接管任意Agent宿主，不自动重试业务写入。
+
+
+# 执行完整度与流畅度协议 v1（2026-12-10）
+
+先发现目标服务的 `metersphere.execution_flow.*` 九个工具，再选择接入。默认 OBSERVE；ADVISE 只在自然边界返回最多一条建议。普通建议失败、超时或被拒绝不停止业务。人工 commands/APPLIED/FAILED 保持原语义。无新增 Token Scope。
+
+完整接入步骤、REST 路由、固定版本知识账本及包组合协议见 [执行流程协议](../docs/agent-guides/execution-flow-v1.md)。登记计划使用 `plan_save`（初始expectedRevision=0，分批登记后seal）；原始run.scope与必要步骤不能删减。真实用例的原始run.scope和itemKey用case:<caseId>绑定，并传caseId/caseHash，步骤expectedHash为原始expected UTF-8文本的SHA256。PENDING→READY→RUNNING→COMPLETED；全部必要步骤有真实观察回执，失败也能完整执行。局部阻塞用SUSPENDED保留缺失条件/恢复位置，继续独立就绪项，条件满足后提供resumeObservationRef回补。
+
+独立Node宿主显式引入 `dist/executionFlowHost.js`：提供 `persistPending` 保存同键同体待同步请求，在用例结束/阻塞/恢复前/收尾前调用boundary。逐动作宿主显式调用recordActivity，最多50条或30秒批量上传；BOUNDARY_ONLY不会伪称自动观察。退出调用close清理定时器；保存nextSequence供恢复。createExecutionFlowHost不捕获任意Agent的其他工具调用。
+
+`completion_review` 无遗漏、无未知副作用后，将 `planRevision` 和 `reviewHash` 分别放入FINISH的 `data.flowPlanRevision`、`data.completionReviewHash`。用户取消仍沿用CANCELED；建议不执行abort。`knowledgeReadLedger`要求正文实际存在、固定版本与授权上下文匹配，账号/项目切换后重新授权。`downloadFixedPackage`只下载并校验固定版本hash，不执行不受信任代码；经授权宿主负责解包和提供入口。组合器只接受声明契约及显式JSON Pointer绑定，不执行表达式；BUSINESS_WRITE响应未知时UNKNOWN，先回查，不重放。
+
+开启建议前先观察并独立复核。页面展示原始范围与分母，受阻保留，用户排除单列。通过率不是准确率；缺独立样本返回UNKNOWN。旧服务或未接入宿主不自动获得这些能力。数据准备建设独立，不在此协议实现中。
+
+
+审查后接口细节（含TEXT步骤position身份、逐项观察requestKey、未知操作核对、组合run(context,input,signal)、结果引用及完整progress envelope）以[执行流协议的实现契约补充](../docs/agent-guides/execution-flow-v1.md)为准。自由检查点的来源为HOST_DECLARED，不能称为已独立验证原始用例完整。组合complete代表检查执行完整，passed才表示所有断言通过；最终用例结果仍依据真实步骤回执提交。

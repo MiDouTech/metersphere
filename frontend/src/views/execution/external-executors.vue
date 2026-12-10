@@ -19,6 +19,12 @@
     >
     <a-drawer v-model:visible="visible" title="执行过程与纠正" :width="900">
       <template v-if="detail">
+        <ExecutionFlowSummary
+          v-if="selected"
+          :project-id="app.currentProjectId"
+          :session-id="selected.id"
+          :active="visible"
+        />
         <h3>执行事件</h3>
         <a-table :data="eventRows" :pagination="false" row-key="id"
           ><template #columns>
@@ -85,6 +91,8 @@
 
 <script setup lang="ts">
   import { computed, onBeforeUnmount, ref, watch } from 'vue';
+
+  import ExecutionFlowSummary from './components/ExecutionFlowSummary.vue';
 
   import MSR from '@/api/http/index';
   import type { BusinessRow } from '@/api/modules/business-assets';
@@ -291,6 +299,7 @@
     }
   }
   const timer = window.setInterval(() => {
+    if (document.hidden) return;
     load();
     refreshDetail();
   }, 10000);

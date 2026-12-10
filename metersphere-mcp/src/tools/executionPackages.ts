@@ -72,6 +72,7 @@ export const executionPackageTools = [
   tool("upload_get", "Read an owned upload status after a lost response.", { projectId: id, uploadId: id }),
   tool("download", "Read up to 64KiB with fresh authorization; assemble chunks and verify SHA256.", {
     projectId: id, versionId: id, offset: z.number().int().min(0).max(10485760).optional(),
+    expectedHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   }),
   tool("search", "Read project package metadata in bounded offset pages; candidates are not verified executable assets.", {
     projectId: id, offset: z.number().int().min(0).max(100000).optional(),

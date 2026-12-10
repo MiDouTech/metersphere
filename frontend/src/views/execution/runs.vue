@@ -89,6 +89,12 @@
           <h2>{{ detail.title }}</h2
           ><p>{{ label(detail.phase) }} / {{ label(detail.outcome) }}</p>
           <p v-if="selected">来源运行编号：{{ selected.id }}</p>
+          <ExecutionFlowSummary
+            v-if="selected?.sourceType === 'EXTERNAL_SESSION'"
+            :project-id="app.currentProjectId"
+            :session-id="selected.id"
+            :active="visible"
+          />
           <MsExecutionProgress
             v-if="selected && ['TASK', 'EXTERNAL_SESSION'].includes(selected.sourceType)"
             :project-id="app.currentProjectId"
@@ -238,6 +244,7 @@
   import { useRouter } from 'vue-router';
 
   import MsExecutionProgress from '@/components/business/ms-execution-progress/index.vue';
+  import ExecutionFlowSummary from './components/ExecutionFlowSummary.vue';
 
   import MSR from '@/api/http';
   import useAppStore from '@/store/modules/app';

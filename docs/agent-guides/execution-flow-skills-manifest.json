@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-10",
+  "scope": "local-current-user-only",
+  "files": [
+    {
+      "path": "~\\.codex\\skills\\agent-test-assistant\\SKILL.md",
+      "sha256": "36d27b8d724ad3ea5f3b569afa39c5bc9907032d21d146572d7a781cc03f7e79"
+    },
+    {
+      "path": "~\\.codex\\skills\\agent-test-assistant\\references\\execution-flow-v1.md",
+      "sha256": "107bea3b5b756380ed02dcb148f7325e753c78bfe7d01219aa751b9639e08e54"
+    },
+    {
+      "path": "~\\.codex\\skills\\msp-business-asset-management\\references\\execution-lifecycle.md",
+      "sha256": "33b54de1bad2c88130ab969b883f05e9662790263e594d4794994cb21a8c1b24"
+    },
+    {
+      "path": "~\\.codex\\skills\\msp-business-asset-management\\references\\execution-flow-v1.md",
+      "sha256": "107bea3b5b756380ed02dcb148f7325e753c78bfe7d01219aa751b9639e08e54"
+    },
+    {
+      "path": "~\\.codex\\skills\\msp-business-asset-management\\references\\execution-reuse.md",
+      "sha256": "bb237ecfc8b8ec00c70c51766a3629adb44814f1e261ef829a80f73c5801ffec"
+    },
+    {
+      "path": "~\\.codex\\skills\\web-test-cache-first\\SKILL.md",
+      "sha256": "8b9ff89fdc33b8712c5bc3c76d10fb461fafc83eb26b57658b4e92a0d2e46ff1"
+    },
+    {
+      "path": "~\\.codex\\skills\\web-test-cache-first\\references\\execution-flow-v1.md",
+      "sha256": "107bea3b5b756380ed02dcb148f7325e753c78bfe7d01219aa751b9639e08e54"
+    },
+    {
+      "path": "~\\.codex\\skills\\visual-ui-testing\\SKILL.md",
+      "sha256": "8aba71d2acc684891285dcc7a8e2c1bc9f5342c536f55f8f8d0ef9d9a0f30091"
+    },
+    {
+      "path": "~\\.codex\\skills\\visual-ui-testing\\references\\execution-flow-v1.md",
+      "sha256": "107bea3b5b756380ed02dcb148f7325e753c78bfe7d01219aa751b9639e08e54"
+    }
+  ]
+}
