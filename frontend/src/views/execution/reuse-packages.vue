@@ -95,6 +95,10 @@
     </section>
     <section v-if="selectedManifest" class="mt-4" aria-labelledby="manifest-heading">
       <h2 id="manifest-heading">固定版本清单</h2>
+      <p v-if="selectedManifest.compositionContract"
+        >包含组合契约；拼装前须核对输入输出、副作用和恢复方式，固定版本发布不代表整个场景已通过。</p
+      >
+      <p v-else>此版本未声明组合契约，可按原方式执行单包，不自动推断拼装及恢复能力。</p>
       <p>执行前核对引擎、环境、角色和用例版本。assetRefs 引用现有页面对象或业务流的不可变版本。</p>
       <a-space
         ><router-link to="/setting/extensions/page-object">页面对象管理</router-link

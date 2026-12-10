@@ -13,7 +13,7 @@ public class AgentSafeErrorMapper {
     public AgentApiErrorDTO toApiError(Throwable error, String suppliedTraceId) {
         if(error instanceof DataAssetFailure safe)return new AgentApiErrorDTO(safe.code(),safe.getMessage(),Map.of(),safe.traceId());
         if(error instanceof BusinessGovernanceException safe) {
-            return new AgentApiErrorDTO(safe.code(),safe.getMessage(),Map.of(),UUID.randomUUID().toString());
+            return new AgentApiErrorDTO(safe.code(),safe.getMessage(),safe.details(),safe.traceId()!=null?safe.traceId():UUID.randomUUID().toString());
         }
         String requestTrace = StringUtils.defaultIfBlank(suppliedTraceId, org.slf4j.MDC.get("traceId"));
         if (error instanceof ProjectFileException file && file.traceId() != null) requestTrace = file.traceId();
@@ -89,7 +89,17 @@ public class AgentSafeErrorMapper {
         return StringUtils.isNotBlank(value) && value.matches("^[A-Z][A-Z0-9_]{2,63}$");
     }
 
+    /** Registered human-readable categories, without accepting arbitrary uppercase exception text. */
+    public boolean isRegisteredCode(String code) {
+        return isStableCode(code) && registeredMessage(code) != null;
+    }
+
     private String safeMessage(String code) {
+        String message = registeredMessage(code);
+        return message == null ? "请求未能完成，请根据错误码和 traceId 排查" : message;
+    }
+
+    private String registeredMessage(String code) {
         return switch (code) {
             case "CASE_PATCH_FIELD_UNSUPPORTED" -> "部分字段不能通过用例编辑接口修改，请查看允许字段和建议工具";
             case "CASE_PATCH_TYPE_INVALID" -> "用例修改字段类型或内容不正确，请按字段契约修正";
@@ -260,7 +270,7 @@ public class AgentSafeErrorMapper {
             case "TEST_DATASET_NOT_IN_FROZEN_SCOPE" -> "数据集不在本次任务冻结范围内";
             case "TEST_DATA_SNAPSHOT_INTEGRITY_FAILED" -> "测试数据快照完整性校验失败";
             case "PREFLIGHT_REQUEST_MISMATCH" -> "任务参数与执行前检查结果不一致";
-            default -> "请求未能完成，请根据错误码和 traceId 排查";
+            default -> null;
         };
     }
 }

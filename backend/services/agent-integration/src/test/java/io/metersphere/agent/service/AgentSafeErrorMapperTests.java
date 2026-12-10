@@ -91,4 +91,5 @@ class AgentSafeErrorMapperTests {
         assertEquals("QUALITY_CASE_EVIDENCE_REQUIRED", result.getCode());
         org.junit.jupiter.api.Assertions.assertTrue(result.getMessage().contains("所有步骤"));
     }
+    @Test void registeredClassificationReusesExistingSafeMessageCatalog(){assertEquals(true,mapper.isRegisteredCode("PROJECT_IDENTITY_REQUIRED"));assertEquals(true,mapper.isRegisteredCode("PROJECT_IDENTITY_AMBIGUOUS"));assertEquals(true,mapper.isRegisteredCode("AGENT_RATE_LIMITED"));assertFalse(mapper.isRegisteredCode("PRIVATE_CREDENTIAL"));assertFalse(mapper.isRegisteredCode(null));assertEquals("请求未能完成，请根据错误码和 traceId 排查",mapper.toApiError(new MSException("UNREGISTERED_ERROR"),"trace").getMessage());}
 }

@@ -7,6 +7,7 @@ public final class AgentExecutionReuseContract {
     private AgentExecutionReuseContract() {}
 
     public static void validateManifest(Map<String,Object> manifest) {
+        ExecutionPackageCompositionContract.validateOptional(manifest);
         require("execution-package.v1".equals(manifest.get("schemaVersion")), "执行包格式版本不受支持");
         require(Set.of("PLAYWRIGHT", "PYWINAUTO", "ANDROID_ACCESSIBILITY", "IOS").contains(text(manifest,"engine")), "请选择有效执行引擎");
         for (String key : List.of("engineVersion", "environmentRef", "role")) text(manifest,key);
