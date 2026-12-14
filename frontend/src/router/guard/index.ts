@@ -1,11 +1,13 @@
 import { AxiosCanceler } from '@/api/http/axiosCancel';
 import { MENU_LEVEL, type PathMapRoute } from '@/config/pathMap';
 import usePathMap from '@/hooks/usePathMap';
+import { useUserStore } from '@/store';
 import useAppStore from '@/store/modules/app';
 import { consumeProjectSwitchNavigation } from '@/utils/projectSwitchNavigation';
 import { setRouteEmitter } from '@/utils/route-listener';
 
 import setupPermissionGuard from './permission';
+import setupContext, { isProjectLink, startNavigation } from './projectContext';
 import setupUserLoginInfoGuard from './userLoginInfo';
 import type { Router } from 'vue-router';
 
@@ -18,6 +20,7 @@ function setupPageGuard(router: Router) {
       next(false);
       return;
     }
+    startNavigation();
     // 监听路由变化
     setRouteEmitter(to);
     // 取消上个路由未完成的请求（不包含设置了ignoreCancelToken的请求）
@@ -25,11 +28,20 @@ function setupPageGuard(router: Router) {
     const appStore = useAppStore();
     const urlOrgId = to.query.orgId;
     const urlProjectId = to.query.pId;
-    // 如果访问页面的时候携带了项目 ID 或组织 ID，则将页面上的组织 ID和项目 ID设置为当前选中的组织和项目
-    if (urlOrgId) {
+    // 首次进入且无明确目标时，使用最近一次选择。
+    if (!appStore.currentProjectId && !urlProjectId && !urlOrgId) {
+      const user = useUserStore();
+      if (user.lastOrganizationId) appStore.setCurrentOrgId(user.lastOrganizationId);
+      if (user.lastProjectId) appStore.setCurrentProjectId(user.lastProjectId);
+    }
+    if (to.name === 'login' || to.name === 'loginAdmin') {
+      next();
+      return;
+    }
+    if (!isProjectLink(to) && urlOrgId) {
       appStore.setCurrentOrgId(urlOrgId as string);
     }
-    if (urlProjectId) {
+    if (!isProjectLink(to) && urlProjectId) {
       appStore.setCurrentProjectId(urlProjectId as string);
     }
     switch (getRouteLevelByKey(to.name as PathMapRoute)) {
@@ -44,10 +56,10 @@ function setupPageGuard(router: Router) {
         }
         break;
       case MENU_LEVEL[2]: // 项目级别的页面，需要给页面携带上组织 ID和项目 ID
-        if (urlOrgId === undefined && urlProjectId === undefined) {
+        if (urlOrgId === undefined && urlProjectId === undefined && appStore.currentProjectId) {
           to.query = {
             ...to.query,
-            orgId: appStore.currentOrgId,
+            ...(appStore.currentOrgId ? { orgId: appStore.currentOrgId } : {}),
             pId: appStore.currentProjectId,
           };
 
@@ -68,6 +80,7 @@ export default function createRouteGuard(router: Router) {
   setupPageGuard(router);
   // 设置用户登录校验守卫
   setupUserLoginInfoGuard(router);
-  // 设置菜单权限守卫
+  // 项目权限与模块配置就绪后再校验菜单。
+  setupContext(router);
   setupPermissionGuard(router);
 }

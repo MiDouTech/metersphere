@@ -349,7 +349,10 @@ const useAppStore = defineStore('app', {
           // 如果没有项目id，或访问的是系统设置下的页面/白名单/工作台页面，则不读取项目基础信息
           return;
         }
-        const res = await getProjectInfo(this.currentProjectId);
+        const target = this.currentProjectId;
+        if (router.currentRoute.value.query.pId || routeName === 'projectContextIssue') return;
+        const res = await getProjectInfo(target);
+        if (target !== this.currentProjectId) return;
         if (!res || res.deleted) {
           router.push({
             name: NO_PROJECT_ROUTE_NAME,
@@ -491,9 +494,10 @@ const useAppStore = defineStore('app', {
       this.isDarkTheme = isDarkTheme;
     },
   },
-  persist: {
-    paths: ['currentOrgId', 'currentProjectId', 'pageConfig', 'menuCollapse', 'isDarkTheme'],
-  },
+  persist: [
+    { paths: ['pageConfig', 'menuCollapse', 'isDarkTheme'] },
+    { key: 'msp.tab.project', storage: sessionStorage, paths: ['currentOrgId', 'currentProjectId'] },
+  ],
 });
 
 export default useAppStore;

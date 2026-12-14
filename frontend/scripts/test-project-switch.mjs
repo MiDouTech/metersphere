@@ -102,6 +102,9 @@ async function fixture(options = {}) {
     return response.data;
   }
   const appStore = {
+    $patch(value) {
+      Object.assign(this, value);
+    },
     currentOrgId: 'org-A',
     currentProjectId: 'project-A',
     currentMenuConfig: ['caseManagement'],
@@ -129,6 +132,9 @@ async function fixture(options = {}) {
     permissions: [`${server.projectId}:READ`],
   });
   const user = {
+    $patch(callback) {
+      callback(this);
+    },
     id: 'user',
     ...session(),
     setInfo(value) {
@@ -173,9 +179,37 @@ async function fixture(options = {}) {
     ],
   });
   router.onError(() => undefined);
+  let api;
+  const contextGuard = {
+    exports: {},
+    require(name) {
+      if (name === 'vue') return { shallowRef: ref };
+      if (name === '@/store') return { useUserStore: () => user, useAppStore: () => appStore };
+      if (name === '@/api/modules/system')
+        return {
+          async getProjectContext(projectId, orgId) {
+            const config = await api.getProjectInfo();
+            return {
+              ...config,
+              status: 'READY',
+              id: 'user',
+              projectId,
+              orgId,
+              userRolePermissions: [],
+              userRoleRelations: [],
+              userRoles: [],
+              uiPermissions: { project: {}, organization: {}, system: {} },
+            };
+          },
+        };
+      return {};
+    },
+  };
+  vm.runInNewContext(compileSource('router/guard/projectContext.ts'), contextGuard);
   const guardContext = {
     exports: {},
     require(name) {
+      if (name === '@/store') return { useUserStore: () => user };
       if (name === '@/api/http/axiosCancel') return cancelerContext.exports;
       if (name === '@/utils/projectSwitchNavigation') return navigation;
       if (name === '@/store/modules/app') return { default: () => appStore };
@@ -187,6 +221,8 @@ async function fixture(options = {}) {
             getRouteLevelByKey: (routeName) => (routeName === 'projectSwitchPending' ? null : 'PROJECT'),
           }),
         };
+      if (name === './projectContext')
+        return { ...contextGuard.exports, default: () => undefined, isProjectLink: () => false };
       if (name === './permission' || name === './userLoginInfo') return { default: () => undefined };
       throw new Error(name);
     },
@@ -232,7 +268,7 @@ async function fixture(options = {}) {
   initialized = true;
   const originalRoute = router.currentRoute.value.fullPath;
   let targetAttempts = 0;
-  const api = {
+  api = {
     async switchProject({ projectId }) {
       events.push(`switch:${projectId}`);
       assert.equal(
@@ -270,6 +306,7 @@ async function fixture(options = {}) {
       if (name === 'vue-router') return { isNavigationFailure };
       if (name === '@arco-design/web-vue') return { Message: { error: (message) => errors.push(message) } };
       if (name.includes('ms-button')) return {};
+      if (name === '@/router/guard/projectContext') return contextGuard.exports;
       if (name === '@/api/modules/project-management/project') return api;
       if (name === '@/api/modules/system')
         return {

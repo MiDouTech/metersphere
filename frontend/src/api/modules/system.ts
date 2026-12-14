@@ -37,3 +37,15 @@ export function getUserHasProjectPermission(userId: string) {
 export function getSystemProjectList(keyword: string) {
   return MSR.get({ url: getSystemProjectListUrl, params: { keyword } });
 }
+
+export function getProjectContext(projectId: string, orgId?: string) {
+  return MSR.get<
+    Partial<import('@/store/modules/user/types').UserState> & {
+      status: string;
+      traceId?: string;
+      projectId: string;
+      orgId: string;
+      moduleIds: string[];
+    }
+  >({ url: `/project/context/${projectId}`, params: { orgId } }, { ignoreCancelToken: true, errorMessageMode: 'none' });
+}
