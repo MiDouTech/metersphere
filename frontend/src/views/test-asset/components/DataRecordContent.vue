@@ -30,13 +30,21 @@
             :width="200"
           >
             <template #cell="{ record }"
-              ><button
+              ><ReadableDataValue
+                v-if="
+                  (record.fields?.[column.name] !== null && typeof record.fields?.[column.name] === 'object') ||
+                  (typeof record.fields?.[column.name] === 'string' && record.fields[column.name].length > 160)
+                "
+                :value="record.fields?.[column.name]"
+                :field="column.name"
+              /><button
+                v-else
                 type="button"
                 :class="columnIndex === 0 ? 'record-copy' : 'record-cell-copy'"
                 title="复制整条记录"
                 :disabled="loading || busy || !!pending"
                 @click="copy([record.recordKey])"
-                >{{ display(record.fields?.[column.name]) }}</button
+                >{{ display(record.fields?.[column.name], column.name) }}</button
               ></template
             > </a-table-column
           ><a-table-column v-if="!schema?.columns.length" title="数据内容" :width="600"
@@ -62,6 +70,8 @@
 <script setup lang="ts">
   import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
+  import ReadableDataValue from './ReadableDataValue.vue';
+
   import {
     copyDataRecords,
     type DataRecord,
@@ -72,6 +82,7 @@
   import useAppStore from '@/store/modules/app';
   import useUserStore from '@/store/modules/user';
   import businessAssetError from '@/utils/businessAssetError';
+  import { dataValueText as display } from '@/utils/dataAssetDisplay';
 
   import AssetTable from './AssetTable';
 
@@ -142,9 +153,6 @@
   onMounted(() => window.addEventListener('data-record-outbox-updated', outboxUpdated));
   let generation = 0;
   let read = 0;
-  function display(value: unknown) {
-    return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-  }
   async function load() {
     const token = generation;
     const request = ++read;

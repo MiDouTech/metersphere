@@ -271,7 +271,14 @@ public class DataAssetParseJobService {
         String metadata=jdbc.queryForObject("SELECT metadata_json FROM data_asset_version WHERE id=?",String.class,job.get("version_id"));
         var frozenMetadata=DataAssetMetadata.decode(metadata);
         var schema=DataAssetTabularSchema.resolve(job.get("format").toString(),parsed,frozenMetadata.get("tabularSchema"));
-        jdbc.update("UPDATE data_asset_version SET metadata_json=? WHERE id=? AND parse_status='PENDING'",DataAssetMetadata.encode(frozenMetadata.get("name"),frozenMetadata.get("description"),frozenMetadata.get("categoryId"),job.get("format"),schema),job.get("version_id"));
+        Object reuse=frozenMetadata.get("reuse");if(reuse==null)reuse=DataAssetMetadata.archiveReuse(parsed,id);
+        if(reuse!=null&&DataAssetRecordService.isArchiveEnvelope(parsed)) {
+          var declaration=(Map<?,?>)parsed;
+          if(!Objects.toString(frozenMetadata.get("name"),"").matches(".*[\\p{IsHan}].*"))frozenMetadata.put("name",declaration.get("name"));
+          if(Objects.toString(frozenMetadata.get("description"),"").isBlank())frozenMetadata.put("description",io.metersphere.agent.security.AgentSensitiveDataSanitizer.sanitize(Objects.toString(declaration.get("summary"),"")));
+          jdbc.update("UPDATE data_asset SET name=?,description=? WHERE id=? AND current_version_id=?",frozenMetadata.get("name"),frozenMetadata.get("description"),job.get("asset_id"),job.get("version_id"));
+        }
+        jdbc.update("UPDATE data_asset_version SET metadata_json=? WHERE id=? AND parse_status='PENDING'",DataAssetMetadata.encode(frozenMetadata.get("name"),frozenMetadata.get("description"),frozenMetadata.get("categoryId"),job.get("format"),schema,reuse),job.get("version_id"));
         String body = json.writeValueAsString(parsed);
         if (body.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
             > io.metersphere.agent.service.DataAssetLimits.MAX_CONTENT_BYTES)

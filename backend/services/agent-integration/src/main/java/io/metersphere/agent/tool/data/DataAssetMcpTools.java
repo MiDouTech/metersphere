@@ -43,7 +43,7 @@ public class DataAssetMcpTools {
                 "replace_upload",
                 "download",
                 "legacy_import",
-                "publish", "limits", "categories", "preview_upload", "legacy_auto_status", "legacy_auto_run", "system_items", "restore_system_item", "legacy_inventory", "records", "copy_records", "mark_records_used")));
+                "publish", "limits", "categories", "preview_upload", "reuse_preview", "legacy_auto_status", "legacy_auto_run", "system_items", "restore_system_item", "legacy_inventory", "records", "copy_records", "mark_records_used")));
     fields.put("confirm", Map.of("type","boolean"));
     fields.put("retryFailed", Map.of("type","boolean"));
     fields.put("headerMode", AgentMcpToolSchemas.enumString(List.of("FIRST_ROW", "NONE")));
@@ -55,8 +55,10 @@ public class DataAssetMcpTools {
         "offset", Map.of("type", "integer", "minimum", 0, "maximum", DataAssetLimits.MAX_BYTES));
     fields.put("chunkSize", Map.of("type", "integer", "minimum", 1, "maximum", 65536));
     fields.put("id", AgentMcpToolSchemas.string(1, 64));
+    fields.put("ids",Map.of("type","array","minItems",1,"maxItems",100,"items",AgentMcpToolSchemas.string(1,64)));
     fields.put("versionId", AgentMcpToolSchemas.string(1, 64));
     fields.put("keyword", AgentMcpToolSchemas.string(0, 255));
+    fields.put("admissionStatus",AgentMcpToolSchemas.enumString(List.of("ALL","REUSABLE","PENDING_CONFIRMATION","UNAVAILABLE","EXPIRED")));
     fields.put("categoryId", AgentMcpToolSchemas.string(0, 64));
     fields.put("page", Map.of("type", "integer", "minimum", 1));
     fields.put("pageSize", Map.of("type", "integer", "minimum", 1, "maximum", 100));
@@ -82,7 +84,7 @@ public class DataAssetMcpTools {
             + " never filters global contents. update/delete require expectedRevision."
             + " All mutation actions require a stable requestId (or HTTP Idempotency-Key); read actions do not. Full content editing is bounded to"
             + " 30MiB source files / 100000 rows (63MiB safe expanded content); use immutable versionId when reading historical data. No additional"
-            + " Token scopes.";
+            + " Token scopes. list defaults to REUSABLE; explicitly select PENDING_CONFIRMATION or ALL for governance. reuse_preview with ids is read-only. create/update data.reuse carries purpose, usageInstructions, environmentRef, reuseConditions, cleanupStatus and optional status/validUntil. Read back detail and fixed-version content. Parse READY and archive DONE do not prove reuse eligibility; DECLARED never means independently verified.";
       }
 
       public Map<String, Object> inputSchema() {
@@ -121,17 +123,18 @@ public class DataAssetMcpTools {
         String project = (String) args.get("sourceProjectId"),
             id = (String) args.get("id"),
             action = (String) args.get("action");
-        if (!Set.of("list", "create", "batch", "upload", "legacy_inventory", "limits", "categories", "preview_upload", "legacy_auto_status", "legacy_auto_run", "system_items").contains(action)
+        if (!Set.of("list", "create", "batch", "upload", "legacy_inventory", "limits", "categories", "preview_upload", "reuse_preview", "legacy_auto_status", "legacy_auto_run", "system_items").contains(action)
             && (id == null || id.isBlank()))
           throw new io.metersphere.sdk.exception.MSException("请选择数据资产");
         return switch (action) {
+          case "reuse_preview" -> service.reusePreview(project,(List<String>)args.get("ids"));
           case "list" ->
               service.list(
                   project,
                   Objects.toString(args.get("keyword"), ""),
                   Objects.toString(args.get("categoryId"), ""),
                   ((Number) args.getOrDefault("page", 1)).intValue(),
-                  ((Number) args.getOrDefault("pageSize", 20)).intValue());
+                  ((Number) args.getOrDefault("pageSize", 20)).intValue(),Objects.toString(args.getOrDefault("admissionStatus","REUSABLE")));
           case "batch" -> batches.submit(project, (List<Map<String, Object>>) args.get("items"), (String) args.get("requestId"));
           case "job" ->
               parseJobs.exists(id) ? parseJobs.get(project, id) : batches.get(project, id);

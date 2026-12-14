@@ -105,7 +105,10 @@ class GlobalDataExecutionMySqlTests {
           tx.execute(
               s ->
                   data.save(
-                      null, Map.of("name", "订单", "format", "JSON", "content", Map.of("金额", 20))));
+                      null, Map.of("name", "订单", "format", "JSON", "content", Map.of("金额", 20),
+                          "reuse", Map.of("purpose", "验证订单金额查询", "usageInstructions", "查询前确认订单仍存在",
+                              "environmentRef", "isolated-test", "reuseConditions", "仅用于隔离测试环境",
+                              "cleanupStatus", "RETAINED"))));
       String id = first.get("id").toString(), raw = first.get("currentVersionId").toString();
       var published = tx.execute(s -> publication.publish(id, "p", raw));
       assertEquals(raw, published.getSourceVersion());
@@ -151,6 +154,24 @@ class GlobalDataExecutionMySqlTests {
           () -> tx.execute(state -> lease.acquire("task", id, "cross-org-asset", 60000)));
       jdbc.update("UPDATE data_asset SET organization_id='org' WHERE id=?", id);
 
+      var stoppedReuse=new HashMap<String,Object>((Map<String,Object>)data.detail(id).get("reuse"));
+      stoppedReuse.put("status","DISABLED");
+      tx.execute(state->data.save(id,Map.of("expectedRevision",2,"reuse",stoppedReuse)));
+      assertThrows(RuntimeException.class,()->tx.execute(state->lease.acquire("task",id,"stopped-after-preflight",60000)));
+      stoppedReuse.put("status","ACTIVE");stoppedReuse.put("validUntil","2000-01-01T00:00:00Z");
+      tx.execute(state->data.save(id,Map.of("expectedRevision",3,"reuse",stoppedReuse)));
+      assertThrows(RuntimeException.class,()->tx.execute(state->lease.acquire("task",id,"expired-after-preflight",60000)));
+      stoppedReuse.remove("validUntil");
+      tx.execute(state->data.save(id,Map.of("expectedRevision",4,"reuse",stoppedReuse)));
+      // Seed elapsed validity on the frozen source to model expiry after preflight.
+      String originalMetadata=jdbc.queryForObject("SELECT metadata_json FROM data_asset_version WHERE id=?",String.class,raw);
+      var expiredFrozen=DataAssetMetadata.decode(originalMetadata);
+      var expiredReuse=new HashMap<String,Object>((Map<String,Object>)expiredFrozen.get("reuse"));
+      expiredReuse.put("validUntil","2000-01-01T00:00:00Z");
+      jdbc.update("UPDATE data_asset_version SET metadata_json=? WHERE id=?",DataAssetMetadata.encode(expiredFrozen.get("name"),expiredFrozen.get("description"),expiredFrozen.get("categoryId"),expiredFrozen.get("format"),expiredFrozen.get("tabularSchema"),expiredReuse),raw);
+      assertThrows(RuntimeException.class,()->tx.execute(state->lease.acquire("task",id,"expired-frozen-version",60000)));
+      jdbc.update("UPDATE data_asset_version SET metadata_json=? WHERE id=?",originalMetadata,raw);
+
       ReflectionTestUtils.setField(lease, "fileMetadataService", files);
       var independentDs =
           new DriverManagerDataSource(
@@ -188,7 +209,7 @@ class GlobalDataExecutionMySqlTests {
                     "SELECT COUNT(*) FROM ai_test_data_lease WHERE dataset_id=?",
                     Integer.class,
                     id));
-            assertThrows(RuntimeException.class, () -> data.delete(id, 2));
+            assertThrows(RuntimeException.class, () -> data.delete(id, 5));
           });
       var acquired = leased.get();
       String snapshot =
@@ -200,16 +221,16 @@ class GlobalDataExecutionMySqlTests {
       assertEquals(20,((Map<?,?>)leasedSnapshot.get("content")).get("金额"));
       assertEquals(20,((Map<?,?>)((List<?>)leasedSnapshot.get("records")).getFirst()).get("金额"));
       verifyNoInteractions(files);
-      assertThrows(RuntimeException.class, () -> tx.executeWithoutResult(s -> data.delete(id, 2)));
+      assertThrows(RuntimeException.class, () -> tx.executeWithoutResult(s -> data.delete(id, 5)));
       jdbc.update("UPDATE ai_test_data_lease SET status='RELEASED'");
       jdbc.update(
           "INSERT INTO"
               + " test_asset_relation(id,project_id,relation_type,source_asset_type,source_asset_id,target_asset_type,target_asset_id,created_at)"
               + " VALUES('active','p','USES','TASK','task','DATASET',?,1)",
           id);
-      assertThrows(RuntimeException.class, () -> tx.executeWithoutResult(s -> data.delete(id, 2)));
+      assertThrows(RuntimeException.class, () -> tx.executeWithoutResult(s -> data.delete(id, 5)));
       jdbc.update("UPDATE ai_execution_task SET status='COMPLETED'");
-      tx.executeWithoutResult(s -> data.delete(id, 2));
+      tx.executeWithoutResult(s -> data.delete(id, 5));
       assertEquals(
           published.getContentSnapshot(),
           versions.getFrozen(published.getId(), "p", "DATASET", id).getContentSnapshot());

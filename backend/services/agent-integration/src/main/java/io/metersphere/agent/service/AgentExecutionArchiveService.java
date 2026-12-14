@@ -31,7 +31,7 @@ public class AgentExecutionArchiveService {
     @Resource private TestAssetGovernanceService governance;
     @Resource private PlatformTransactionManager transactions;
     private static final Set<String> TERMINAL=Set.of("SUCCESS","PARTIAL_SUCCESS","FAILED","CANCELED","EXPIRED");
-    private static final ObjectMapper MAPPER=new ObjectMapper();
+    private static final ObjectMapper MAPPER=new ObjectMapper().configure(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS,true);
 
     public Map<String,Object> prepare(String type,String source,String user) {
         return prepare(type,source,user,null);
@@ -55,11 +55,21 @@ public class AgentExecutionArchiveService {
         return status(id,user);
     }
     public Map<String,Object> status(String id,String user) {
-        var rows=jdbc.queryForList("SELECT id,source_type AS sourceType,source_id AS sourceId,run_id AS runId,project_id AS projectId,state,document_id AS documentId,dataset_id AS datasetId,attempts,update_time AS updateTime FROM agent_execution_archive WHERE id=?",id);
+        var rows=jdbc.queryForList("SELECT id,source_type AS sourceType,source_id AS sourceId,run_id AS runId,project_id AS projectId,state,document_id AS documentId,dataset_id AS datasetId,attempts,update_time AS updateTime,data_payload AS dataPayload FROM agent_execution_archive WHERE id=?",id);
         if(rows.size()!=1)throw AgentBusinessAccess.denied();var row=rows.getFirst();
         authorize((String)row.get("sourceType"),(String)row.get("projectId"),user);
         if("EXTERNAL_SESSION".equals(row.get("sourceType")))externalOwner((String)row.get("sourceId"));
         row.put("message","DONE".equals(row.get("state"))?"归档已写入项目文档；没有采集到可复用业务数据时不生成空数据资产":"归档独立处理，失败不会修改执行结果；可单独重试");
+        Object dataPayload=row.remove("dataPayload");
+        if(dataPayload instanceof String data)try {
+            var definition=MAPPER.readValue(data,new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
+            var summary=admissionSummary(new DatasetAdmissionService().assess(definition));
+            row.put("dataAdmission",summary);row.put("admissionStatus",summary.get("admissionStatus"));
+            if(!"REUSABLE".equals(summary.get("admissionStatus")))row.put("message","执行归档状态与数据复用资格独立；当前数据需补充确认或已不可用，不会自动发布为可复用数据");
+        }catch(Exception failure){
+            io.metersphere.agent.security.AgentSafeDiagnostics.failure(org.slf4j.LoggerFactory.getLogger(getClass()),"DATASET_ADMISSION_READ_FAILED","READ_ADMISSION",id,"DATASET_ADMISSION_READ_FAILED",failure);
+            throw new MSException("业务数据归档格式无效");
+        }
         return row;
     }
     public Map<String,Object> retry(String id,String user) {
@@ -68,20 +78,38 @@ public class AgentExecutionArchiveService {
         return status(id,user);
     }
     public Map<String,Object> data(String id,String user,List<Map<String,Object>> records) {
+        return data(id,user,Map.of("records",records==null?List.of():records));
+    }
+    public Map<String,Object> data(String id,String user,Map<String,Object> definition) {
+        List<Map<String,Object>> records = definition.get("records") instanceof List<?> list ? (List<Map<String,Object>>)(List<?>)list : List.of();
         if(records==null||records.isEmpty()||records.size()>500)throw new MSException("请提供1到500条有来源的业务数据");
-        for(var record:records)for(String key:List.of("sourceObjectId","reuseConditions","cleanupStatus"))
-            if(!(record.get(key) instanceof String text)||text.isBlank()||text.length()>2000)throw new MSException("每条数据必须提供来源对象、复用条件和清理状态");
-        String payload=sanitize(JSON.toJSONString(Map.of("resultSource","AGENT_REPORTED","records",records)));
+        for(Object raw:records) {
+            if(!(raw instanceof Map<?,?> record))throw new MSException("业务数据记录格式无效");
+            for(String key:List.of("sourceObjectId","reuseConditions","cleanupStatus"))
+                if(!(record.get(key) instanceof String text)||text.isBlank()||text.length()>2000)throw new MSException("每条数据必须提供来源对象、复用条件和清理状态");
+        }
+        new DatasetAdmissionService().assess(definition); // Validate shape and limits before redaction.
+        Map<String,Object> stored;
+        try {
+            stored=MAPPER.readValue(sanitize(JSON.toJSONString(definition)),new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
+        }catch(Exception failure) {
+            io.metersphere.agent.security.AgentSafeDiagnostics.failure(org.slf4j.LoggerFactory.getLogger(getClass()),"DATASET_ADMISSION_NORMALIZE_FAILED","NORMALIZE_DECLARATION",id,"DATASET_ADMISSION_NORMALIZE_FAILED",failure);
+            throw new MSException("业务数据归档格式无效");
+        }
+        var assessment=new DatasetAdmissionService().assess(stored);
+        var publicAssessment=admissionSummary(assessment);
+        stored.put("resultSource","AGENT_REPORTED");stored.put("admission",publicAssessment);
+        String payload=sanitize(JSON.toJSONString(stored));
         if(payload.getBytes(StandardCharsets.UTF_8).length>1024*1024)throw new MSException("业务数据归档不能超过1MiB");
         new TransactionTemplate(transactions).executeWithoutResult(status->{
             var view=status(id,user);
             if(!access.userHasPermission(user,(String)view.get("projectId"),"PROJECT_FILE_MANAGEMENT:READ+ADD"))throw AgentBusinessAccess.denied();
             var rows=jdbc.queryForList("SELECT data_payload FROM agent_execution_archive WHERE id=? FOR UPDATE",id);
             Object previous=rows.getFirst().get("data_payload");
-            if(previous!=null){if(!payload.equals(previous))throw new MSException("该运行已经归档了不同的数据，不能覆盖原事实");return;}
+            if(previous!=null){if(!sameDataFacts(previous.toString(),payload))throw new MSException("该运行已经归档了不同的数据，不能覆盖原事实");return;}
             jdbc.update("UPDATE agent_execution_archive SET data_payload=?,data_user_id=?,state='PENDING',attempts=0,next_attempt=?,update_time=? WHERE id=?",payload,user,System.currentTimeMillis(),System.currentTimeMillis(),id);
         });
-        return status(id,user);
+        var response=status(id,user);response.putAll(publicAssessment);return response;
     }
 
     @Scheduled(fixedDelay=30000,initialDelay=60000)
@@ -137,18 +165,54 @@ public class AgentExecutionArchiveService {
         versions.relate(project,"PRODUCES",type,(String)row.get("source_id"),null,"DOCUMENT",id,null,JSON.toJSONString(Map.of("runId",row.get("run_id"))),user);
         }
         String dataset=(String)row.get("dataset_id");
-        if(row.get("data_payload")!=null&&dataset==null) {
+        if(row.get("data_payload")!=null&&dataset==null&&reusableData((String)row.get("data_payload"))) {
             user=(String)row.get("data_user_id");
             authorize(type,project,user);
             if(!access.userHasPermission(user,project,"PROJECT_FILE_MANAGEMENT:READ+ADD"))throw AgentBusinessAccess.denied();
-            String data=(String)row.get("data_payload");
+            String data=publishableData((String)row.get("data_payload"));
             String reserved="arc-"+UUID.nameUUIDFromBytes((id+":dataset").getBytes(StandardCharsets.UTF_8));
-            dataset=files.transferFileWithId(reserved,"execution-data-"+id,"execution-data-"+id+".json",project,"NONE",user,data.getBytes(StandardCharsets.UTF_8));
+            String businessName=dataName(data);
+            dataset=files.transferFileWithId(reserved,businessName,businessName+".json",project,"NONE",user,data.getBytes(StandardCharsets.UTF_8));
             versions.publish(project,"DATASET",dataset,(String)row.get("run_id"),data,user);
             governance.recordTrustedSource(project,"DATASET",dataset,"AUTOMATION",type,(String)row.get("source_id"),"USER",user);
             versions.relate(project,"PRODUCES",type,(String)row.get("source_id"),null,"DATASET",dataset,null,JSON.toJSONString(Map.of("runId",row.get("run_id"),"resultSource","AGENT_REPORTED")),user);
         }
         jdbc.update("UPDATE agent_execution_archive SET state='DONE',document_id=?,dataset_id=?,update_time=? WHERE id=?",id,dataset,now,id);
+    }
+    private static boolean reusableData(String payload) {
+        try {return "REUSABLE".equals(new DatasetAdmissionService().assess(MAPPER.readValue(payload,new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){})).get("admissionStatus"));}
+        catch(Exception invalid){throw new MSException("业务数据归档格式无效");}
+    }
+    private static boolean sameDataFacts(String first,String second) {
+        try {
+            var a=MAPPER.readValue(first,new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
+            var b=MAPPER.readValue(second,new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
+            a.remove("admission");b.remove("admission");
+            return MAPPER.writeValueAsString(a).equals(MAPPER.writeValueAsString(b));
+        }catch(Exception invalid){throw new MSException("业务数据归档格式无效");}
+    }
+    private static Map<String,Object> admissionSummary(Map<String,Object> assessment) {
+        var summary=new LinkedHashMap<String,Object>(assessment);
+        Object raw=summary.remove("records");var issues=new ArrayList<Map<String,Object>>();
+        if(raw instanceof List<?> records)for(int index=0;index<records.size();index++) {
+            var record=(Map<?,?>)records.get(index);
+            if(!"REUSABLE".equals(record.get("availability")))issues.add(Map.of("recordIndex",index+1,"availability",record.get("availability"),"reasons",record.get("reasons")));
+        }
+        summary.put("recordIssues",issues);return summary;
+    }
+    private static String dataName(String payload) {
+        try {return MAPPER.readTree(payload).path("name").asText();}
+        catch(Exception invalid){throw new MSException("业务数据名称无效");}
+    }
+    private static String publishableData(String payload) {
+        try {
+            var node=(ObjectNode)MAPPER.readTree(payload);
+            var definition=MAPPER.convertValue(node,new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
+            var assessment=new DatasetAdmissionService().assess(definition);
+            var accepted=((List<Map<String,Object>>)assessment.get("records")).stream().filter(record->"REUSABLE".equals(record.get("availability"))).toList();
+            node.set("records",MAPPER.valueToTree(accepted));
+            return MAPPER.writeValueAsString(node);
+        }catch(Exception invalid){throw new MSException("业务数据发布校验失败");}
     }
     private Map<String,Object> source(String type,String id,boolean lock) {
         var result=new LinkedHashMap<String,Object>();

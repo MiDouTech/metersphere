@@ -53,6 +53,7 @@ class AgentRunArchiveQueueRequirementsMySqlTests {
       Object finishedAt = test.getRun().get("finishedAt");
       int eventCount = test.events();
       var archive = new AgentExecutionArchiveService();
+      ReflectionTestUtils.setField(archive,"factCipher",new io.metersphere.agent.security.AgentFactCipher());
       var access = mock(AgentBusinessAccess.class);
       when(access.userHasPermission("actor", "p", "AI_EXECUTION:READ")).thenReturn(true);
       var files = mock(FileMetadataService.class);

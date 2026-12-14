@@ -115,6 +115,7 @@ class AgentLibraryLifecycleMySqlTests {
         assertEquals("[\"[REDACTED]\",{\"items\":[\"[REDACTED]\"]}]",AgentExecutionArchiveService.sanitize("[\"msat_private\",{\"items\":[\"msrt_private\"]}]"));
         jdbc.update("INSERT INTO agent_case_submission VALUES ('submission','project','case','hash','policy','SUCCESS','ACCEPTED',1,?)","{\"actual\":\"recorded observation\",\"password\":\"source-private-value\"}");
         var service=new AgentExecutionArchiveService();
+        ReflectionTestUtils.setField(service,"factCipher",new io.metersphere.agent.security.AgentFactCipher());
         var files=mock(io.metersphere.project.service.FileMetadataService.class);
         var documents=mock(io.metersphere.functional.mapper.AiSourceDocumentMapper.class);
         ReflectionTestUtils.setField(service,"jdbc",jdbc);ReflectionTestUtils.setField(service,"access",access);
@@ -130,11 +131,58 @@ class AgentLibraryLifecycleMySqlTests {
         assertEquals("SUCCESS",jdbc.queryForObject("SELECT result FROM agent_case_submission",String.class));
         when(files.transferFileWithId(anyString(),anyString(),anyString(),eq("project"),anyString(),eq("user"),any())).thenAnswer(call->call.getArgument(0));
         tx.executeWithoutResult(status->service.publish(id));assertEquals("DONE",service.status(id,"user").get("state"));
-        var records=List.<Map<String,Object>>of(Map.of("sourceObjectId","order-1","reuseConditions","test project only","cleanupStatus","delete after reuse","values",Map.of("orderId","order-1","password","do-not-retain")));
-        service.data(id,"user",records);service.data(id,"user",records);
+        var records=List.<Map<String,Object>>of(Map.of("recordKey","order-1","name","订单查询样本","reusePurpose","用于后续订单查询","sourceObjectId","order-1","reuseConditions","test project only","cleanupStatus","RETAINED","values",Map.of("orderId","order-1","password","do-not-retain")));
+        var definition=Map.<String,Object>of("name","订单查询测试数据","summary","保留的订单查询样本","purpose","用于后续订单查询验证","environmentRef","test-env","usageInstructions","使用前只读确认订单仍存在","records",records);
+        service.data(id,"user",definition);service.data(id,"user",definition);
+        var view=service.status(id,"user");
+        assertEquals("REUSABLE",view.get("admissionStatus"));
+        assertFalse(view.containsKey("dataPayload"));
+        assertFalse(view.toString().contains("orderId"));
         assertFalse(jdbc.queryForObject("SELECT data_payload FROM agent_execution_archive WHERE id=?",String.class,id).contains("do-not-retain"));
         tx.executeWithoutResult(status->service.publish(id));tx.executeWithoutResult(status->service.publish(id));
         assertNotNull(service.status(id,"user").get("datasetId"));verify(documents,times(1)).insert(any());
+        verify(files).transferFileWithId(anyString(),eq("订单查询测试数据"),eq("订单查询测试数据.json"),eq("project"),anyString(),eq("user"),any());
+    }
+
+    @Test void redactionQualificationMatchesSavedAndReturnedDeclaration() throws Exception {
+        jdbc.update("INSERT INTO agent_case_submission VALUES ('redaction-submission','project','case','hash','policy','SUCCESS','ACCEPTED',1,?)","{}");
+        var service=new AgentExecutionArchiveService();
+        ReflectionTestUtils.setField(service,"factCipher",new io.metersphere.agent.security.AgentFactCipher());
+        ReflectionTestUtils.setField(service,"jdbc",jdbc);ReflectionTestUtils.setField(service,"access",access);
+        ReflectionTestUtils.setField(service,"transactions",tx.getTransactionManager());
+        String id=service.prepare("SUBMISSION","redaction-submission","user").get("id").toString();
+        var record=Map.<String,Object>of("recordKey","one","name","订单查询样本","sourceObjectId","one","reusePurpose","只读查询","reuseConditions","测试环境只读","cleanupStatus","RETAINED","values",Map.of("orderId","one"));
+        var definition=Map.<String,Object>of("name","活".repeat(92)+"msat_a","summary","订单查询样本","purpose","验证订单查询","usageInstructions","使用前确认对象存在","environmentRef","test-env","records",List.of(record));
+        var response=service.data(id,"user",definition);
+        assertEquals(service.status(id,"user").get("admissionStatus"),response.get("admissionStatus"));
+        String payload=jdbc.queryForObject("SELECT data_payload FROM agent_execution_archive WHERE id=?",String.class,id);
+        assertFalse(payload.contains("msat_a"));
+        assertEquals("PENDING_CONFIRMATION",new com.fasterxml.jackson.databind.ObjectMapper().readTree(payload).path("admission").path("admissionStatus").asText());
+    }
+
+    @Test void legacyDeclarationRemainsArchivedWithoutPublishingReusableData() {
+        jdbc.update("INSERT INTO agent_case_submission VALUES ('legacy-submission','project','case','hash','policy','SUCCESS','ACCEPTED',1,?)","{}");
+        var service=new AgentExecutionArchiveService();
+        var files=mock(io.metersphere.project.service.FileMetadataService.class);
+        ReflectionTestUtils.setField(service,"factCipher",new io.metersphere.agent.security.AgentFactCipher());
+        ReflectionTestUtils.setField(service,"jdbc",jdbc);ReflectionTestUtils.setField(service,"access",access);
+        ReflectionTestUtils.setField(service,"transactions",tx.getTransactionManager());ReflectionTestUtils.setField(service,"files",files);
+        ReflectionTestUtils.setField(service,"documents",mock(io.metersphere.functional.mapper.AiSourceDocumentMapper.class));
+        ReflectionTestUtils.setField(service,"versions",mock(TestAssetVersionService.class));ReflectionTestUtils.setField(service,"governance",mock(TestAssetGovernanceService.class));
+        when(files.transferFileWithId(anyString(),anyString(),anyString(),eq("project"),anyString(),eq("user"),any())).thenAnswer(call->call.getArgument(0));
+        String id=service.prepare("SUBMISSION","legacy-submission","user").get("id").toString();
+        var records=List.<Map<String,Object>>of(Map.of("sourceObjectId","old-object","reuseConditions","测试环境只读","cleanupStatus","RETAINED","values",Map.of("privateBusinessValue","fixture-value")));
+        var response=service.data(id,"user",records);
+        assertEquals("PENDING_CONFIRMATION",response.get("admissionStatus"));
+        tx.executeWithoutResult(status->service.publish(id));
+        var view=service.status(id,"user");
+        assertEquals("DONE",view.get("state"));
+        assertEquals("PENDING_CONFIRMATION",view.get("admissionStatus"));
+        assertNull(view.get("datasetId"));
+        assertFalse(view.containsKey("dataPayload"));assertFalse(view.toString().contains("fixture-value"));
+        service.data(id,"user",records); // Identical legacy facts remain replayable.
+        verify(files,times(1)).transferFileWithId(eq("arc-"+id),eq("execution-"+id),eq("execution-"+id+".json"),eq("project"),eq("NONE"),eq("user"),any());
+        verifyNoMoreInteractions(files);
     }
 
     @Test void preparedUploadVerifiesHashAndReplaysOnlyOneStorageWrite() throws Exception {

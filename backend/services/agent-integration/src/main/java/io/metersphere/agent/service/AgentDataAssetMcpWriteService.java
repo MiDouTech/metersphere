@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 /** Multiplexed data tools reauthorize current resources before every atomic replay. */
 @Service
 public class AgentDataAssetMcpWriteService {
-  private static final Set<String> READS=Set.of("list","detail","content","versions","job","download","legacy_inventory","limits","categories","preview_upload","legacy_auto_status","system_items","records","copy_records");
+  private static final Set<String> READS=Set.of("list","detail","content","versions","job","download","legacy_inventory","limits","categories","preview_upload","reuse_preview","legacy_auto_status","system_items","records","copy_records");
   private static final Set<String> WRITES=Set.of("create","update","delete","batch","retry_job","upload","replace_upload","legacy_import","mark_records_used","legacy_auto_run","restore_system_item","publish");
   @jakarta.annotation.Resource private DataAssetSourceGovernanceService sourceGovernance;
   private final AgentOperationExecutor operations;

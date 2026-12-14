@@ -7,6 +7,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping({"/test-data-assets", "/api/test-data-assets"})
 public class DataAssetController {
+  public record ReusePreviewRequest(List<String> ids) {}
+  @PostMapping("/reuse-preview")
+  public Map<String,Object> reusePreview(@RequestBody ReusePreviewRequest request) {
+    return service.reusePreview(null,request.ids());
+  }
   @GetMapping("/limits")
   public Map<String, Object> limits() {
     return Map.of(
@@ -118,8 +123,9 @@ public class DataAssetController {
       @RequestParam(defaultValue = "") String keyword,
       @RequestParam(defaultValue = "") String categoryId,
       @RequestParam(defaultValue = "1") int page,
-      @RequestParam(defaultValue = "20") int pageSize) {
-    return service.list(keyword, categoryId, page, pageSize);
+      @RequestParam(defaultValue = "20") int pageSize,
+      @RequestParam(defaultValue = "REUSABLE") String admissionStatus) {
+    return service.list(null,keyword, categoryId, page, pageSize,admissionStatus);
   }
 
   @GetMapping("/{id}")

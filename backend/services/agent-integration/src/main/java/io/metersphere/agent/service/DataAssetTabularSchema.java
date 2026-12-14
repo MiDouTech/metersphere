@@ -9,6 +9,9 @@ final class DataAssetTabularSchema {
   static Map<String,Object> resolve(String format,Object content,Object requested) {
     if(requested!=null && !(requested instanceof Map<?,?>))throw new MSException("字段配置无效");
     Map<?,?> config=requested instanceof Map<?,?> m?m:Map.of();
+    if(DataAssetRecordService.isArchiveEnvelope(content)&&config.get("columns") instanceof List<?> oldColumns
+        &&oldColumns.stream().anyMatch(entry->entry instanceof Map<?,?> column&&("records".equals(column.get("sourceKey"))||"resultSource".equals(column.get("sourceKey")))))
+      config=Map.of("headerMode","NONE");
     if(config.containsKey("columns") && !(config.get("columns") instanceof List<?>))throw new MSException("字段配置无效");
     String mode=Objects.toString(config.get("headerMode"),"NONE");
     if(!Set.of("NONE","FIRST_ROW").contains(mode))throw new MSException("表头模式无效");
@@ -28,6 +31,10 @@ final class DataAssetTabularSchema {
     } else if("FIRST_ROW".equals(mode))throw new MSException("空数据不能设置首行为表头");
     if("FIRST_ROW".equals(mode) && (names.stream().anyMatch(String::isBlank)||new HashSet<>(names).size()!=names.size()))throw new MSException("表头字段不能为空或重复");
     List<String> sourceNames=new ArrayList<>(names);
+    if(DataAssetRecordService.isArchiveEnvelope(content)&&!(config.get("columns") instanceof List<?> configured&&!configured.isEmpty())) {
+      var labels=Map.of("sourceObjectId","来源对象编号","reuseConditions","复用条件","cleanupStatus","清理状态","values","业务数据","name","记录名称","reusePurpose","复用用途","availability","复用资格","verificationStatus","核验状态","validUntil","有效期","recordKey","条目标识");
+      for(int index=0;index<names.size();index++)names.set(index,labels.getOrDefault(names.get(index),names.get(index)));
+    }
     if(config.get("columns") instanceof List<?> columns && !columns.isEmpty()) {
       if(columns.size()!=names.size())throw new MSException("字段配置数量与数据列数不一致");
       for(int i=0;i<columns.size();i++) {

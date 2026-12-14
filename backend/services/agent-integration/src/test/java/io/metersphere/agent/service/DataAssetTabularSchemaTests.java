@@ -4,6 +4,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 class DataAssetTabularSchemaTests {
+  @Test void legacyArchiveHeadersDoNotHideIndividualBusinessRecords() {
+    Object content=Map.of("resultSource","AGENT_REPORTED","records",List.of(Map.of("sourceObjectId","1","values",Map.of("activityId","1"))));
+    var oldSchema=Map.of("headerMode","NONE","columns",List.of(Map.of("name","records","sourceKey","records"),Map.of("name","resultSource","sourceKey","resultSource")));
+    var schema=assertDoesNotThrow(()->DataAssetTabularSchema.resolve("JSON",content,oldSchema));
+    var fields=DataAssetTabularSchema.fields(DataAssetRecordService.project("JSON",content).getFirst(),schema);
+    assertEquals("1",fields.get("来源对象编号"));
+    assertEquals(Map.of("activityId","1"),fields.get("业务数据"));
+  }
   @Test void realParserPreservesChineseZerosAndQuotedNewlines() {
     for(String format:List.of("TXT","CSV")) {
       Object parsed=new DataAssetParser().parse("\uFEFF编号,说明\n001,\"含逗号,与\n换行\"\n".getBytes(StandardCharsets.UTF_8),format);

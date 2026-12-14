@@ -74,31 +74,20 @@ public class AgentTestDataLeaseService {
               (String) task.get("project_id"), actors.getFirst(), "TEST_DATA_ASSET:READ");
       var available =
           jdbc.queryForList(
-              "SELECT id FROM data_asset WHERE id=? AND organization_id=? AND deleted=0 AND NOT EXISTS (SELECT 1 FROM data_asset_source_quarantine q WHERE q.asset_id=data_asset.id AND q.restored=0) FOR UPDATE",
+              "SELECT a.name,v.metadata_json AS metadataJson,v.parse_status AS parseStatus FROM data_asset a JOIN data_asset_version v ON v.id=a.current_version_id AND v.asset_id=a.id WHERE a.id=? AND a.organization_id=? AND a.deleted=0 FOR UPDATE",
               datasetId,
               scope.organizationId());
       if (available.size() != 1) throw new MSException("TEST_DATASET_NOT_AVAILABLE");
+      requireReusable(available.getFirst());
+      if(!jdbc.queryForList("SELECT asset_id FROM data_asset_source_quarantine WHERE asset_id=? AND restored=0 FOR UPDATE",datasetId).isEmpty())
+        throw new MSException("TEST_DATASET_NOT_AVAILABLE");
+      var selected=jdbc.queryForList("SELECT metadata_json AS metadataJson,parse_status AS parseStatus FROM data_asset_version WHERE id=? AND asset_id=? FOR UPDATE",frozen.getSourceVersion(),datasetId);
+      if(selected.size()!=1)throw new MSException("TEST_DATASET_NOT_AVAILABLE");
+      requireReusable(selected.getFirst());
       contentType = MediaType.APPLICATION_JSON_VALUE;
     } else {
-      List<String> files =
-          jdbc.queryForList(
-              "SELECT id FROM file_metadata WHERE project_id=? AND (id=? OR ref_id=?) AND"
-                  + " latest=b'1' AND (enable IS NULL OR enable=b'1') ORDER BY update_time DESC"
-                  + " LIMIT 1",
-              String.class,
-              task.get("project_id"),
-              datasetId,
-              datasetId);
-      if (files.isEmpty()) throw new MSException("TEST_DATASET_FILE_NOT_FOUND");
-      ResponseEntity<byte[]> source = fileMetadataService.downloadById(files.getFirst());
-      snapshot = source.getBody();
-      if (snapshot == null || snapshot.length == 0) throw new MSException("TEST_DATASET_EMPTY");
-      if (snapshot.length > MAX_DATASET_SNAPSHOT_BYTES)
-        throw new MSException("TEST_DATASET_TOO_LARGE");
-      contentType =
-          source.getHeaders().getContentType() == null
-              ? MediaType.APPLICATION_OCTET_STREAM_VALUE
-              : source.getHeaders().getContentType().toString();
+      // Existing lease snapshots remain readable; new leases require governed data.
+      throw new MSException("TEST_DATASET_NOT_AVAILABLE");
     }
     String token = token(),
         id = IDGenerator.nextStr(),
@@ -128,6 +117,14 @@ public class AgentTestDataLeaseService {
       throw new MSException("TEST_DATA_ALREADY_LEASED");
     }
     return map(jdbc.queryForMap("SELECT * FROM ai_test_data_lease WHERE id=?", id), token);
+  }
+
+  private static void requireReusable(Map<String,Object> row) {
+    var metadata=DataAssetMetadata.decodeStored(row.get("metadataJson"));
+    Object name=row.containsKey("name")?row.get("name"):metadata.get("name");
+    if(!Set.of("READY","SUCCESS").contains(Objects.toString(row.get("parseStatus"),""))
+        ||!"REUSABLE".equals(DataAssetMetadata.reuseState(name,metadata.get("reuse"))))
+      throw new MSException("TEST_DATASET_NOT_AVAILABLE");
   }
 
   @Transactional(rollbackFor = Exception.class)
