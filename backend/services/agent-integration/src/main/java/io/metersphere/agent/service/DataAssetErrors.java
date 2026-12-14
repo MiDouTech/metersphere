@@ -155,6 +155,7 @@ public final class DataAssetErrors {
     register(values,"DATA_ASSET_SOURCE_QUARANTINED",409,"系统归档不可作为测试数据消费");
     values.put("TEST_DATASET_NOT_AVAILABLE",new Safe("TEST_DATASET_NOT_AVAILABLE","测试数据当前不可用于执行，请刷新或选择其他数据",409));
     register(values,"DATA_ASSET_VALIDATION_ERROR",400,"字段配置无效","表头模式无效","JSON对象记录已有字段名，请选择无表头模式","JSON记录结构必须一致","空数据不能设置首行为表头","表头字段不能为空或重复","字段配置数量与数据列数不一致","字段名不能超过255字符","数据行字段数量与表头不一致","各工作表表头必须一致");
+    register(values,"DATA_ASSET_VALIDATION_ERROR",400,"复用说明格式无效","复用说明包含不支持的字段，请勿提交密码或Token","复用说明字段格式或长度无效","复用说明不能包含密码或Token","复用资格状态无效","数据保留状态无效","有效期请使用UTC时间");
     KNOWN = Map.copyOf(values);
   }
 
@@ -283,6 +284,7 @@ public final class DataAssetErrors {
     try {
       return action.get();
     } catch (RuntimeException failure) {
+      if(failure instanceof DataAssetFailure correlated)throw correlated;
       var safe = map(failure);
       String trace = UUID.randomUUID().toString();
       io.metersphere.agent.security.AgentSafeDiagnostics.failure(

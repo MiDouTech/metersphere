@@ -13,6 +13,13 @@ import org.springframework.test.web.servlet.*;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class DataAssetExceptionHandlerTests {
+  @Test void serviceFailureKeepsItsDiagnosticTraceAcrossHttpAndNativeBoundaries() {
+    String trace="1d112fe8-86ac-41f6-805e-c72f6adef110";
+    var failure=new DataAssetFailure(new DataAssetErrors.Safe("DATA_ASSET_READ_FAILED","数据内容暂时无法读取",500),trace,new java.sql.SQLException("private-database-details","08001",1045));
+    var response=new DataAssetExceptionHandler().handle(failure,new org.springframework.mock.web.MockHttpServletRequest());
+    assertEquals(trace,response.getBody().getTraceId());
+    assertSame(failure,assertThrows(DataAssetFailure.class,()->DataAssetErrors.nativeBoundary(()->{throw failure;})));
+  }
   @Test void tabularValidationMessagesAreSafeClientErrors() {
     for(String message:List.of("字段配置无效","表头模式无效","JSON对象记录已有字段名，请选择无表头模式","JSON记录结构必须一致","空数据不能设置首行为表头","表头字段不能为空或重复","字段配置数量与数据列数不一致","字段名不能超过255字符","数据行字段数量与表头不一致","各工作表表头必须一致")) {
       var mapped=DataAssetErrors.map(new MSException(message));assertEquals(400,mapped.status(),message);assertEquals("DATA_ASSET_VALIDATION_ERROR",mapped.code());assertEquals(message,mapped.message());

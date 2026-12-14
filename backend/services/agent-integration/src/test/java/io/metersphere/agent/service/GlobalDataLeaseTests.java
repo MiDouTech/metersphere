@@ -10,6 +10,19 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class GlobalDataLeaseTests {
+  @Test void legacyFileCannotAcquireNewLeaseWithoutGovernance() {
+    var jdbc=mock(JdbcTemplate.class);var preflight=mock(AgentExecutionPreflightService.class);
+    var files=mock(io.metersphere.project.service.FileMetadataService.class);var service=new AgentTestDataLeaseService();
+    ReflectionTestUtils.setField(service,"jdbc",jdbc);ReflectionTestUtils.setField(service,"preflightService",preflight);
+    ReflectionTestUtils.setField(service,"fileMetadataService",files);
+    when(jdbc.queryForMap(anyString(),eq("task"))).thenReturn(Map.of("project_id","p","current_execution_id","run","status","RUNNING","preflight_id","pre"));
+    var frozen=new TestAssetVersionDTO();frozen.setSourceVersion("legacy-file");
+    when(preflight.assertFrozenExecutableAsset("pre","DATASET","asset")).thenReturn(frozen);
+    when(jdbc.queryForObject(anyString(),eq(Long.class),eq("legacy-file"),eq("asset"))).thenReturn(0L);
+    var failure=assertThrows(io.metersphere.sdk.exception.MSException.class,()->service.acquire("task","asset","key",1000));
+    assertEquals("TEST_DATASET_NOT_AVAILABLE",failure.getMessage());verifyNoInteractions(files);
+    verify(jdbc,never()).update(anyString(),any(Object[].class));
+  }
   @Test
   void deletedGlobalDatasetCannotAcquireLeaseAfterPreflightEvenWithValidSnapshot() {
     var jdbc = mock(JdbcTemplate.class);

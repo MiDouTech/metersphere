@@ -307,20 +307,28 @@ class ImportFollowupCoordinatorMySqlTests {
   assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM plan_review_import_followup_item WHERE plan_done=1 AND review_done=1",Integer.class));
   verify(planCases,times(1)).associateCases(any(),any());
  }
- @Test void credentialRecoveryRechecksRevocationScopesAndProjectInsteadOfTrustingRequestContext(){
+ @Test void credentialRecoveryRechecksIdentityAndProjectWhileIgnoringLegacyScopes(){
   var provider=credentialProvider();var context=new io.metersphere.system.domain.AgentToken();context.setId("opaque-reference");context.setUserId("user");
   io.metersphere.agent.security.AgentTokenContext.set(context);
   try{
    assertEquals(Boolean.TRUE,tx.execute(status->provider.validate("opaque-reference","project","user")));
    assertEquals(Boolean.FALSE,tx.execute(status->provider.validate("opaque-reference","other","user")));
-   // Existing scope semantics: PLAN_WRITE covers PLAN_READ; recovery must retain that compatibility.
+   // Legacy scopes do not grant or restrict capability; callers check current user roles.
    assertEquals(Boolean.TRUE,tx.execute(status->provider.validateLinkedReview("opaque-reference","project","user")));
    jdbc.update("UPDATE agent_token SET scopes='[\"PLAN_READ\",\"REVIEW_WRITE\"]'");
-   assertEquals(Boolean.FALSE,tx.execute(status->provider.validateLinkedReview("opaque-reference","project","user")));
+   assertEquals(Boolean.TRUE,tx.execute(status->provider.validateLinkedReview("opaque-reference","project","user")));
    jdbc.update("UPDATE agent_token SET scopes='[\"PLAN_WRITE\",\"REVIEW_WRITE\",\"PLAN_READ\"]'");
    assertEquals(Boolean.TRUE,tx.execute(status->provider.validateLinkedReview("opaque-reference","project","user")));
    jdbc.update("UPDATE agent_token SET scopes='[\"PLAN_WRITE\"]'");
+   assertEquals(Boolean.TRUE,tx.execute(status->provider.validate("opaque-reference","project","user")));
+   jdbc.update("UPDATE agent_token SET scopes='[]'");
+   assertEquals(Boolean.TRUE,tx.execute(status->provider.validateLinkedReview("opaque-reference","project","user")));
+   assertEquals(Boolean.FALSE,tx.execute(status->provider.validate("opaque-reference","project","other-user")));
+   jdbc.update("UPDATE agent_token SET enable=0");
    assertEquals(Boolean.FALSE,tx.execute(status->provider.validate("opaque-reference","project","user")));
+   jdbc.update("UPDATE agent_token SET enable=1,expire_time=1");
+   assertEquals(Boolean.FALSE,tx.execute(status->provider.validate("opaque-reference","project","user")));
+   jdbc.update("UPDATE agent_token SET expire_time=NULL");
    jdbc.update("UPDATE agent_token SET scopes='[\"PLAN_WRITE\",\"REVIEW_WRITE\"]',revoked_at=1");
    assertEquals(Boolean.FALSE,tx.execute(status->provider.validate("opaque-reference","project","user")));
   }finally{io.metersphere.agent.security.AgentTokenContext.clear();}

@@ -32,27 +32,90 @@ public class DataAssetService {
             project,
             io.metersphere.sdk.constants.PermissionConstants.TEST_PLAN_READ))
       throw AgentBusinessAccess.denied();
-    jdbc.queryForList(
-        "SELECT id FROM data_asset WHERE id=? AND organization_id=? AND deleted=0 FOR UPDATE",
-        id,
-        scope.organizationId());
+    var current=currentForConsumption(project,id);
     var metadata = detail(project, id);
-    if(jdbc.queryForObject("SELECT COUNT(*) FROM data_asset_source_quarantine WHERE asset_id=? AND restored=0",Long.class,id)>0)throw new MSException("系统归档不可作为测试数据消费");
+    assertReusable(current);
+    metadata.put("currentVersionId",current.get("currentVersionId"));
+    metadata.put("admissionStatus",current.get("admissionStatus"));
+    metadata.put("revision",current.get("revision"));
+    if(!jdbc.queryForList("SELECT asset_id FROM data_asset_source_quarantine WHERE asset_id=? AND restored=0 FOR UPDATE",id).isEmpty())throw new MSException("系统归档不可作为测试数据消费");
     String selected =
         version == null || version.isBlank()
             ? metadata.get("currentVersionId").toString()
             : version;
     var result = new HashMap<String, Object>(metadata);
     result.put("versionId", selected);
-    var frozen = content(project, id, selected);
+    var frozen = lockedVersionForConsumption(id,selected);
     var snapshot = (Map<?, ?>) frozen.get("metadata");
-    for (String field : List.of("name", "description", "categoryId", "format"))
+    if(!"REUSABLE".equals(DataAssetMetadata.reuseState(snapshot.get("name"),snapshot.get("reuse"))))throw new MSException("TEST_DATASET_NOT_AVAILABLE");
+    for (String field : List.of("name", "description", "categoryId", "format", "reuse"))
       result.put(field, snapshot.get(field));
     result.put("metadata", snapshot);
     result.put("metadataAvailable", frozen.get("metadataAvailable"));
     result.put("metadataSource", frozen.get("metadataSource"));
     result.put("content", frozen.get("content"));
     return result;
+  }
+  public void assertReusable(Map<String,Object> detail) {
+    if(!"REUSABLE".equals(detail.get("admissionStatus")))throw new MSException("TEST_DATASET_NOT_AVAILABLE");
+  }
+  /** Locking reads intentionally bypass an older repeatable-read view of eligibility. */
+  public Map<String,Object> currentForConsumption(String project,String id) {
+    var identity=scope(project,false);
+    var rows=jdbc.queryForList("SELECT a.name,a.format,a.revision,a.current_version_id AS currentVersionId,v.metadata_json AS metadataJson,v.parse_status AS parseStatus FROM data_asset a JOIN data_asset_version v ON v.id=a.current_version_id AND v.asset_id=a.id WHERE a.id=? AND a.organization_id=? AND a.deleted=0 FOR UPDATE",id,identity.organizationId());
+    if(rows.size()!=1)throw new MSException("数据资产不存在或无访问权限");
+    var current=rows.getFirst();var metadata=DataAssetMetadata.decodeStored(current.remove("metadataJson"));
+    current.put("admissionStatus","READY".equals(current.get("parseStatus"))||"SUCCESS".equals(current.get("parseStatus"))?DataAssetMetadata.reuseState(current.get("name"),metadata.get("reuse")):"PENDING_CONFIRMATION");
+    return current;
+  }
+  public Map<String,Object> recordContent(String project,String id,String version) {
+    currentForConsumption(project,id);
+    return lockedVersionForConsumption(id,version);
+  }
+  private Map<String,Object> lockedVersionForConsumption(String id,String version) {
+    try {
+      var rows=jdbc.query("SELECT content_json,metadata_json,metadata_source,parse_status FROM data_asset_version WHERE id=? AND asset_id=? FOR UPDATE",(rs,index)->{
+        var row=new HashMap<String,String>();for(String key:List.of("content_json","metadata_json","metadata_source","parse_status"))row.put(key,rs.getString(key));return row;
+      },version,id);
+      if(rows.size()!=1)throw new MSException("数据版本不存在");
+      var row=rows.getFirst();if(!"READY".equals(row.get("parse_status"))&&!"SUCCESS".equals(row.get("parse_status")))throw new MSException("FAILED".equals(row.get("parse_status"))?"解析失败，请查看任务并重试":"数据正在解析，请稍后刷新");
+      var result=new HashMap<String,Object>();result.put("content",json.readValue(row.get("content_json"),Object.class));result.put("metadata",DataAssetMetadata.decode(row.get("metadata_json")));result.put("metadataAvailable",row.get("metadata_json")!=null);result.put("metadataSource",row.get("metadata_source"));return result;
+    }catch(MSException expected){throw expected;}
+    catch(Exception failure) {
+      String trace=UUID.randomUUID().toString();
+      io.metersphere.agent.security.AgentSafeDiagnostics.failure(org.slf4j.LoggerFactory.getLogger(getClass()),"DATASET_CONSUMPTION_READ_FAILED","LOCKED_VERSION_READ",trace,"DATA_ASSET_READ_FAILED",failure);
+      throw new DataAssetFailure(new DataAssetErrors.Safe("DATA_ASSET_READ_FAILED","数据内容暂时无法读取",500),trace,failure);
+    }
+  }
+  public Map<String,Object> reusePreview(String project,List<String> ids) {
+    scope(project,false);
+    if(ids==null||ids.isEmpty()||ids.size()>100||new HashSet<>(ids).size()!=ids.size()||ids.stream().anyMatch(id->id==null||id.isBlank()||id.length()>64))
+      throw new MSException("每批需要1至100项数据");
+    var items=new ArrayList<Map<String,Object>>();
+    for(String id:ids)try {
+      var asset=detail(project,id);var missing=new ArrayList<String>();
+        if(!DatasetAdmissionService.validBusinessName(Objects.toString(asset.get("name"),"").trim()))missing.add("中文业务名称");
+      var reuse=(Map<?,?>)asset.get("reuse");
+      var labels=Map.of("purpose","后续测试用途","usageInstructions","使用步骤","environmentRef","适用环境","reuseConditions","复用条件");
+      for(String field:List.of("purpose","usageInstructions","environmentRef","reuseConditions"))if(!(reuse.get(field) instanceof String text)||text.isBlank())missing.add(labels.get(field));
+      if(!Set.of("RETAINED","CLEANED").contains(Objects.toString(reuse.get("cleanupStatus"),"")))missing.add("数据保留状态");
+      var item=new LinkedHashMap<String,Object>();
+      for(String field:List.of("id","name","format","revision","currentVersionId","admissionStatus"))item.put(field,asset.get(field));
+      item.put("missingFields",missing);item.put("status","SUCCESS");
+      item.put("suggestedAction",switch(Objects.toString(asset.get("admissionStatus"))) {
+        case "REUSABLE" -> "使用前核对对象和业务状态";
+        case "UNAVAILABLE" -> "保持停用；确认仍有复用价值后再人工维护";
+        case "EXPIRED" -> "重新核对数据和适用期限";
+        default -> "补充业务名称、用途和复用条件";
+      });
+      items.add(item);
+    }catch(Exception failure) {
+      String trace=UUID.randomUUID().toString();
+      io.metersphere.agent.security.AgentSafeDiagnostics.failure(org.slf4j.LoggerFactory.getLogger(getClass()),"DATASET_GOVERNANCE_PREVIEW_FAILED","PREVIEW",trace,"DATASET_GOVERNANCE_PREVIEW_FAILED",failure);
+      var safe=DataAssetErrors.map(failure);
+      items.add(Map.of("id",id,"status","FAILED","message",safe.message(),"traceId",trace));
+    }
+    return Map.of("items",items,"readOnly",true);
   }
 
   /** Organization-filtered existence only; never use this as authorization for source files. */
@@ -218,19 +281,28 @@ public class DataAssetService {
 
   public Map<String, Object> list(
       String project, String keyword, String category, int page, int size) {
+    return list(project,keyword,category,page,size,"ALL");
+  }
+  public Map<String,Object> list(String project,String keyword,String category,int page,int size,String admission) {
     var s = scope(project, false);
+    if(!Set.of("ALL","REUSABLE","PENDING_CONFIRMATION","UNAVAILABLE","EXPIRED").contains(admission))throw new MSException("复用资格状态无效");
     if (page < 1 || size < 1 || size > 100) throw new MSException("分页参数无效");
     String filter =
         " FROM data_asset WHERE organization_id=? AND deleted=0 AND NOT EXISTS (SELECT 1 FROM data_asset_source_quarantine q WHERE CAST(q.asset_id AS BINARY(256))=CAST(data_asset.id AS BINARY(256)) AND q.restored=0) AND name LIKE ? AND (?='' OR"
             + " category_id=? OR (?='__uncategorized__' AND (category_id IS NULL OR"
             + " category_id='')))";
+    if(!"ALL".equals(admission)) {
+      String state="COALESCE(JSON_UNQUOTE(JSON_EXTRACT(v.metadata_json,'$.admissionStatus')),'PENDING_CONFIRMATION')";
+      String expiry="CAST(JSON_UNQUOTE(JSON_EXTRACT(v.metadata_json,'$.validUntilEpochMillis')) AS UNSIGNED)";
+      filter+=" AND current_version_id IN (SELECT v.id FROM data_asset_version v WHERE (CASE WHEN COALESCE(v.parse_status,'PENDING') NOT IN ('READY','SUCCESS') THEN 'PENDING_CONFIRMATION' WHEN "+state+"='REUSABLE' AND "+expiry+"<="+System.currentTimeMillis()+" THEN 'EXPIRED' ELSE "+state+" END)='"+admission+"')";
+    }
     Object[] args = {
       s.organizationId(),
       "%" + Objects.toString(keyword, "") + "%",
       Objects.toString(category, ""),
       Objects.toString(category, "")
     };
-    return Map.of(
+    var pageResult=Map.<String,Object>of(
         "total",
         jdbc.queryForObject(
             "SELECT COUNT(*)" + filter, Long.class, args[0], args[1], args[2], args[3], args[3]),
@@ -254,6 +326,8 @@ public class DataAssetService {
             args[3],
             size,
             (page - 1) * size));
+    for(var row:(List<Map<String,Object>>)pageResult.get("items"))attachReuse(row);
+    return pageResult;
   }
 
   public Map<String, Object> detail(String id) {
@@ -278,6 +352,7 @@ public class DataAssetService {
             s.organizationId());
     if (rows.size() != 1) throw new MSException("数据资产不存在或无访问权限");
     var result = rows.getFirst();
+    attachReuse(result);
     if (projectAccess != null) {
       var sources =
           jdbc.queryForList(
@@ -320,6 +395,12 @@ public class DataAssetService {
               .toList());
     }
     return result;
+  }
+  private void attachReuse(Map<String,Object> row) {
+    var metadata=DataAssetMetadata.decode(jdbc.queryForObject("SELECT metadata_json FROM data_asset_version WHERE id=? AND asset_id=?",String.class,row.get("currentVersionId"),row.get("id")));
+    row.put("reuse",metadata.getOrDefault("reuse",Map.of()));
+    row.put("admissionStatus","READY".equals(row.get("parseStatus"))||"SUCCESS".equals(row.get("parseStatus"))?DataAssetMetadata.reuseState(row.get("name"),metadata.get("reuse")):"PENDING_CONFIRMATION");
+    row.put("verificationStatus","DECLARED");row.put("requiresBusinessVerification",true);
   }
 
   public List<Map<String, Object>> versions(String id) {
@@ -424,7 +505,9 @@ public class DataAssetService {
       result.put("complete", true);
       return result;
     } catch (Exception e) {
-      throw new MSException("数据内容暂时无法读取");
+      String trace=UUID.randomUUID().toString();
+      io.metersphere.agent.security.AgentSafeDiagnostics.failure(org.slf4j.LoggerFactory.getLogger(getClass()),"DATASET_CONTENT_READ_FAILED","READ_CONTENT",trace,"DATA_ASSET_READ_FAILED",e);
+      throw new DataAssetFailure(new DataAssetErrors.Safe("DATA_ASSET_READ_FAILED","数据内容暂时无法读取",500),trace,e);
     }
   }
 
@@ -447,6 +530,7 @@ public class DataAssetService {
 
   private Map<String, Object> saveInternal(String project, String id, Map<String,Object> r, boolean legacyImport) {
     r = new HashMap<>(r);
+    if(r.containsKey("reuse"))r.put("reuse",DataAssetMetadata.reuse(r.get("reuse")));
     if ("__uncategorized__".equals(r.get("categoryId"))) r.put("categoryId", null);
     if (Boolean.FALSE.equals(r.get("complete"))) throw new MSException("分页预览不能直接保存，请加载完整内容后编辑");
     var s = scope(project, true);
@@ -511,6 +595,7 @@ public class DataAssetService {
                     ? r.get("content")
                     : create ? List.of() : content(project, id, null).get("content")));
     Object previousSchema = create ? null : ((Map<?,?>) content(project,id,null).get("metadata")).get("tabularSchema");
+    Object previousReuse = create ? null : ((Map<?,?>) content(project,id,null).get("metadata")).get("reuse");
     if(r.containsKey("content") && !r.containsKey("tabularSchema") && previousSchema instanceof Map<?,?> inherited)previousSchema=Map.of("headerMode",inherited.get("headerMode"));
     Object schema = DataAssetTabularSchema.resolve(format, r.containsKey("content") ? normalizeContent(format,r.get("content")) : create ? List.of() : content(project,id,null).get("content"), r.containsKey("tabularSchema") ? r.get("tabularSchema") : previousSchema);
     String version = UUID.randomUUID().toString();
@@ -562,7 +647,7 @@ public class DataAssetService {
             name,
             description,
             r.containsKey("categoryId") ? r.get("categoryId") : old.get("categoryId"),
-            format, schema));
+            format, schema, r.containsKey("reuse") ? r.get("reuse") : previousReuse));
     if (!create)
       jdbc.update(
           "INSERT INTO data_asset_file(version_id,storage_path,file_name) SELECT"

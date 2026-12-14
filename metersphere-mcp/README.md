@@ -343,4 +343,18 @@ CANDIDATE also requires environment and baseline={assetId,versionId}, or baselin
 
 FINISH原子保存结果与评估待办，不等待模型、不自动发布知识。测试结束不等于知识处理结束。独立执行记录knowledgeRefs为空时显示未关联知识资产，不称为已经复用知识。
 
+### 测试数据治理协议（2026-12-11）
+
+先发现目标后端 schema；工具包升级不代表后端已部署。授权沿用当前用户角色、项目白名单和资源归属，不增加 Token Scope。
+
+`metersphere.functional.archive.data` 支持 `dataset={name,summary,purpose,usageInstructions,environmentRef,records}`。名称须为中文业务名称；每条记录包含 `recordKey,name,sourceObjectId,reusePurpose,reuseConditions,cleanupStatus,values`，可提供 UTC `validUntil`。`values` 为业务字段对象，`cleanupStatus=RETAINED` 表示对象仍保留。仅声明后续用途明确且符合条件的记录进入复用资产；一次性执行日志、已经清理的对象和无后续用途的返回值不提交为测试数据。
+
+旧 `records` 参数继续兼容，但缺少复用声明时返回 `PENDING_CONFIRMATION`，保存在执行归档中，不自动生成可复用数据资产。`DONE` 仅代表归档完成，必须另看 `admissionStatus`；`DECLARED` 表示提交者声明，使用前仍需核对真实业务状态。不能自报 `VERIFIED`。同一归档不能通过修改参数覆盖既有事实。
+
+`metersphere.data_asset.manage` 的 `list` 默认 `admissionStatus=REUSABLE`；治理时显式选择 `ALL` 或其他资格状态。`reuse_preview` 配合 `ids`（1～100项）只读返回缺项和建议。修正通过既有 `update` 提交 `expectedRevision`、完整原内容与 `reuse={purpose,usageInstructions,environmentRef,reuseConditions,cleanupStatus,status,validUntil}`，产生可追溯的新版本。新建时 root `sourceProjectId` 必填，`content` 使用 JSON 对象或数组，不要二次字符串化。
+
+`UNAVAILABLE`、`EXPIRED` 不可再消费，`PENDING_CONFIRMATION` 可人工查看但不可发布为新执行数据；固定旧版本也不能绕过当前停用。已使用标记不等于不可复用。历史文件和冻结版本保留，不凭技术名称猜测用途、不自动删除。
+
+完整示例与失败处理见 [测试数据治理参考](../skills/msp-business-asset-management/references/test-data-governance.md)。
+
 有独立执行循环的Node宿主可显式引入 `@midoo/metersphere-mcp/dist/runSession.js` 的 `withRunHeartbeat(client,{projectId,sessionId},async(signal)=>{...})`。操作必须响应AbortSignal；心跳错误（包括MCP isError）会阻止开始或中止依赖连接的操作。退出前保存真实检查点；该辅助函数不自动接管任意Agent宿主，不自动重试业务写入。

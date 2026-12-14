@@ -12,6 +12,9 @@
         >来源治理</a-button
       ></a-space
     >
+    <p
+      >执行结束会独立归档事实文档；已提交且满足复用条件的业务数据才会生成测试数据资产。历史迁移数据缺少用途或保留说明时进入“待确认”，可切换筛选后治理。</p
+    >
     <p v-if="limits"
       >支持 {{ limits.formats.join('、') }}，最大 {{ Math.round(limits.maxBytes / 1024 / 1024) }} MB、{{
         limits.maxRows
@@ -54,7 +57,26 @@
       /></aside>
       <main>
         <a-space wrap class="list-toolbar"
-          ><a-input-search v-model="keyword" placeholder="搜索测试数据" @search="search" /><a-button
+          ><a-input-search v-model="keyword" placeholder="搜索测试数据" @search="search" />
+          <a-select
+            v-model="admissionStatus"
+            aria-label="复用资格筛选"
+            :options="[
+              { label: '可复用', value: 'REUSABLE' },
+              { label: '待确认', value: 'PENDING_CONFIRMATION' },
+              { label: '不可用', value: 'UNAVAILABLE' },
+              { label: '已过期', value: 'EXPIRED' },
+              { label: '全部（治理）', value: 'ALL' },
+            ]"
+            @change="search"
+          />
+          <a-button
+            :disabled="!selected.length || reusePreviewLoading"
+            :loading="reusePreviewLoading"
+            @click="previewReuse"
+            >治理预览</a-button
+          >
+          <a-button
             :disabled="!canWrite || !selected.length"
             @click="
               error = '';
@@ -83,11 +105,13 @@
                 ><template #cell="{ record }"
                   ><a-link @click="open(record, false)">{{ record.name }}</a-link></template
                 ></a-table-column
-              ><a-table-column title="说明" data-index="description" :width="180" /><a-table-column
-                title="分类"
-                :width="160"
-                ellipsis
-                tooltip
+              ><a-table-column title="说明" data-index="description" :width="180" />
+              <a-table-column title="复用资格" :width="120"
+                ><template #cell="{ record }">{{
+                  qualificationLabel(record.admissionStatus)
+                }}</template></a-table-column
+              >
+              <a-table-column title="分类" :width="160" ellipsis tooltip
                 ><template #cell="{ record }">{{ categoryLabel(record.categoryId) }}</template></a-table-column
               ><a-table-column title="负责人" :width="120" ellipsis tooltip data-index="owner" /><a-table-column
                 title="更新时间"
@@ -102,8 +126,8 @@
                 :width="110"
                 ellipsis
                 tooltip
-                data-index="parseStatus"
-              /><a-table-column title="修订" :width="80" ellipsis tooltip data-index="revision" /><a-table-column
+                ><template #cell="{ record }">{{ parseLabel(record.parseStatus || '') }}</template></a-table-column
+              ><a-table-column title="修订" :width="80" ellipsis tooltip data-index="revision" /><a-table-column
                 title="操作"
                 :width="270"
                 fixed="right"
@@ -164,6 +188,45 @@
               v-model="draft.description"
               :textarea-attrs="{ readonly: editing ? undefined : true }"
               :max-length="2000" /></a-form-item
+          ><template v-if="draft.reuse">
+            <a-form-item label="后续测试用途"
+              ><a-textarea v-model="draft.reuse.purpose" :disabled="!editing" :max-length="2000"
+            /></a-form-item>
+            <a-form-item label="使用步骤"
+              ><a-textarea v-model="draft.reuse.usageInstructions" :disabled="!editing" :max-length="2000"
+            /></a-form-item>
+            <a-form-item label="适用环境标识"
+              ><a-input v-model="draft.reuse.environmentRef" :disabled="!editing" :max-length="128"
+            /></a-form-item>
+            <a-form-item label="复用条件与限制"
+              ><a-textarea v-model="draft.reuse.reuseConditions" :disabled="!editing" :max-length="2000"
+            /></a-form-item>
+            <a-form-item label="数据保留状态"
+              ><a-select
+                v-model="draft.reuse.cleanupStatus"
+                :disabled="!editing"
+                :options="[
+                  { label: '仍保留，可供后续测试', value: 'RETAINED' },
+                  { label: '已清理', value: 'CLEANED' },
+                  { label: '尚未确认', value: 'UNKNOWN' },
+                ]"
+            /></a-form-item>
+            <a-form-item label="复用资格"
+              ><a-select
+                v-model="draft.reuse.status"
+                :disabled="!editing"
+                :options="[
+                  { label: '按条件评估', value: 'ACTIVE' },
+                  { label: '停用', value: 'DISABLED' },
+                ]"
+            /></a-form-item>
+            <a-form-item label="有效期（UTC，可留空）"
+              ><a-input
+                :model-value="draft.reuse.validUntil || ''"
+                :disabled="!editing"
+                placeholder="例如 2099-01-01T00:00:00Z"
+                @update:model-value="draft.reuse.validUntil = $event || null"
+            /></a-form-item> </template
           ><a-form-item label="格式"
             ><a-select
               v-model="draft.format"
@@ -196,6 +259,31 @@
           ></a-form
         ></a-spin
       >
+    </a-modal>
+    <a-modal v-model:visible="reusePreviewVisible" title="测试数据治理预览" :width="900" :footer="false">
+      <p>此预览只读取所选数据，不修改名称、内容、版本或外部业务对象。确认缺项后，可逐项补充说明。</p>
+      <a-alert v-if="error" type="error">{{ error }}</a-alert>
+      <AssetTable table-key="data-reuse-preview" :data="reusePreviewRows" row-key="id" :pagination="false">
+        <template #columns>
+          <a-table-column title="名称" data-index="name" />
+          <a-table-column title="复用资格"
+            ><template #cell="{ record }">{{ qualificationLabel(record.admissionStatus) }}</template></a-table-column
+          >
+          <a-table-column title="缺少的信息"
+            ><template #cell="{ record }">{{
+              record.status === 'FAILED' ? record.message : (record.missingFields || []).join('、') || '无'
+            }}</template></a-table-column
+          >
+          <a-table-column title="建议" data-index="suggestedAction" />
+          <a-table-column title="操作"
+            ><template #cell="{ record }"
+              ><a-button :disabled="!canWrite || record.status !== 'SUCCESS'" @click="editReusePreview(record)"
+                >补充说明</a-button
+              ></template
+            ></a-table-column
+          >
+        </template>
+      </AssetTable>
     </a-modal>
     <a-modal v-model:visible="batchVisible" title="批量修改" :on-before-ok="applyCategory"
       ><a-alert v-if="error" data-testid="data-batch-error" class="dialog-error" type="error">{{ error }}</a-alert
@@ -274,6 +362,7 @@
     type DataCategory,
     type DataEdit,
     type DataHeaderMode,
+    type DataReusePreviewRow,
     dataVersions,
     deleteDataAsset,
     downloadDataFile,
@@ -285,6 +374,7 @@
     type LegacyMigrationStatus,
     listDataAssets,
     listDataCategories,
+    previewDataReuse,
     publishDataAsset,
     retryDataJob,
     runLegacyMigration,
@@ -314,9 +404,23 @@
   const route = useRoute();
   const router = useRouter();
   const rows = ref<DataAsset[]>([]);
+  const reusePreviewRows = ref<DataReusePreviewRow[]>([]);
+  const reusePreviewVisible = ref(false);
+  const reusePreviewLoading = ref(false);
+  let reusePreviewGeneration = 0;
   const categories = ref<DataCategory[]>([]);
   const selected = ref<(string | number)[]>([]);
   const keyword = ref('');
+  const admissionStatus = ref('REUSABLE');
+  function qualificationLabel(state?: string) {
+    const labels: Record<string, string> = {
+      REUSABLE: '可复用',
+      PENDING_CONFIRMATION: '待确认',
+      UNAVAILABLE: '不可用',
+      EXPIRED: '已过期',
+    };
+    return labels[state || ''] || '待确认';
+  }
   const categoryId = ref('');
   const page = ref(1);
   const total = ref(0);
@@ -404,6 +508,7 @@
     loading.value = true;
     try {
       const data = await listDataAssets({
+        admissionStatus: admissionStatus.value,
         keyword: keyword.value,
         categoryId: categoryId.value || undefined,
         page: page.value,
@@ -539,6 +644,7 @@
     resetDraft();
     draft.requestId = crypto.randomUUID();
     draft.name = '';
+    draft.reuse = { cleanupStatus: 'UNKNOWN', status: 'ACTIVE' };
     draft.format = 'JSON';
     draft.categoryId = '';
     contentText.value = '{}';
@@ -566,6 +672,9 @@
       if (!active || token !== detailRequest) return;
       resetDraft();
       Object.assign(draft, asset, { expectedRevision: asset.revision });
+      draft.reuse = content.metadata?.reuse
+        ? { ...content.metadata.reuse }
+        : { cleanupStatus: 'UNKNOWN', status: 'ACTIVE' };
       contentText.value =
         typeof content.content === 'string' ? content.content : JSON.stringify(content.content, null, 2);
       complete.value = content.complete;
@@ -581,6 +690,28 @@
     } finally {
       if (token === detailRequest) detailLoading.value = false;
     }
+  }
+  async function previewReuse() {
+    const generation = ++reusePreviewGeneration;
+    const organization = app.currentOrgId;
+    reusePreviewLoading.value = true;
+    error.value = '';
+    try {
+      const result = await previewDataReuse(selected.value.map(String));
+      if (!active || generation !== reusePreviewGeneration || organization !== app.currentOrgId) return;
+      reusePreviewRows.value = result.items;
+      reusePreviewVisible.value = true;
+    } catch (reason) {
+      if (active && generation === reusePreviewGeneration && organization === app.currentOrgId)
+        error.value = businessAssetError(reason, '治理预览失败，请重试。');
+    } finally {
+      if (generation === reusePreviewGeneration) reusePreviewLoading.value = false;
+    }
+  }
+  async function editReusePreview(item: DataReusePreviewRow) {
+    if (item.status !== 'SUCCESS' || item.revision === undefined || !item.format) return;
+    reusePreviewVisible.value = false;
+    await open({ id: item.id, name: item.name || '', format: item.format, revision: item.revision }, true);
   }
   async function save() {
     if (!active) return;
@@ -833,6 +964,10 @@
     () => app.currentOrgId,
     () => {
       ++mutationGeneration;
+      reusePreviewVisible.value = false;
+      reusePreviewRows.value = [];
+      ++reusePreviewGeneration;
+      reusePreviewLoading.value = false;
       busy.value = false;
       uploadRequests.clear();
       ++migrationGeneration;

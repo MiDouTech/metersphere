@@ -26,7 +26,7 @@ public class DataAssetExceptionHandler {
   @io.metersphere.system.controller.handler.annotation.NoResultHolder
   @ExceptionHandler(Exception.class)
   public ResponseEntity<AgentApiErrorDTO> handle(Exception error, HttpServletRequest request) {
-    Object previous = request.getAttribute("agentTraceId");
+    Object previous = error instanceof io.metersphere.agent.service.DataAssetFailure failure ? failure.traceId() : request.getAttribute("agentTraceId");
     String trace =
         previous instanceof String value
                 && value.matches(

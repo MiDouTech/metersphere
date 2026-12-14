@@ -13,8 +13,19 @@ export interface TabularSchema {
   headerMode: DataHeaderMode;
   columns: DataColumn[];
 }
+export interface DataReuseInfo {
+  purpose?: string;
+  usageInstructions?: string;
+  environmentRef?: string;
+  reuseConditions?: string;
+  cleanupStatus?: 'RETAINED' | 'CLEANED' | 'UNKNOWN';
+  status?: 'ACTIVE' | 'DISABLED';
+  validUntil?: string | null;
+}
 
 export interface DataAsset {
+  admissionStatus?: 'REUSABLE' | 'PENDING_CONFIRMATION' | 'UNAVAILABLE' | 'EXPIRED';
+  reuse?: DataReuseInfo;
   id: string;
   name: string;
   format: string;
@@ -35,6 +46,7 @@ export interface DataAsset {
   tabularSchema?: TabularSchema;
 }
 export interface DataEdit {
+  reuse?: DataReuseInfo;
   requestId?: string;
   description?: string;
   id?: string;
@@ -47,7 +59,13 @@ export interface DataEdit {
   tabularSchema?: { headerMode: DataHeaderMode; columns?: DataColumn[] };
 }
 export interface DataVersionMetadata {
-  metadata?: { name?: string | null; description?: string | null; categoryId?: string | null; format?: string | null };
+  metadata?: {
+    name?: string | null;
+    description?: string | null;
+    categoryId?: string | null;
+    format?: string | null;
+    reuse?: DataReuseInfo;
+  };
   metadataAvailable?: boolean;
   metadataSource?: 'ASSET_VERSION' | 'LEGACY_SOURCE_VERSION';
 }
@@ -58,6 +76,20 @@ export interface DataVersion extends DataVersionMetadata {
   createTime?: number;
 }
 const base = '/test-data-assets';
+export interface DataReusePreviewRow {
+  id: string;
+  name?: string;
+  format?: string;
+  revision?: number;
+  admissionStatus?: DataAsset['admissionStatus'];
+  missingFields?: string[];
+  suggestedAction?: string;
+  status: 'SUCCESS' | 'FAILED';
+  message?: string;
+  traceId?: string;
+}
+export const previewDataReuse = (ids: string[]) =>
+  MSR.post<{ items: DataReusePreviewRow[]; readOnly: boolean }>({ url: `${base}/reuse-preview`, data: { ids } });
 export const listDataAssets = (params: object, options: Partial<RequestOptions> = {}) =>
   MSR.get<{ items: DataAsset[]; total: number }>({ url: base, params }, options);
 export const getDataAsset = (id: string) => MSR.get<DataAsset>({ url: `${base}/${encodeURIComponent(id)}` });

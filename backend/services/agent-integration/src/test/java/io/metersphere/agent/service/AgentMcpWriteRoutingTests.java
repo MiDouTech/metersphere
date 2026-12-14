@@ -40,6 +40,9 @@ class AgentMcpWriteRoutingTests {
         if(name.startsWith("metersphere.execution.")||name.startsWith("metersphere.task.")||name.startsWith("metersphere.human_request.")||name.startsWith("metersphere.artifact."))return;
         writers.add(name);
         boolean resourceOwned=Boolean.TRUE.equals(org.springframework.test.util.ReflectionTestUtils.invokeMethod(AgentMcpStreamableService.class,"bypassesGenericIdempotency",name));
-        assertTrue(resourceOwned||AgentGenericMcpWriteService.handles(name),"Missing current-resource replay authorization/atomic protocol: "+name);
+        // StreamableService routes this batch through executeBugBatch, whose per-item
+        // authorization and durable replay are exercised by AgentBugBatchMySqlTests.
+        boolean batchOwned="metersphere.bug.batch_update".equals(name);
+        assertTrue(resourceOwned||batchOwned||AgentGenericMcpWriteService.handles(name),"Missing current-resource replay authorization/atomic protocol: "+name);
     }
 }

@@ -39,6 +39,18 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class TestAssetCatalogServiceTests {
+    @Test void legacyFileFallbackCannotBypassDataQualification() {
+        when(agentProjectService.resolveProjectId("p")).thenReturn("p");
+        when(dataAssets.hasExisting("p","legacy-file")).thenReturn(false);
+        org.mockito.Mockito.lenient().when(subject.isPermitted(PermissionConstants.PROJECT_FILE_MANAGEMENT_READ)).thenReturn(true);
+        var item=new TestAssetCatalogItemDTO();item.setId("legacy-file");item.setProjectId("p");item.setAssetType("DATASET");item.setName("legacy.csv");
+        org.mockito.Mockito.lenient().when(mapper.selectCatalogItem("p","DATASET","legacy-file")).thenReturn(item);
+        var version=new TestAssetVersionDTO();version.setId("published");version.setProjectId("p");version.setAssetType("DATASET");version.setAssetId("legacy-file");version.setContentSnapshot("{}");version.setContentHash("hash");
+        org.mockito.Mockito.lenient().when(versionService.latestPublished("p","DATASET","legacy-file")).thenReturn(version);
+        var ref=new TestAssetRefDTO();ref.setAssetType("DATASET");ref.setAssetId("legacy-file");
+        var error=Assertions.assertThrows(MSException.class,()->service.resolveContext("p",List.of(ref)));
+        Assertions.assertEquals("TEST_DATASET_NOT_AVAILABLE",error.getMessage());
+    }
     @Mock private DataAssetService dataAssets;
     @Mock
     private TestAssetMapper mapper;

@@ -6,6 +6,32 @@ import org.junit.jupiter.api.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 class DataAssetRecordServiceTests {
+ @Test void splittingLegacyArchivePreservesUsageAndOldCopyRequests() throws Exception {
+   var fixture=new DataAssetServiceTests();fixture.setup();var jdbc=fixture.jdbc;
+   var root=java.nio.file.Path.of("").toAbsolutePath();while(!java.nio.file.Files.exists(root.resolve("backend/framework/domain")))root=root.getParent();
+   for(String sql:java.nio.file.Files.readString(root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_167__data_asset_record_usage.sql")).split(";"))if(!sql.isBlank())jdbc.execute(sql);
+   var content=Map.of("resultSource","AGENT_REPORTED","records",List.of(Map.of("sourceObjectId","1","values",Map.of("activityId","1")),Map.of("sourceObjectId","2","values",Map.of("activityId","2"))));
+   var created=fixture.service.save(null,Map.of("name","活动查询历史数据","content",content));
+   String id=created.get("id").toString(),version=created.get("currentVersionId").toString();
+   String encoded=new com.fasterxml.jackson.databind.ObjectMapper().enable(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsString(content);
+   String oldKey=org.apache.commons.codec.digest.DigestUtils.sha256Hex(encoded)+":1";
+   jdbc.update("INSERT INTO data_asset_record_projection VALUES(?,0,?,?)",version,oldKey,encoded);
+   jdbc.update("INSERT INTO data_asset_record_projection VALUES(?,-1,'__ready__','1')",version);
+   jdbc.update("INSERT INTO data_asset_record_usage VALUES(?,?,42,'old-user')",id,oldKey);
+   var access=mock(GlobalAssetAccess.class);when(access.authorize(any(),anyString())).thenReturn(new GlobalAssetAccess.Scope("org","user"));
+   var service=new DataAssetRecordService(jdbc,fixture.service,access);
+   var page=service.page(null,id,version,1,100);
+   assertEquals(2L,((Number)page.get("total")).longValue());
+   assertTrue(((List<Map<String,Object>>)page.get("items")).stream().allMatch(item->Boolean.TRUE.equals(item.get("used"))));
+   assertEquals(encoded,service.copy(null,id,version,List.of(oldKey)).get("content"));
+   service.used(null,id,version,List.of(oldKey),"old-outbox-replay");
+   assertEquals(1,fixture.service.versions(id).size());
+ }
+ @Test void archiveBusinessObjectsAreSeparateRecords() {
+   var first=Map.of("sourceObjectId","1","values",Map.of("activityId","1"));
+   var second=Map.of("sourceObjectId","2","values",Map.of("activityId","2"));
+   assertEquals(List.of(first,second),DataAssetRecordService.project("JSON",Map.of("resultSource","AGENT_REPORTED","records",List.of(first,second))));
+ }
  @Test void thirtyMiBSingleFieldsSurviveParsePersistenceRecordsCopyAndUsage() throws Exception {
  var jdbc=new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1","sa",""));
  var root=java.nio.file.Path.of("").toAbsolutePath();while(!java.nio.file.Files.exists(root.resolve("backend/framework/domain")))root=root.getParent();

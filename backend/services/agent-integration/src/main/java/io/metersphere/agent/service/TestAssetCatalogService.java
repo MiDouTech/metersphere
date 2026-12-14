@@ -266,9 +266,8 @@ public class TestAssetCatalogService {
               if (assetId == null || !seen.add(type + ":" + assetId)) {
                 throw new MSException("测试资产引用为空或重复：" + type + "/" + ref.getAssetId());
               }
-              if ("DATASET".equals(type)
-                  && dataAssets != null
-                  && dataAssets.hasExisting(resolvedProjectId, assetId)) {
+              if ("DATASET".equals(type) && dataAssets != null) {
+                if(!dataAssets.hasExisting(resolvedProjectId,assetId))throw new MSException("TEST_DATASET_NOT_AVAILABLE");
                 var published =
                     StringUtils.isBlank(ref.getVersionId())
                         ? versionService.latestPublished(resolvedProjectId, type, assetId)

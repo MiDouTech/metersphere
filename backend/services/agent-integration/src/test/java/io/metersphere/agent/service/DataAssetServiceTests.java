@@ -9,13 +9,49 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 class DataAssetServiceTests {
+  @Test void governancePreviewReportsMissingPurposeWithoutChangingHistory() {
+    var created=service.save(null,Map.of("name","execution-data-old","content",List.of(Map.of("id","1"))));
+    String id=created.get("id").toString();
+    var preview=service.reusePreview(null,List.of(id));
+    var item=((List<Map<String,Object>>)preview.get("items")).getFirst();
+    assertEquals("PENDING_CONFIRMATION",item.get("admissionStatus"));
+    assertTrue(((List<?>)item.get("missingFields")).contains("后续测试用途"));
+    assertTrue(((List<?>)item.get("missingFields")).contains("中文业务名称"));
+    assertEquals(1,((Number)service.detail(id).get("revision")).intValue());
+    assertEquals(1,service.versions(id).size());
+  }
+  @Test void qualificationRequiresUsableDataAndExplicitReuseInformation() {
+    var pending=service.save(null,Map.of("name","活动查询数据","content",List.of(Map.of("id","1"))));
+    assertEquals("PENDING_CONFIRMATION",pending.get("admissionStatus"));
+    assertThrows(io.metersphere.sdk.exception.MSException.class,()->service.assertReusable(pending));
+    var reuse=Map.of("purpose","验证活动查询","usageInstructions","先确认活动存在","environmentRef","test-env","reuseConditions","只允许授权测试环境只读操作","cleanupStatus","RETAINED");
+    var accepted=service.save(pending.get("id").toString(),Map.of("expectedRevision",1,"reuse",reuse));
+    assertEquals("REUSABLE",accepted.get("admissionStatus"));
+    var disabled=new HashMap<String,Object>(reuse);disabled.put("status","DISABLED");
+    assertEquals("UNAVAILABLE",service.save(pending.get("id").toString(),Map.of("expectedRevision",2,"reuse",disabled)).get("admissionStatus"));
+  }
+  @Test void reuseMetadataRejectsSecretsAndUnboundedFields() {
+    assertThrows(io.metersphere.sdk.exception.MSException.class,()->service.save(null,Map.of("name","活动查询数据","content",List.of(),"reuse",Map.of("password","private-value"))));
+    assertThrows(io.metersphere.sdk.exception.MSException.class,()->service.save(null,Map.of("name","活动查询数据","content",List.of(),"reuse",Map.of("purpose","x".repeat(2001)))));
+  }
+  @Test
+  void reuseInstructionsAreVersionedWithTheirData() {
+    var instructions=Map.of("purpose","验证活动查询", "usageInstructions","只读查询确认对象存在", "environmentRef","test-env");
+    var created=service.save(null,Map.of("name","活动查询测试数据","content",List.of(Map.of("activityId","1")),"reuse",instructions));
+    String id=created.get("id").toString(), version=created.get("currentVersionId").toString();
+    assertEquals(instructions,((Map<?,?>)service.content(id,version).get("metadata")).get("reuse"));
+    service.save(id,Map.of("expectedRevision",1,"description","更新说明"));
+    assertEquals(instructions,((Map<?,?>)service.content(id,null).get("metadata")).get("reuse"));
+    assertEquals(instructions,((Map<?,?>)service.content(id,version).get("metadata")).get("reuse"));
+  }
   @Test
   void projectResolutionFreezesHistoricalMetadataWithHistoricalContent() throws Exception {
+    var reusable=Map.of("purpose","验证活动查询","usageInstructions","先确认活动存在","environmentRef","test-env","reuseConditions","只允许授权测试环境只读操作","cleanupStatus","RETAINED");
     var first =
         service.save(
             null,
             Map.of(
-                "name", "old title", "description", "old purpose", "content", Map.of("old", true)));
+                "name", "旧活动测试数据", "description", "old purpose", "content", Map.of("old", true),"reuse",reusable));
     String id = first.get("id").toString(), version = first.get("currentVersionId").toString();
     service.save(
         id,
@@ -23,7 +59,7 @@ class DataAssetServiceTests {
             "expectedRevision",
             1,
             "name",
-            "new title",
+            "新活动测试数据",
             "description",
             "new purpose",
             "content",
@@ -47,12 +83,12 @@ class DataAssetServiceTests {
             new org.springframework.jdbc.datasource.DataSourceTransactionManager(
                 jdbc.getDataSource()));
     var frozen = tx.execute(status -> resolver.resolveForProject("project", id, version));
-    assertEquals("old title", frozen.get("name"));
+    assertEquals("旧活动测试数据", frozen.get("name"));
     assertEquals("old purpose", frozen.get("description"));
     assertEquals(Map.of("old", true), frozen.get("content"));
     assertEquals(version, frozen.get("versionId"));
     assertEquals(true, frozen.get("metadataAvailable"));
-    assertEquals("new title", resolver.detail("project", id).get("name"));
+    assertEquals("新活动测试数据", resolver.detail("project", id).get("name"));
   }
 
   @Test

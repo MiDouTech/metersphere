@@ -4,6 +4,26 @@
       ><a-button type="primary" @click="router.push('/test-assets/datasets')">&lt;返回列表</a-button
       ><span class="name-divider" aria-hidden="true">|</span><h2>{{ asset?.name || '测试数据详情' }}</h2></a-space
     ><a-alert v-if="error" type="error">{{ error }}</a-alert>
+    <a-alert v-if="asset && asset.admissionStatus !== 'REUSABLE'" type="warning"
+      >当前数据尚不具备复用资格。可查看和补充说明，执行引用前须确认用途、保留状态及使用条件。</a-alert
+    >
+    <section v-if="asset" aria-label="测试数据用途">
+      <h3>所选版本怎么用</h3>
+      <p
+        >包含内容：{{
+          snapshot?.metadataAvailable === false
+            ? '该历史版本未记录内容说明'
+            : snapshot?.metadata?.description || '待补充'
+        }}</p
+      >
+      <p>后续用途：{{ snapshot?.metadata?.reuse?.purpose || '待补充' }}</p>
+      <p>使用步骤：{{ snapshot?.metadata?.reuse?.usageInstructions || '待补充' }}</p>
+      <p>适用环境：{{ snapshot?.metadata?.reuse?.environmentRef || '待补充' }}</p>
+      <p>复用条件：{{ snapshot?.metadata?.reuse?.reuseConditions || '待补充' }}</p>
+      <p>保留状态：{{ dataValueText(snapshot?.metadata?.reuse?.cleanupStatus, 'cleanupStatus') }}</p>
+      <p>有效期（UTC）：{{ snapshot?.metadata?.reuse?.validUntil || '未设置；使用前仍需核对' }}</p>
+      <p>数据为提交者声明，使用前仍需核对对象存在、权限与业务状态。</p>
+    </section>
     <a-spin :loading="loading" style="width: 100%"
       ><a-tabs default-active-key="content"
         ><a-tab-pane key="content" title="数据内容"
@@ -15,7 +35,7 @@
             @schema="currentSchema = $event" /></a-tab-pane
         ><a-tab-pane key="info" title="基本信息"
           ><h3>当前资产基本信息</h3><p>格式：{{ asset?.format }} 修订：{{ asset?.revision }}</p
-          ><p>解析状态：{{ asset?.parseStatus }}</p
+          ><p>解析状态：{{ dataParseLabel(asset?.parseStatus) }}</p
           ><a-button v-if="asset?.parseStatus === 'FAILED' && asset?.parseJobId" @click="retry">重试解析</a-button
           ><p>说明：{{ asset?.description || '无' }}</p
           ><p>负责人：{{ asset?.owner || '未记录' }}；分类：{{ asset?.categoryId || '默认分类' }}</p
@@ -72,6 +92,7 @@
   } from '@/api/modules/test-data-assets';
   import useAppStore from '@/store/modules/app';
   import businessAssetError from '@/utils/businessAssetError';
+  import { dataParseLabel, dataValueText } from '@/utils/dataAssetDisplay';
   import { hasAnyPermission } from '@/utils/permission';
 
   const route = useRoute();

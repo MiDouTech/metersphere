@@ -178,6 +178,13 @@ public class DataAssetLegacyService {
       if (target == null) request.put("name", file.getName());
       request.put("format", format);
       request.put("content", parser.parse(bytes, format));
+      Object archiveReuse=DataAssetMetadata.archiveReuse(request.get("content"),id);
+      if(archiveReuse!=null) {
+        var declaration=(Map<?,?>)request.get("content");
+        request.put("reuse",archiveReuse);
+        request.put("description",io.metersphere.agent.security.AgentSensitiveDataSanitizer.sanitize(declaration.get("summary").toString()));
+        if(!Objects.toString(request.get("name"),"").matches(".*[\\p{IsHan}].*"))request.put("name",declaration.get("name"));
+      }
       var d =
           assets.importLegacyVersion(
               project,
@@ -188,7 +195,7 @@ public class DataAssetLegacyService {
       jdbc.update(
           "UPDATE data_asset_version SET metadata_json=?,metadata_source='LEGACY_SOURCE_VERSION'"
               + " WHERE id=? AND asset_id=?",
-          DataAssetMetadata.encode(file.getName(), file.getDescription(), null, format),
+          DataAssetMetadata.encode(archiveReuse==null?file.getName():((Map<?,?>)request.get("content")).get("name"),archiveReuse==null?file.getDescription():request.get("description"), null, format,null,archiveReuse),
           d.get("currentVersionId"),
           d.get("id"));
       jdbc.update(
