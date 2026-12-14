@@ -24,6 +24,7 @@
   import { useUserStore } from '@/store';
   import { setLoginExpires, setLongType } from '@/utils/auth';
   import { getFirstRouteNameByPermission, routerNameHasPermission } from '@/utils/permission';
+  import { takeProjectLink } from '@/utils/projectReturn';
 
   import type { LoginRes } from '@/models/user';
 
@@ -46,7 +47,7 @@
     errorMessage.value = '';
     try {
       const loggedIn = await userStore.isLogin();
-      await router.replace({ name: loggedIn ? getLoginTarget() : 'login' });
+      await router.replace(loggedIn ? takeProjectLink(router) || { name: getLoginTarget() } : { name: 'login' });
     } catch (e) {
       errorMessage.value = (e as Error)?.message || t('login.miduo.callback.error');
     } finally {
@@ -104,7 +105,7 @@
       // 登录成功后清掉重认证跳转标记，避免上次失败残留导致再次被踢
       sessionStorage.removeItem('miduo_reauth_redirecting');
       Message.success(t('login.form.login.success'));
-      await router.replace({ name: getLoginTarget() });
+      await router.replace(takeProjectLink(router) || { name: getLoginTarget() });
     } catch (e) {
       stripSensitiveQueryQuietly();
       errorMessage.value = (e as Error)?.message || t('login.miduo.callback.error');

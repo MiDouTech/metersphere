@@ -153,6 +153,7 @@
   import { encrypted } from '@/utils';
   import { getLongType, isLogin, setLoginExpires, setLongType } from '@/utils/auth';
   import { getFirstRouteNameByPermission, routerNameHasPermission } from '@/utils/permission';
+  import { takeProjectLink } from '@/utils/projectReturn';
 
   import type { LoginData } from '@/models/user';
   import { SettingRouteEnum } from '@/enums/routeEnum';
@@ -246,6 +247,11 @@
         setLoginExpires();
         setLongType(userInfo.value.authenticate);
         Message.success(t('login.form.login.success'));
+        const original = takeProjectLink(router);
+        if (original) {
+          await router.replace(original);
+          return;
+        }
         if (
           (!appStore.currentProjectId || appStore.currentProjectId === 'no_such_project') &&
           !router.currentRoute.value.path.startsWith(SettingRouteEnum.SETTING)

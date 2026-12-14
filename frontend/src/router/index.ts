@@ -64,6 +64,12 @@ const router = createRouter({
     NOT_FOUND_ROUTE,
     NOT_FOUND_RESOURCE,
     INVITE_ROUTE,
+    {
+      path: '/project-context-issue',
+      name: 'projectContextIssue',
+      component: () => import('@/views/base/projectContextIssue.vue'),
+      meta: { hideInMenu: true },
+    },
     NO_PROJECT,
     NO_RESOURCE,
     INDEX_ROUTE,

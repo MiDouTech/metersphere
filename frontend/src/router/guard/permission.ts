@@ -6,6 +6,7 @@ import useAIStore from '@/store/modules/setting/ai';
 import { ShareEnum, TestPlanRouteEnum } from '@/enums/routeEnum';
 
 import { featureRouteMap, NO_RESOURCE_ROUTE_NAME, WHITE_LIST } from '../constants';
+import { isProjectLink, issue } from './projectContext';
 import NProgress from 'nprogress'; // progress bar
 import type { Router } from 'vue-router';
 
@@ -55,17 +56,15 @@ export default function setupPermissionGuard(router: Router) {
     }
     const Permission = usePermission();
     const permissionsAllow = Permission.accessRouter(to);
-    // 模块未启用：仅在菜单配置已加载时拦截（空配置表示尚未拉取，避免误跳无权限页）
+    // 项目上下文已加载时，空列表表示所有模块均关闭。
     const moduleId = Object.keys(featureRouteMap).find((key) => (to.name as string)?.includes(key));
     if (
-      appStore.currentMenuConfig.length > 0 &&
+      (isProjectLink(to) || appStore.currentMenuConfig.length > 0) &&
       moduleId &&
       featureRouteMap[moduleId] &&
       !appStore.currentMenuConfig.includes(featureRouteMap[moduleId])
     ) {
-      next({
-        name: NO_RESOURCE_ROUTE_NAME,
-      });
+      next(issue('MODULE_DISABLED', to.fullPath));
       NProgress.done();
       return;
     }

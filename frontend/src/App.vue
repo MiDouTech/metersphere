@@ -12,7 +12,9 @@
 
   import { GetPlatformIconUrl } from '@/api/requrls/setting/config';
   import useLocale from '@/locale/useLocale';
+  import router from '@/router';
   import { WHITE_LIST } from '@/router/constants';
+  import { isProjectLink } from '@/router/guard/projectContext';
   import { useUserStore } from '@/store';
   import useAppStore from '@/store/modules/app';
   import useAIStore from '@/store/modules/setting/ai';
@@ -110,7 +112,11 @@
           console.log(err);
         }
       }
-      await userStore.checkIsLogin();
+      await router.isReady();
+      const active = router.currentRoute.value;
+      if (!isProjectLink(active) && !['projectContextIssue', 'no-resource', 'login'].includes(String(active.name))) {
+        await userStore.checkIsLogin();
+      }
       appStore.setLoginLoading(false);
     }
     if (getQueryVariable('code') && getQueryVariable('state')) {
@@ -133,7 +139,7 @@
     }
 
     // @desc: TODO待优化主要是为了拿到初始化配置的项目模块方便接下来过滤菜单权限 解决刷新菜单空白问题
-    appStore.getProjectInfos();
+    if (!isProjectLink(router.currentRoute.value)) appStore.getProjectInfos();
   });
 
   function showUpdateMessage() {

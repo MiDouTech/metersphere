@@ -18,6 +18,7 @@ import useLicenseStore from '@/store/modules/setting/license';
 import { getHashParameters, getQueryVariable } from '@/utils';
 import { clearToken, setToken } from '@/utils/auth';
 import { composePermissions, getFirstRouteNameByPermission } from '@/utils/permission';
+import { takeProjectLink } from '@/utils/projectReturn';
 import { removeRouteListener } from '@/utils/route-listener';
 
 import type { LoginData } from '@/models/user';
@@ -267,6 +268,11 @@ const useUserStore = defineStore('user', {
       const { isLoginPage } = useUser();
       const appStore = useAppStore();
       const isLogin = await this.isLogin(forceSet);
+      const original = isLogin && isLoginPage() && !forceSet && takeProjectLink(router);
+      if (original) {
+        await router.replace(original);
+        return;
+      }
       const routeName = router.currentRoute.value.name as string;
       const systemPolicyRoute =
         ['SystemQualityPolicy', 'ExecutionQualityPolicy'].includes(routeName) ||
