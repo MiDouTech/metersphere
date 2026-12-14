@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "execution-composition.v1",
+  "compositionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "nodes": {
+    "write": {
+      "status": "UNKNOWN",
+      "operationKey": "order-1",
+      "versionId": "v",
+      "bundleHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "compositionHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sideEffect": true
+    }
+  },
+  "actions": [
+    {
+      "operationKey": "order-1",
+      "sideEffect": true,
+      "status": "UNKNOWN",
+      "nodeKey": "write",
+      "compositionKey": "a"
+    }
+  ],
+  "compositionKey": "a"
+}

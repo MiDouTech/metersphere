@@ -71,4 +71,9 @@ class AgentRuntimeRoleAccessTests {
         check("credential.metadata.list",true,Map.of("projectId","project"));
         verify(access).project("project","AI_CREDENTIAL:READ_METADATA",false);
     }
+    @Test void executionFlowUsesCurrentReadRunRolesAndRechecksRevocation(){
+        check("execution_flow.plan_get",true,Map.of("projectId","project","sessionId","s"));verify(access).project("project","AI_EXECUTION:READ",false);
+        check("execution_flow.boundary",false,Map.of("projectId","project","sessionId","s"));verify(access).project("project","AI_EXECUTION:RUN",true);
+        doThrow(AgentBusinessAccess.denied()).when(access).project("project","AI_EXECUTION:RUN",true);assertThrows(MSException.class,()->check("execution_flow.boundary",false,Map.of("projectId","project","sessionId","s")));
+    }
 }

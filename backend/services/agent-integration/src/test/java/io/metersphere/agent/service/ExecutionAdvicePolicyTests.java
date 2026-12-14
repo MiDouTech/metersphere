@@ -1,0 +1,19 @@
+package io.metersphere.agent.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+
+class ExecutionAdvicePolicyTests {
+  @Test @SuppressWarnings("unchecked") void thirtyGoldenTracesKeepNecessaryWorkSilent() throws Exception {var mapper=new com.fasterxml.jackson.databind.ObjectMapper();try(var input=getClass().getResourceAsStream("/execution-flow/golden-traces.json")){var traces=mapper.readValue(input,List.class);assertEquals(30,traces.size());for(Object raw:traces){var trace=(Map<String,Object>)raw;var actual=new ExecutionAdvicePolicy().detect((List<Map<String,Object>>)trace.get("events"),(String)trace.get("coverage"),((Number)trace.get("now")).longValue()).stream().map(c->c.get("ruleId")).toList();assertEquals(trace.get("expected"),actual,trace.get("name").toString());}}}
+  List<Map<String,Object>> reads(int count){var events=new ArrayList<Map<String,Object>>();for(int i=0;i<count;i++)events.add(new HashMap<>(Map.of("kind","READ_CONTEXT","operationFingerprint","same-version-purpose","progressKind","NONE","purpose","same purpose","receivedAt",1000L+i*40000,"itemKey","case-a")));return events;}
+  @Test void fiveReadsOverTwoMinutesBecomeObservationButFourDoNot(){var policy=new ExecutionAdvicePolicy();assertEquals(1,policy.detect(reads(5),"ACTION_SUMMARY",200000).size());assertTrue(policy.detect(reads(4),"ACTION_SUMMARY",200000).isEmpty());}
+  @Test void newInformationAndExpectedWaitingRemainSilent(){var policy=new ExecutionAdvicePolicy();var events=reads(5);events.getLast().put("progressKind","NEW_INFORMATION");assertTrue(policy.detect(events,"ACTION_SUMMARY",200000).isEmpty());events=reads(5);events.getLast().put("waitUntil",300000L);events.getLast().put("waitReason","expected async response");assertTrue(policy.detect(events,"ACTION_SUMMARY",200000).isEmpty());}
+  @Test void boundaryOnlyHostCannotBeJudgedForRepeatedTools(){assertTrue(new ExecutionAdvicePolicy().detect(reads(8),"BOUNDARY_ONLY",400000).isEmpty());}
+  @Test void differentTargetsVersionsOrPurposeAreNotRepeated(){var events=reads(5);for(int i=0;i<5;i++)events.get(i).put("operationFingerprint","version-"+i);assertTrue(new ExecutionAdvicePolicy().detect(events,"ACTION_SUMMARY",200000).isEmpty());}
+  @Test void changedInformationDoesNotNeedHostToAlsoDeclareProgress(){var events=reads(5);for(int i=0;i<5;i++)events.get(i).put("informationFingerprint","new-result-"+i);assertTrue(new ExecutionAdvicePolicy().detect(events,"ACTION_SUMMARY",200000).isEmpty());}
+  @Test void changingMethodResetsOldRepeatSignal(){var events=reads(5);events.add(new HashMap<>(Map.of("kind","READ_CONTEXT","operationFingerprint","different-method","progressKind","NONE","purpose","same purpose","receivedAt",190000L,"itemKey","case-a")));assertTrue(new ExecutionAdvicePolicy().detect(events,"ACTION_SUMMARY",200000).isEmpty());}
+  @Test void movingToIndependentItemDoesNotReceiveOldItemRepeatAdvice(){var events=reads(5);var next=new HashMap<>(events.getLast());next.put("itemKey","case-b");next.put("receivedAt",190000L);events.add(next);assertTrue(new ExecutionAdvicePolicy().detect(events,"ACTION_SUMMARY",200000).isEmpty());}
+  @Test void navigationWithChangingInformationIsNecessaryWork(){var events=new ArrayList<Map<String,Object>>();for(int i=0;i<6;i++)events.add(new HashMap<>(Map.of("kind","NAVIGATE","operationFingerprint","page-"+(i%2),"progressKind","NONE","purpose","compare","informationFingerprint","new-"+i,"receivedAt",1000L+i*40000,"itemKey","case-a")));assertTrue(new ExecutionAdvicePolicy().detect(events,"ACTION_SUMMARY",250000).isEmpty());}
+ @Test void differentActionKindIsNotCountedAsAnotherRead(){var events=reads(4);var observation=new HashMap<>(events.getLast());observation.put("kind","OBSERVE");observation.put("receivedAt",190000L);events.add(observation);assertTrue(new ExecutionAdvicePolicy().detect(events,"ACTION_SUMMARY",200000).isEmpty());}
+}

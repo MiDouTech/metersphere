@@ -73,6 +73,7 @@ public class AgentExecutionPackageTools {
                     if(action.equals("upload_chunk") || action.equals("download")){
                         fields.put("offset",Map.of("type","integer","minimum",0,"maximum",10485760));if(!read)required.add("offset");
                     }
+                    if(action.equals("download"))fields.put("expectedHash",Map.of("type","string","pattern","^[a-f0-9]{64}$"));
                     return AgentMcpToolSchemas.object(fields,required);
                 }
                 switch(action){

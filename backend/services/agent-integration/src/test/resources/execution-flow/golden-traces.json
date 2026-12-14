@@ -1,0 +1,1646 @@
+[
+  {
+    "name": "repeat-0",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1000,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41000,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81000,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121000,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161000,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": [
+      "REPEATED_CONTEXT"
+    ]
+  },
+  {
+    "name": "four-0",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1000,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41000,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81000,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121000,
+        "itemKey": "a",
+        "sequence": 4
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "new-info-0",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1000,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41000,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81000,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121000,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NEW_INFORMATION",
+        "purpose": "read once",
+        "receivedAt": 161000,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "changed-version-0",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-0",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1000,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-1",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41000,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-2",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81000,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-3",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121000,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-4",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161000,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "changed-purpose-0",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-0",
+        "progressKind": "NONE",
+        "purpose": "different-0",
+        "receivedAt": 1000,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-1",
+        "progressKind": "NONE",
+        "purpose": "different-1",
+        "receivedAt": 41000,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-2",
+        "progressKind": "NONE",
+        "purpose": "different-2",
+        "receivedAt": 81000,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-3",
+        "progressKind": "NONE",
+        "purpose": "different-3",
+        "receivedAt": 121000,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-4",
+        "progressKind": "NONE",
+        "purpose": "different-4",
+        "receivedAt": 161000,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "boundary-only-0",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1000,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41000,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81000,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121000,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161000,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "BOUNDARY_ONLY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "expected-wait-0",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1000,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41000,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81000,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121000,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161000,
+        "itemKey": "a",
+        "sequence": 5,
+        "waitUntil": 999999,
+        "waitReason": "expected receipt"
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "page-oscillation-0",
+    "events": [
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 1000,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 41000,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 81000,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 121000,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 161000,
+        "itemKey": "a",
+        "sequence": 5
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 201000,
+        "itemKey": "a",
+        "sequence": 6
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": [
+      "PAGE_OSCILLATION"
+    ]
+  },
+  {
+    "name": "independent-cross-check-0",
+    "events": [
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 1000,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 41000,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 81000,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 121000,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 161000,
+        "itemKey": "a",
+        "sequence": 5
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "ASSERTION",
+        "purpose": "same lookup",
+        "receivedAt": 201000,
+        "itemKey": "a",
+        "sequence": 6
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "bounded-retry-0",
+    "events": [
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 1000,
+        "itemKey": "a",
+        "sequence": 1,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      },
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 61000,
+        "itemKey": "a",
+        "sequence": 2,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      },
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 121000,
+        "itemKey": "a",
+        "sequence": 3,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      },
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 181000,
+        "itemKey": "a",
+        "sequence": 4,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "repeat-1",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1010,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41010,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81010,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121010,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161010,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": [
+      "REPEATED_CONTEXT"
+    ]
+  },
+  {
+    "name": "four-1",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1010,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41010,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81010,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121010,
+        "itemKey": "a",
+        "sequence": 4
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "new-info-1",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1010,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41010,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81010,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121010,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NEW_INFORMATION",
+        "purpose": "read once",
+        "receivedAt": 161010,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "changed-version-1",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-0",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1010,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-1",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41010,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-2",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81010,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-3",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121010,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-4",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161010,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "changed-purpose-1",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-0",
+        "progressKind": "NONE",
+        "purpose": "different-0",
+        "receivedAt": 1010,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-1",
+        "progressKind": "NONE",
+        "purpose": "different-1",
+        "receivedAt": 41010,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-2",
+        "progressKind": "NONE",
+        "purpose": "different-2",
+        "receivedAt": 81010,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-3",
+        "progressKind": "NONE",
+        "purpose": "different-3",
+        "receivedAt": 121010,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-4",
+        "progressKind": "NONE",
+        "purpose": "different-4",
+        "receivedAt": 161010,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "boundary-only-1",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1010,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41010,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81010,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121010,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161010,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "BOUNDARY_ONLY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "expected-wait-1",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1010,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41010,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81010,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121010,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161010,
+        "itemKey": "a",
+        "sequence": 5,
+        "waitUntil": 999999,
+        "waitReason": "expected receipt"
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "page-oscillation-1",
+    "events": [
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 1010,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 41010,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 81010,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 121010,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 161010,
+        "itemKey": "a",
+        "sequence": 5
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 201010,
+        "itemKey": "a",
+        "sequence": 6
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": [
+      "PAGE_OSCILLATION"
+    ]
+  },
+  {
+    "name": "independent-cross-check-1",
+    "events": [
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 1010,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 41010,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 81010,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 121010,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 161010,
+        "itemKey": "a",
+        "sequence": 5
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "ASSERTION",
+        "purpose": "same lookup",
+        "receivedAt": 201010,
+        "itemKey": "a",
+        "sequence": 6
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "bounded-retry-1",
+    "events": [
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 1010,
+        "itemKey": "a",
+        "sequence": 1,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      },
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 61010,
+        "itemKey": "a",
+        "sequence": 2,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      },
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 121010,
+        "itemKey": "a",
+        "sequence": 3,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      },
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 181010,
+        "itemKey": "a",
+        "sequence": 4,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "repeat-2",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1020,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41020,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81020,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121020,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161020,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": [
+      "REPEATED_CONTEXT"
+    ]
+  },
+  {
+    "name": "four-2",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1020,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41020,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81020,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121020,
+        "itemKey": "a",
+        "sequence": 4
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "new-info-2",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1020,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41020,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81020,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121020,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NEW_INFORMATION",
+        "purpose": "read once",
+        "receivedAt": 161020,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "changed-version-2",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-0",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1020,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-1",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41020,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-2",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81020,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-3",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121020,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "version-4",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161020,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "changed-purpose-2",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-0",
+        "progressKind": "NONE",
+        "purpose": "different-0",
+        "receivedAt": 1020,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-1",
+        "progressKind": "NONE",
+        "purpose": "different-1",
+        "receivedAt": 41020,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-2",
+        "progressKind": "NONE",
+        "purpose": "different-2",
+        "receivedAt": 81020,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-3",
+        "progressKind": "NONE",
+        "purpose": "different-3",
+        "receivedAt": 121020,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "purpose-4",
+        "progressKind": "NONE",
+        "purpose": "different-4",
+        "receivedAt": 161020,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "boundary-only-2",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1020,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41020,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81020,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121020,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161020,
+        "itemKey": "a",
+        "sequence": 5
+      }
+    ],
+    "coverage": "BOUNDARY_ONLY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "expected-wait-2",
+    "events": [
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 1020,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 41020,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 81020,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 121020,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "READ_CONTEXT",
+        "operationFingerprint": "fixed-version",
+        "progressKind": "NONE",
+        "purpose": "read once",
+        "receivedAt": 161020,
+        "itemKey": "a",
+        "sequence": 5,
+        "waitUntil": 999999,
+        "waitReason": "expected receipt"
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "page-oscillation-2",
+    "events": [
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 1020,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 41020,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 81020,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 121020,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 161020,
+        "itemKey": "a",
+        "sequence": 5
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 201020,
+        "itemKey": "a",
+        "sequence": 6
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": [
+      "PAGE_OSCILLATION"
+    ]
+  },
+  {
+    "name": "independent-cross-check-2",
+    "events": [
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 1020,
+        "itemKey": "a",
+        "sequence": 1
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 41020,
+        "itemKey": "a",
+        "sequence": 2
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 81020,
+        "itemKey": "a",
+        "sequence": 3
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 121020,
+        "itemKey": "a",
+        "sequence": 4
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-0",
+        "progressKind": "NONE",
+        "purpose": "same lookup",
+        "receivedAt": 161020,
+        "itemKey": "a",
+        "sequence": 5
+      },
+      {
+        "kind": "NAVIGATE",
+        "operationFingerprint": "page-1",
+        "progressKind": "ASSERTION",
+        "purpose": "same lookup",
+        "receivedAt": 201020,
+        "itemKey": "a",
+        "sequence": 6
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  },
+  {
+    "name": "bounded-retry-2",
+    "events": [
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 1020,
+        "itemKey": "a",
+        "sequence": 1,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      },
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 61020,
+        "itemKey": "a",
+        "sequence": 2,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      },
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 121020,
+        "itemKey": "a",
+        "sequence": 3,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      },
+      {
+        "kind": "ACT",
+        "operationFingerprint": "retry",
+        "progressKind": "NONE",
+        "purpose": "expected temporary retry",
+        "receivedAt": 181020,
+        "itemKey": "a",
+        "sequence": 4,
+        "resultCategory": "FAILED",
+        "errorCategory": "TEMPORARY",
+        "retryWithinBudget": true
+      }
+    ],
+    "coverage": "ACTION_SUMMARY",
+    "now": 300000,
+    "expected": []
+  }
+]

@@ -7,6 +7,9 @@ public class BusinessGovernanceException extends MSException {
   private final String code;
   private String rootType;
   private String fieldPath;
+  private String traceId;
+  public String traceId() { return traceId; }
+  public BusinessGovernanceException withTraceId(String trace) { this.traceId=trace; return this; }
   public BusinessGovernanceException atField(String path) {this.fieldPath=path!=null&&path.length()<=500&&path.matches("[A-Za-z0-9_.\\[\\]-]+")?path:"request";return this;}
   public java.util.Map<String,Object> details(){return fieldPath==null?java.util.Map.of():java.util.Map.of("path",fieldPath);}
 

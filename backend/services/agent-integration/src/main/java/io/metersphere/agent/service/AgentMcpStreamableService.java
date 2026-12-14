@@ -93,12 +93,12 @@ public class AgentMcpStreamableService {
             };
         } catch (MSException ex) {
             outcome="ERROR";
-            var safe = safeErrorMapper.toApiError(ex, operationTrace);
+            var safe = callError(ex, operationTrace, observedTool);
             io.metersphere.agent.security.AgentSafeDiagnostics.failure(LOG,"MCP_OPERATION_FAILED","TOOL_CALL",safe.getTraceId(),safe.getCode(),ex);
             return safeError(id, -32001, safe.getMessage(), safe.getCode(), safe.getTraceId(), recoveryDetails(safe));
         } catch (Exception ex) {
             outcome="ERROR";
-            var safe = safeErrorMapper.toApiError(ex, operationTrace);
+            var safe = callError(ex, operationTrace, observedTool);
             io.metersphere.agent.security.AgentSafeDiagnostics.failure(LOG,"MCP_OPERATION_FAILED","TOOL_CALL",safe.getTraceId(),safe.getCode(),ex);
             return safeError(id, -32603, safe.getMessage(), safe.getCode(), safe.getTraceId(), recoveryDetails(safe));
         } finally {
@@ -110,6 +110,12 @@ public class AgentMcpStreamableService {
             if(previousTrace==null) org.slf4j.MDC.remove("traceId");
             else org.slf4j.MDC.put("traceId",previousTrace);
         }
+    }
+
+    private io.metersphere.agent.dto.AgentApiErrorDTO callError(Exception error,String trace,String tool) {
+        if(tool.startsWith("metersphere.execution_flow.") && "AI_EXECUTION_INTERNAL_ERROR".equals(ExecutionFlowDiagnostics.classification(error)))
+            return safeErrorMapper.toApiError(new IllegalStateException(),trace);
+        return safeErrorMapper.toApiError(error,trace);
     }
 
     private Map<String, Object> initializeResult(Map<String, Object> params) {
@@ -135,7 +141,7 @@ public class AgentMcpStreamableService {
     }
 
     private static boolean bypassesGenericIdempotency(String name) {
-        if(name.startsWith("metersphere.execution_package.") || name.startsWith("metersphere.execution_progress.") || name.equals("metersphere.functional.execution.submit_v2"))return true;
+        if(name.startsWith("metersphere.execution_package.") || name.startsWith("metersphere.execution_progress.") || name.startsWith("metersphere.execution_flow.") || name.equals("metersphere.functional.execution.submit_v2"))return true;
         if (name.equals("metersphere.test_asset.governance") || name.equals("metersphere.case_asset.manage")) return true;
         if (java.util.Set.of("metersphere.case_review.linked.preview", "metersphere.case_review.linked.confirm").contains(name)) return true;
         if(name.startsWith("metersphere.business_asset.")||name.startsWith("metersphere.reuse_record.")||name.startsWith("metersphere.executor.")

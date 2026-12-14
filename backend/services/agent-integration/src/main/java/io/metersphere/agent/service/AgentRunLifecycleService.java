@@ -26,6 +26,8 @@ public class AgentRunLifecycleService {
   @jakarta.annotation.Resource private AgentBusinessAccess access;
   @jakarta.annotation.Resource private BusinessReuseRecordService records;
   @jakarta.annotation.Resource private BusinessKnowledgeService knowledge;
+  @org.springframework.beans.factory.annotation.Autowired(required=false)
+  private ExecutionPlanService executionFlow;
 
   public AgentRunLifecycleService(JdbcTemplate jdbc, ExternalExecutorService external) {
     this.jdbc = jdbc;
@@ -186,6 +188,7 @@ public class AgentRunLifecycleService {
     active(run);
     revision(run, data);
     String outcome = text(data, "outcome", 24);
+    if (executionFlow != null) executionFlow.validateFinish(project, id, data);
     if (!Set.of("SUCCESS", "FAILED", "CANCELED", "BLOCKED").contains(outcome))
       throw invalid("RUN_OUTCOME_INVALID", "测试终态无效");
     text(data, "retention", 2000);

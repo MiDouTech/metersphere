@@ -1,0 +1,146 @@
+{
+  "valid": [
+    {
+      "action": "plan_save",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "requestId": "plan",
+        "expectedRevision": 0,
+        "items": [],
+        "seal": false
+      }
+    },
+    {
+      "action": "plan_get",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "cursor": 0,
+        "size": 100
+      }
+    },
+    {
+      "action": "transition",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "requestId": "move",
+        "expectedRevision": 1,
+        "itemKey": "a",
+        "from": "PENDING",
+        "to": "READY"
+      }
+    },
+    {
+      "action": "activity_append",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "requestId": "activity",
+        "events": [
+          {
+            "clientEventId": "one"
+          }
+        ]
+      }
+    },
+    {
+      "action": "boundary",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "requestId": "boundary",
+        "boundaryId": "b",
+        "kind": "CASE_END",
+        "progressRevision": 1
+      }
+    },
+    {
+      "action": "advice_list",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s"
+      }
+    },
+    {
+      "action": "advice_respond",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "requestId": "response",
+        "expectedRevision": 1,
+        "adviceId": "advice",
+        "outcome": "DEFERRED",
+        "reasonCategory": "NECESSARY_WORK",
+        "reason": "Continue current check"
+      }
+    },
+    {
+      "action": "completion_review",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s"
+      }
+    },
+    {
+      "action": "metrics_get",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "action": "plan_get",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "size": 0
+      }
+    },
+    {
+      "action": "plan_save",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "requestId": "bad request",
+        "expectedRevision": 0,
+        "items": []
+      }
+    },
+    {
+      "action": "transition",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "requestId": "bad",
+        "expectedRevision": -1,
+        "itemKey": "a",
+        "from": "PENDING",
+        "to": "READY"
+      }
+    },
+    {
+      "action": "boundary",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "requestId": "bad",
+        "boundaryId": "b",
+        "kind": "EVERY_ACTION",
+        "progressRevision": 1
+      }
+    },
+    {
+      "action": "activity_append",
+      "arguments": {
+        "projectId": "p",
+        "sessionId": "s",
+        "requestId": "bad",
+        "events": []
+      }
+    }
+  ]
+}

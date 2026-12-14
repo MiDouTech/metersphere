@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
       AgentRunLifecycleController.class,
       AgentExecutionPackageController.class,
       AgentExecutionProgressController.class,
+      ExecutionFlowController.class,
       AgentIntentExecutionController.class,
       SharedConfigurationController.class,
       ExternalExecutorController.class
@@ -32,7 +33,7 @@ public class BusinessGovernanceExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   public ResponseEntity<AgentApiErrorDTO> handle(Exception error, HttpServletRequest request) {
-    String trace = UUID.randomUUID().toString(),
+    String trace = trace(error, request),
         code = "BUSINESS_ASSET_INTERNAL_ERROR",
         message = "服务暂时不可用，请稍后重试并提供追踪编号";
     int status = 500;
@@ -43,6 +44,7 @@ public class BusinessGovernanceExceptionHandler {
       if (code.endsWith("CONFLICT")) status = 409;
       else if (code.endsWith("NOT_ACCESSIBLE") || code.endsWith("ACCESS_DENIED") || code.endsWith("OWNERSHIP_MISMATCH")) status = 403;
       else if (code.equals("CONFIGURATION_KEY_UNAVAILABLE")) status = 503;
+      else if (code.equals("FLOW_STORAGE_UNAVAILABLE")) status = 503;
     } else if (error instanceof MSException) {
       code = "RESOURCE_NOT_ACCESSIBLE";
       message = "资源不可访问，请检查项目范围与权限";
@@ -58,5 +60,12 @@ public class BusinessGovernanceExceptionHandler {
     io.metersphere.agent.security.AgentSafeDiagnostics.failure(
         LOG, "BUSINESS_GOVERNANCE_FAILURE", "REQUEST", trace, code, error);
     return ResponseEntity.status(status).contentType(org.springframework.http.MediaType.APPLICATION_JSON).body(new AgentApiErrorDTO(code, message, error instanceof BusinessGovernanceException safe?safe.details():Map.of(), trace));
+  }
+
+  private static String trace(Exception error,HttpServletRequest request){
+    for(Object candidate:new Object[]{error instanceof BusinessGovernanceException failure?failure.traceId():null,request.getAttribute("agentTraceId"),org.slf4j.MDC.get("traceId")}){
+      if(candidate instanceof String value&&value.matches("[A-Za-z0-9_.:-]{1,128}")){request.setAttribute("agentTraceId",value);return value;}
+    }
+    String value=UUID.randomUUID().toString();request.setAttribute("agentTraceId",value);return value;
   }
 }
