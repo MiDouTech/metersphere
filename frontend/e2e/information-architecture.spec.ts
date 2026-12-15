@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
+const datasetDescription = `保留已实际读取的历史数据资产元信息，用于后续分类和记录展示。${'ABC123'.repeat(40)}`;
+
 const project = {
   id: 'project-browser-1',
   num: 1001,
@@ -17,6 +19,9 @@ const project = {
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
+    const currentProjectId = window.location.hash.startsWith('#/test-assets/datasets')
+      ? 'project-browser-1'
+      : 'no_such_project';
     const adminRole = { id: 'admin', name: '管理员', type: 'SYSTEM', scopeId: 'global', enabled: true };
     localStorage.setItem('sessionId', 'playwright-session');
     localStorage.setItem('csrfToken', 'playwright-csrf');
@@ -27,7 +32,7 @@ test.beforeEach(async ({ page }) => {
         name: '浏览器验收管理员',
         role: 'admin',
         lastOrganizationId: 'org-browser-1',
-        lastProjectId: 'no_such_project',
+        lastProjectId: currentProjectId,
         userRoles: [adminRole],
         userRolePermissions: [{ userRole: adminRole, userRolePermissions: [] }],
         userRoleRelations: [
@@ -44,7 +49,7 @@ test.beforeEach(async ({ page }) => {
         loginType: ['LOCAL'],
       })
     );
-    localStorage.setItem('app', JSON.stringify({ currentOrgId: 'org-browser-1', currentProjectId: 'no_such_project' }));
+    localStorage.setItem('app', JSON.stringify({ currentOrgId: 'org-browser-1', currentProjectId }));
   });
   await page.route('**/*', async (route) => {
     const request = route.request();
@@ -55,7 +60,48 @@ test.beforeEach(async ({ page }) => {
     }
     const pathname = requestPath.replace(/^\/(?:front|api)/, '');
     let data: unknown = [];
-    if (pathname === '/case-asset/catalog/page' || pathname === '/case-asset/case/page') {
+    if (pathname === '/user/local/config/default-locale') {
+      data = 'zh-CN';
+    } else if (pathname === '/is-login' && page.url().includes('/test-assets/datasets')) {
+      data = {
+        ...JSON.parse(await page.evaluate(() => localStorage.getItem('user') || '{}')),
+        sessionId: 'playwright-session',
+        csrfToken: 'playwright-csrf',
+        lastProjectId: project.id,
+        lastOrganizationId: project.organizationId,
+      };
+    } else if (pathname === `/project/context/${project.id}`) {
+      data = {
+        ...JSON.parse(await page.evaluate(() => localStorage.getItem('user') || '{}')),
+        status: 'READY',
+        projectId: project.id,
+        orgId: project.organizationId,
+        moduleIds: [],
+        uiPermissions: { project: {}, organization: {}, system: {} },
+      };
+    } else if (pathname === '/test-data-assets') {
+      const row = {
+        id: 'dataset-long',
+        name: 'execution-data-'.repeat(18),
+        description: datasetDescription,
+        admissionStatus: 'PENDING_CONFIRMATION',
+        categoryId: 'long',
+        owner: 'owner'.repeat(40),
+        format: 'JSON',
+        revision: 12,
+      };
+      data = { items: [row, { ...row, id: 'empty', name: '空说明', description: '' }], total: 2 };
+    } else if (pathname === '/test-data-assets/categories') {
+      data = [{ id: 'long', name: '长分类'.repeat(30), assetCount: 2 }];
+    } else if (pathname === '/test-data-assets/limits') {
+      data = { formats: ['JSON'], maxBytes: 31457280, maxRows: 100000 };
+    } else if (pathname === '/test-data-assets/legacy/auto/status') {
+      data = { counts: { done: 0, running: 0, pending: 0, failed: 0 } };
+    } else if (pathname === `/project/has-permission/${project.id}`) {
+      data = true;
+    } else if (pathname === `/project/get/${project.id}`) {
+      data = project;
+    } else if (pathname === '/case-asset/catalog/page' || pathname === '/case-asset/case/page') {
       data = { list: [], total: 0 };
     } else if (pathname === '/project/page') {
       data = { list: [project], total: 1 };
@@ -195,4 +241,58 @@ test('页面内容超出可视区域时提供横向和纵向滚动', async ({ pa
   await layoutScrollContainer.evaluate((element) => element.scrollTo({ top: 300 }));
   await expect.poll(() => pageContent.evaluate((element) => element.scrollLeft > 0)).toBeTruthy();
   await expect.poll(() => layoutScrollContainer.evaluate((element) => element.scrollTop > 0)).toBeTruthy();
+});
+
+test('测试数据长文本不跨列，缩窄说明后仍能查看全文', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await openAuthenticated(page, '/#/test-assets/datasets');
+  const table = page.getByRole('region', { name: '测试数据列表' });
+  const row = table.locator('tbody tr').filter({ hasText: datasetDescription }).first();
+  await expect(row).toBeVisible();
+  const description = row.locator('td').filter({ hasText: datasetDescription });
+  async function checkWidth(width: number) {
+    await page.setViewportSize({ width, height: 900 });
+    if (width === 1280) {
+      const resize = table.getByRole('separator', { name: '调整说明列宽' });
+      await resize.press('Shift+ArrowLeft');
+      await expect(resize).toHaveAttribute('aria-valuenow', '140');
+      const actions = table.getByRole('separator', { name: '调整操作列宽' });
+      await actions.press('Shift+ArrowLeft');
+      await actions.press('Shift+ArrowLeft');
+      await expect(actions).toHaveAttribute('aria-valuenow', '190');
+    }
+    await expect(row.getByText('待确认', { exact: true })).toBeVisible();
+    await expect(row.getByText('更多操作', { exact: true })).toBeVisible();
+    await expect
+      .poll(() =>
+        row
+          .locator('td:not(:first-child)')
+          .evaluateAll((cells) =>
+            cells
+              .filter(
+                (cell) => cell.scrollWidth > cell.clientWidth + 1 && getComputedStyle(cell).overflowX === 'visible'
+              )
+              .map((cell) => (cell as HTMLTableCellElement).cellIndex)
+          )
+      )
+      .toEqual([]);
+    await description.hover();
+    await expect(page.locator('.arco-tooltip-content').filter({ hasText: datasetDescription })).toBeVisible();
+    await page.mouse.move(1, 1);
+  }
+  await checkWidth(1920);
+  await checkWidth(1280);
+  const distance = await row.evaluate((element) => {
+    let parent = element.parentElement;
+    while (parent) {
+      if (parent.scrollWidth > parent.clientWidth && ['auto', 'scroll'].includes(getComputedStyle(parent).overflowX)) {
+        parent.scrollLeft = parent.scrollWidth;
+        return parent.scrollLeft;
+      }
+      parent = parent.parentElement;
+    }
+    return 0;
+  });
+  expect(distance).toBeGreaterThan(0);
+  await expect(row.getByText('更多操作', { exact: true })).toBeInViewport();
 });
