@@ -13,7 +13,7 @@
       ></a-space
     >
     <p
-      >执行结束会独立归档事实文档；已提交且满足复用条件的业务数据才会生成测试数据资产。历史迁移数据缺少用途或保留说明时进入“待确认”，可切换筛选后治理。</p
+      >执行结束会独立归档事实文档；已提交且满足复用条件的业务数据才会生成测试数据资产。默认显示全部数据；历史迁移数据缺少用途或保留说明时标记为“待确认”，补充说明后才能复用。</p
     >
     <p v-if="limits"
       >支持 {{ limits.formats.join('、') }}，最大 {{ Math.round(limits.maxBytes / 1024 / 1024) }} MB、{{
@@ -66,7 +66,7 @@
               { label: '待确认', value: 'PENDING_CONFIRMATION' },
               { label: '不可用', value: 'UNAVAILABLE' },
               { label: '已过期', value: 'EXPIRED' },
-              { label: '全部（治理）', value: 'ALL' },
+              { label: '全部', value: 'ALL' },
             ]"
             @change="search"
           />
@@ -411,7 +411,7 @@
   const categories = ref<DataCategory[]>([]);
   const selected = ref<(string | number)[]>([]);
   const keyword = ref('');
-  const admissionStatus = ref('REUSABLE');
+  const admissionStatus = ref('ALL');
   function qualificationLabel(state?: string) {
     const labels: Record<string, string> = {
       REUSABLE: '可复用',

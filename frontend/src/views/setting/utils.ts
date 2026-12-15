@@ -3,10 +3,11 @@ import { Message } from '@arco-design/web-vue';
 
 import MsButton from '@/components/pure/ms-button/index.vue';
 
-import { getProjectInfo, switchProject } from '@/api/modules/project-management/project';
+import { switchProject } from '@/api/modules/project-management/project';
 import { switchUserOrg } from '@/api/modules/system';
 import { useI18n } from '@/hooks/useI18n';
 import router from '@/router';
+import { loadContext } from '@/router/guard/projectContext';
 import { useUserStore } from '@/store';
 import useAppStore from '@/store/modules/app';
 import { getProjectEntryRouteName } from '@/utils/permission';
@@ -32,7 +33,7 @@ export async function enterOrganization(organizationId: string) {
       await userStore.checkIsLogin(true);
     }
   } catch (error) {
-    console.log(error);
+    Message.error('进入组织失败，请稍后重试');
   } finally {
     appStore.hideLoading();
   }
@@ -62,7 +63,7 @@ export async function enterProject(projectId: string, organizationId?: string) {
       sessionMayHaveChanged = true;
       await switchUserOrg(organizationId, userStore.id || '');
     }
-    // 切换项目：立即应用返回的会话用户，避免仅依赖二次 is-login 时权限未刷新
+    // 校验会话切换结果，目标权限与模块一起应用。
     sessionMayHaveChanged = true;
     const switchedUser = (await switchProject({
       projectId,
@@ -75,15 +76,8 @@ export async function enterProject(projectId: string, organizationId?: string) {
     ) {
       throw new Error('Project switch did not return the target session');
     }
-    userStore.setInfo(switchedUser);
-    appStore.setCurrentOrgId(switchedUser.lastOrganizationId || organizationId || previous.organizationId);
-    appStore.setCurrentProjectId(projectId);
-    // Unknown configuration must never be treated as an enabled module.
-    const project = await getProjectInfo(projectId);
-    if (!project || !Array.isArray(project.moduleIds)) {
-      throw new Error('Target project configuration is unavailable');
-    }
-    appStore.setCurrentMenuConfig(project.moduleIds);
+    const context = await loadContext(projectId, switchedUser.lastOrganizationId, switchedUser);
+    if (context.status !== 'READY') throw new Error('Project context unavailable');
     // 跳转到项目页面
     const destination = getProjectEntryRouteName(router.getRoutes());
     const configuredRedirect = router.getRoutes().find((item) => item.name === destination)?.redirect;
@@ -109,8 +103,6 @@ export async function enterProject(projectId: string, organizationId?: string) {
     }
     return true;
   } catch (error) {
-    // eslint-disable-next-line no-console
-    console.log(error);
     try {
       if (sessionMayHaveChanged) {
         // A rejected/timed-out response does not prove the server session stayed unchanged.

@@ -105,6 +105,15 @@ public class ProjectController {
         return projectService.getPoolOptions(projectId);
     }
 
+    @GetMapping("/context/{id}")
+    @Operation(summary = "读取当前用户的目标项目导航权限")
+    public Map<String, Object> context(@PathVariable String id,
+                                       @RequestParam(value = "orgId", required = false) String orgId,
+                                       jakarta.servlet.http.HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
+        return projectService.navigationContext(id, orgId, SessionUtils.getUserId());
+    }
+
     @GetMapping("/has-permission/{id}")
     @Operation(summary = "项目管理-获取当前用户是否有当前项目的权限")
     @CheckOwner(resourceId = "#id", resourceType = "project")

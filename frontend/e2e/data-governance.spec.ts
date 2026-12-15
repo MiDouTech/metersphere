@@ -162,6 +162,12 @@ test('governance preview is read-only and corrected metadata retains complete da
   const state = await fixture(page);
   await page.goto('/#/test-assets/datasets?orgId=fixture-org&pId=fixture-project');
   await expect(page.getByText('活动查询测试数据', { exact: true })).toBeVisible();
+  await expect(page.getByText('execution-data-old', { exact: true })).toBeVisible();
+  await page.locator('[aria-label="复用资格筛选"]').click();
+  await page
+    .locator('.arco-select-option')
+    .filter({ hasText: /^可复用$/ })
+    .click();
   await expect(page.getByText('execution-data-old', { exact: true })).toHaveCount(0);
   await page.locator('[aria-label="复用资格筛选"]').click();
   await page

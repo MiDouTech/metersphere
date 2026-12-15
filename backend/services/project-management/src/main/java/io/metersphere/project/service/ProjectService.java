@@ -152,6 +152,70 @@ public class ProjectService {
         return userRoleRelationMapper.countByExample(example) > 0;
     }
 
+    @Resource
+    private io.metersphere.system.service.PermissionUiService permissionUiService;
+
+    private static final org.slf4j.Logger CONTEXT_LOG = org.slf4j.LoggerFactory.getLogger(ProjectService.class);
+
+    // Never switch the shared session or persist the target as a user preference.
+    public Map<String, Object> navigationContext(String id, String orgId, String userId) {
+        String trace = java.util.UUID.randomUUID().toString();
+        String phase = "validate";
+        try {
+            if (StringUtils.isBlank(userId) || !id.matches("[a-zA-Z0-9_-]{1,64}")
+                    || (orgId != null && !orgId.matches("[a-zA-Z0-9_-]{1,64}"))) {
+                return contextFailure(trace, phase, "INVALID_PROJECT_CONTEXT");
+            }
+            phase = "authorize";
+            if (!canAccessProject(id, userId)) {
+                return contextFailure(trace, phase, "PROJECT_ACCESS_DENIED");
+            }
+            var project = projectMapper.selectByPrimaryKey(id);
+            if (project == null || !Boolean.TRUE.equals(project.getEnable()) || Boolean.TRUE.equals(project.getDeleted())) {
+                return contextFailure(trace, phase, "PROJECT_UNAVAILABLE");
+            }
+            String targetOrg = project.getOrganizationId();
+            if (orgId != null && !orgId.equals(targetOrg)) {
+                return contextFailure(trace, phase, "INVALID_PROJECT_CONTEXT");
+            }
+            var org = organizationMapper.selectByPrimaryKey(targetOrg);
+            if (org == null || !Boolean.TRUE.equals(org.getEnable()) || Boolean.TRUE.equals(org.getDeleted())) {
+                return contextFailure(trace, phase, "PROJECT_UNAVAILABLE");
+            }
+            phase = "identity";
+            var user = userLoginService.getUserDTO(userId);
+            if (user == null || Boolean.TRUE.equals(user.getDeleted()) || !Boolean.TRUE.equals(user.getEnable())) {
+                return contextFailure(trace, phase, "PROJECT_ACCESS_DENIED");
+            }
+            user.setLastOrganizationId(targetOrg);
+            user.setLastProjectId(id);
+            phase = "modules";
+            var config = getProjectById(id);
+            if (config == null || !targetOrg.equals(config.getOrganizationId())) {
+                return contextFailure(trace, phase, "PROJECT_UNAVAILABLE");
+            }
+            phase = "permissions";
+            return Map.of("status", "READY", "traceId", trace, "id", userId, "projectId", id,
+                    "orgId", targetOrg, "moduleIds", config.getModuleIds(),
+                    "userRoles", user.getUserRoles(), "userRoleRelations", user.getUserRoleRelations(),
+                    "userRolePermissions", user.getUserRolePermissions(), "uiPermissions", permissionUiService.aggregate(user));
+        } catch (RuntimeException ex) {
+            Throwable root = org.springframework.core.NestedExceptionUtils.getMostSpecificCause(ex);
+            if (root instanceof java.sql.SQLException sql) {
+                String state = StringUtils.defaultString(sql.getSQLState());
+                CONTEXT_LOG.warn("project_context trace={} sqlState={} code={}", trace,
+                        state.matches("[A-Z0-9]{5}") ? state : "unknown", sql.getErrorCode());
+            }
+            CONTEXT_LOG.warn("project_context trace={} phase={} cause={}", trace, phase, root.getClass().getSimpleName());
+            return contextFailure(trace, phase, "PERMISSION_LOAD_FAILED");
+        }
+    }
+
+    private Map<String, Object> contextFailure(String trace, String phase, String status) {
+        CONTEXT_LOG.warn("project_context trace={} phase={} status={}", trace, phase, status);
+        return Map.of("traceId", trace, "status", status);
+    }
+
     public boolean canAccessProject(String projectId, String userId) {
         return extProjectMapper.projectIsActive(projectId)
                 && (canViewAllProjects(userId) || extProjectMapper.userHasProjectRelation(projectId, userId));
