@@ -82,6 +82,7 @@
             :is-disabled="!isEditPreposition && !props.enableExecute && !props.autoSave"
             :enable-execute="props.enableExecute || props.isTestPlan"
             :case-result="detailForm.lastExecuteResult"
+            :title="detailForm.statusSource === 'MANUAL_ADJUSTMENT' ? '手动调整' : undefined"
             @change="handleStepChange"
             @set-case-result="handleSetCaseResult"
             @report-defect="handleReportDefect"

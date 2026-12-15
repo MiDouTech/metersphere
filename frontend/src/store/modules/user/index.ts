@@ -279,6 +279,21 @@ const useUserStore = defineStore('user', {
         router.currentRoute.value.path === '/execution/quality-policy';
       // System policy access is checked by its own route guard, never by current-project membership.
       if (isLogin && systemPolicyRoute) return;
+      // These pages resolve their own resources and remain subject to the router's permission checks.
+      const independentPage = [
+        'projectManagementProjects',
+        'testAssetCasesProject',
+        'testAssetCasesSystem',
+        'settingSystemPermissionControl',
+        'agentAccess',
+      ].includes(routeName);
+      if (
+        isLogin &&
+        independentPage &&
+        (!appStore.currentProjectId || appStore.currentProjectId === 'no_such_project')
+      ) {
+        return;
+      }
       if (
         isLogin &&
         isLoginPage() &&

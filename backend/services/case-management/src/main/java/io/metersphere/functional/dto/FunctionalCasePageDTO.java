@@ -12,6 +12,8 @@ import java.util.Map;
  */
 @Data
 public class FunctionalCasePageDTO extends FunctionalCase {
+    private String statusSource;
+
     private String assetCatalogId;
     private String assetCatalogName;
 

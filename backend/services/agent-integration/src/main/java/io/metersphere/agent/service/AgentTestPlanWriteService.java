@@ -124,7 +124,7 @@ public class AgentTestPlanWriteService {
         if (plan == null) throw new MSException("RESOURCE_NOT_FOUND");
         access.project(plan.getProjectId(), io.metersphere.sdk.constants.PermissionConstants.TEST_PLAN_READ,
                 false, io.metersphere.agent.constants.AgentTokenScope.PLAN_READ);
-        Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM test_plan_functional_case WHERE test_plan_id=?",Integer.class,id);
+        Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM plan_functional_case_effective r JOIN functional_case c ON c.id=r.functional_case_id AND c.deleted=0 JOIN project pr ON pr.id=c.project_id JOIN project_version pv ON pv.id=c.version_id JOIN test_plan_collection tc ON tc.id=r.test_plan_collection_id WHERE r.test_plan_id=?",Integer.class,id);
         return toDto(plan, count==null?0:count);
     }
 

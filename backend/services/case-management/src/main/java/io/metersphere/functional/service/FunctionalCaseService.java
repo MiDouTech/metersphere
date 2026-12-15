@@ -433,6 +433,21 @@ public class FunctionalCaseService {
     /** Isolate failed read attempts so a malformed row cannot poison a surrounding transaction. */
     @Transactional(readOnly = true, propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW,
             timeoutString = "${ms.db.interactive-transaction-seconds:25}")
+    private String manualSource(FunctionalCase item) {
+        return caseLifecycleJdbc.queryForList("""
+                SELECT 'MANUAL_ADJUSTMENT' FROM agent_manual_status_current
+                WHERE case_id=? AND relation_id='' AND source_time <=> ? AND source_result <=> ?
+                """,String.class,item.getId(),item.getLastExecuteTime(),item.getLastExecuteResult())
+                .stream().findFirst().orElse(null);
+    }
+
+    public FunctionalCase agentMetadata(String id, String project) {
+        FunctionalCase item = functionalCaseMapper.selectByPrimaryKey(id);
+        if (item == null || !Boolean.FALSE.equals(item.getDeleted()) || !project.equals(item.getProjectId()))
+            throw new MSException("用例已变更或无权访问，请重新检索");
+        return item;
+    }
+
     public Map<String, FunctionalCaseDetailDTO> getAgentCaseDetailsForSearch(List<String> caseIds, String projectId) {
         return getAgentCaseDetails(caseIds, projectId, true);
     }
@@ -470,6 +485,7 @@ public class FunctionalCaseService {
         for (FunctionalCase item : cases) {
             FunctionalCaseDetailDTO detail = new FunctionalCaseDetailDTO();
             BeanUtils.copyBean(detail, item);
+            if (ids.size()==1) detail.setStatusSource(manualSource(item));
             FunctionalCaseBlob blob = blobs.get(item.getId());
             if (blob == null) throw new MSException("用例正文不存在，请联系管理员核对数据");
             byte[][] content = {blob.getSteps(), blob.getTextDescription(), blob.getExpectedResult(), blob.getDescription(), blob.getPrerequisite()};
@@ -566,6 +582,7 @@ public class FunctionalCaseService {
         }
         FunctionalCaseDetailDTO functionalCaseDetailDTO = new FunctionalCaseDetailDTO();
         BeanUtils.copyBean(functionalCaseDetailDTO, functionalCase);
+        functionalCaseDetailDTO.setStatusSource(manualSource(functionalCase));
         FunctionalCaseBlob caseBlob = functionalCaseBlobMapper.selectByPrimaryKey(functionalCaseId);
         if(caseBlob==null)throw new MSException("用例正文不存在，请联系管理员核对数据");
         String caseDetailSteps = new String(caseBlob.getSteps() == null ? new byte[0] : caseBlob.getSteps(), StandardCharsets.UTF_8);

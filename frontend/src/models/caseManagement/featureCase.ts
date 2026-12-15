@@ -91,6 +91,7 @@ export interface CaseManagementTable {
   pos: number; // 自定义排序，间隔5000
   versionId: string; // 版本ID
   refId: string; // 指向初始版本ID
+  statusSource?: string;
   lastExecuteResult: string; // 最近的执行结果：未执行/通过/失败/阻塞/跳过
   executeUser?: string;
   executeUserName?: string;

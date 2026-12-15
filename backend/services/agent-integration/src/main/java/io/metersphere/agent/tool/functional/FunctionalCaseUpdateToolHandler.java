@@ -22,7 +22,7 @@ public class FunctionalCaseUpdateToolHandler implements AgentMcpToolHandler {
 
     @Override
     public String description() {
-        return "Edit case definition fields only: name, moduleId, prerequisite, description, tags, steps, customFields, priority. For execution results use execution.contract, evidence.upload, execution.submit; after response loss query metersphere.operation.get with the original requestId.";
+        return "Edit case definition fields only: name, moduleId, prerequisite, description, tags, steps, customFields, priority. For status only use functional.case.status.preview then update. For execution results use execution.contract, evidence.upload, execution.submit; after response loss query metersphere.operation.get with the original requestId.";
     }
 
     @Override

@@ -37,6 +37,12 @@ public class AgentDirectExecutionService {
     @Resource private AgentExecutionReuseAccess reuseAccess;
     @org.springframework.beans.factory.annotation.Value("${agent.personal-execution.writes-enabled:true}")
     private boolean writesEnabled=true;
+    static String aggregate(Set<String> outcomes) {
+        if (outcomes.contains("ERROR")) return "ERROR";
+        if (outcomes.contains("BLOCKED")) return "BLOCKED";
+        return outcomes.contains("SUCCESS") ? "SUCCESS" : "SKIP";
+    }
+
     public void assertWritesEnabled(){if(!writesEnabled)throw new MSException("PERSONAL_EXECUTION_WRITE_DISABLED");}
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int MAX_FILE = 5 * 1024 * 1024;
@@ -60,7 +66,7 @@ public class AgentDirectExecutionService {
         var response=new LinkedHashMap<String,Object>(Map.of("case",source,"contentHash",hash(source),"policyHash",policy.contentHash(),
                 "policy",parse(policy.rulesJson()),"comparison","NONE_AGENT_REPORTED",
                 "validationMode",VALIDATION_MODE,"resultSource","AGENT_REPORTED",
-                "instructions","One case image is sufficient; contentHash, policyHash, stepNum/purpose binding are optional. Cover every original step by its 1-based position at least once. Extra and repeated steps are retained and allowed. Report observed actual and SUCCESS or ERROR; text is not compared with expected. Any ERROR, including repeats or extras, makes the case ERROR. Evidence rules still apply. No task, lease or content reviewer required; structure acceptance does not prove execution."));
+                "instructions","One case image is sufficient; contentHash, policyHash, stepNum/purpose binding are optional. Cover every original step by its 1-based position at least once. Extra and repeated steps are retained and allowed. Report observed actual and SUCCESS, ERROR, BLOCKED or SKIP; text is not compared with expected. Precedence including repeats and extras: ERROR, BLOCKED, SUCCESS, SKIP. Evidence rules still apply. No task, lease or content reviewer required; structure acceptance does not prove execution."));
         response.put("workflow", List.of(
                 Map.of("tool", "metersphere.functional.execution.evidence.upload", "output", "evidenceId"),
                 Map.of("tool", "metersphere.functional.execution.submit", "output", "submissionId"),
@@ -203,7 +209,7 @@ public class AgentDirectExecutionService {
                     requireStepCoverage(steps,source.getSteps().size());
                     var token=AgentTokenContext.get(); long now=System.currentTimeMillis();
                     Set<String> evidenceIds=collectEvidence(args,steps);
-                    List<Map<String,Object>> evidence=new ArrayList<>(); boolean failed=false;
+                    List<Map<String,Object>> evidence=new ArrayList<>(); Set<String> outcomes=new HashSet<>();
                     long totalBytes=0;
                     var orderedIds=new ArrayList<>(new TreeSet<>(evidenceIds));
                     var parameters=new ArrayList<Object>(orderedIds);
@@ -226,8 +232,8 @@ public class AgentDirectExecutionService {
                     }
                     for(JsonNode step:steps) {
                         if(!step.path("actual").isTextual() || step.path("actual").asText().isBlank() || step.path("actual").asText().length()>20000) fail("QUALITY_ASSERTION_INVALID");
-                        if(!step.path("result").isTextual() || !(intentMode?Set.of("SUCCESS","ERROR","BLOCKED","PENDING","SKIP"):Set.of("SUCCESS","ERROR")).contains(step.path("result").asText())) fail("QUALITY_ASSERTION_INVALID");
-                        failed|="ERROR".equals(step.path("result").asText());
+                        if(!step.path("result").isTextual() || !(intentMode?Set.of("SUCCESS","ERROR","BLOCKED","PENDING","SKIP"):Set.of("SUCCESS","ERROR","BLOCKED","SKIP")).contains(step.path("result").asText())) fail("QUALITY_ASSERTION_INVALID");
+                        outcomes.add(step.path("result").asText());
                     }
                     var policy=gate.currentForSubmission();
                     List<AgentExecutionArtifactDTO> artifacts=new ArrayList<>();
@@ -236,7 +242,7 @@ public class AgentDirectExecutionService {
                         artifact.setSizeBytes(((Number)file.get("size_bytes")).longValue()); artifacts.add(artifact);
                     }
                     gate.verifyDirectCaseEvidence(artifacts);
-                    String id=UUID.randomUUID().toString(), result=intentMode?AgentExecutionReuseContract.caseResult(assertionResults.stream().map(a->AgentExecutionReuseContract.text(a,"status")).toList()):failed?"ERROR":"SUCCESS";
+                    String id=UUID.randomUUID().toString(), result=intentMode?AgentExecutionReuseContract.caseResult(assertionResults.stream().map(a->AgentExecutionReuseContract.text(a,"status")).toList()):aggregate(outcomes);
                     var facts=new LinkedHashMap<String,Object>();
                     facts.put("schemaVersion","direct-execution.v2");facts.put("definition",definition(source));facts.put("steps",steps);
                     if(intentMode){facts.put("assertionResults",assertionResults);facts.put("intent",args.get("intent"));facts.put("schemaVersion","intent-execution.v1");}

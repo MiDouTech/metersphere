@@ -141,6 +141,9 @@ public class AgentMcpStreamableService {
     }
 
     private static boolean bypassesGenericIdempotency(String name) {
+        if (java.util.Set.of("metersphere.test_plan.start","metersphere.test_plan.finish","metersphere.test_plan.report.generate",
+                "metersphere.test_plan.assignee.batch","metersphere.case_review.submit").contains(name)) return true;
+        if (name.startsWith("metersphere.functional.case.status.")) return true;
         if(name.startsWith("metersphere.execution_package.") || name.startsWith("metersphere.execution_progress.") || name.startsWith("metersphere.execution_flow.") || name.equals("metersphere.functional.execution.submit_v2"))return true;
         if (name.equals("metersphere.test_asset.governance") || name.equals("metersphere.case_asset.manage")) return true;
         if (java.util.Set.of("metersphere.case_review.linked.preview", "metersphere.case_review.linked.confirm").contains(name)) return true;

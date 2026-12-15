@@ -246,6 +246,10 @@
         functional_case.execute_user,
         functional_case.last_execute_user,
         functional_case.last_execute_time,
+        (SELECT 'MANUAL_ADJUSTMENT' FROM agent_manual_status_current m
+          WHERE m.case_id=functional_case.id AND m.relation_id=''
+          AND m.source_time &lt;=> functional_case.last_execute_time
+          AND m.source_result &lt;=> functional_case.last_execute_result) AS statusSource,
         functional_case.delete_user,
         functional_case.delete_time,
         functional_case.tags,
