@@ -15,6 +15,8 @@ import java.util.*;
 @Component
 public class PersonalOperationGetTool implements AgentMcpToolHandler {
     private static final Map<String,String> OPERATIONS=Map.of(
+        "metersphere.functional.case.status.update","functional.case.status.update",
+        "metersphere.functional.case.status.batch_update","functional.case.status.batch_update",
         "metersphere.functional.execution.evidence.upload","functional.execution.evidence.upload",
         "metersphere.functional.execution.submit","functional.execution.submit",
         "metersphere.functional.execution.evidence.import_url","external.image.execution");
@@ -37,6 +39,11 @@ public class PersonalOperationGetTool implements AgentMcpToolHandler {
         var row=rows.getFirst();
         if(!"SUCCEEDED".equals(row.get("status"))||row.get("response_json")==null)return Map.of("state",Objects.equals(row.get("status"),"RUNNING")?"IN_PROGRESS":"UNKNOWN","retryWithOriginalRequestId",false);
         Map<?,?> result=JSON.parseObject((String)row.get("response_json"),Map.class);
+        if(tool.startsWith("metersphere.functional.case.status.")){
+            if(project.equals(result.get("projectId")) && result.get("caseIds") instanceof List<?> ids && ids.contains(id))
+                return Map.of("state","SUCCEEDED","operationId",result.get("operationId"));
+            return Map.of("state","UNKNOWN","retryWithOriginalRequestId",false);
+        }
         String evidence=Objects.toString(result.get("evidenceId"),null),submission=Objects.toString(result.get("submissionId"),null);
         if(evidence!=null){
             var owner=jdbc.queryForList("SELECT expires_at,submission_id FROM agent_case_evidence WHERE id=? AND project_id=? AND case_id=? AND token_id=?",evidence,project,id,AgentTokenContext.get().getId());

@@ -14,6 +14,8 @@ import java.util.List;
  */
 @Data
 public class FunctionalCaseDetailDTO implements Serializable {
+    private String statusSource;
+
     private java.util.Map<String, String> executionRef;
     private java.util.Map<String, Object> executionFacts;
     private java.util.List<java.util.Map<String, Object>> sourceBindings;

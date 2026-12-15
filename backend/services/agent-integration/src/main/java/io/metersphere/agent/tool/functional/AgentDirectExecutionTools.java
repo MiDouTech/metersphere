@@ -32,10 +32,10 @@ public class AgentDirectExecutionTools {
             public String description(){return switch(action) {
                 case "contract_v2" -> "Read a frozen intent-driven contract. Equivalent paths are allowed while preserving hard conditions and every original-step coverage mapping.";
                 case "submit_v2" -> "Submit current evidence, purpose and assertion-to-step mappings with PASS/FAIL/BLOCKED/NOT_EXECUTED/NOT_APPLICABLE. Preserves unverified verdicts and original case definition; requires frozen contentHash and policyHash.";
-                case "contract" -> "Read case steps, contentHash and policyHash for structure-only direct execution. Agent declares SUCCESS/ERROR; actual text is not compared with expected. Cover every original position; extras and repeats are allowed and retained.";
+                case "contract" -> "Read case steps, contentHash and policyHash for structure-only direct execution. Agent declares SUCCESS/ERROR/BLOCKED/SKIP; actual text is not compared with expected. Cover every original position; extras and repeats are allowed and retained.";
                 case "get" -> "Read an authorized direct execution report with step outcomes, evidence mapping and frozen global policy. Sensitive facts are redacted.";
                 case "evidence.upload" -> "Stage a PNG/JPEG evidence file as base64 (max 5 MiB), at case scope; one image covers all steps; hashes/stepNum/purpose optional. Requires current user case execution and evidence permissions. Not visible until gate passes.";
-                default -> "Validate original-step coverage and evidence structure, then publish Agent-reported results. Extra and repeated positions are retained; any ERROR makes the case ERROR. No expected-text comparison or content reviewer. ACCEPTED/PUBLISHED means structure accepted, not independently verified execution. Requires current user case execution and evidence permissions.";
+                default -> "Validate original-step coverage and evidence structure, then publish Agent-reported results. Extra and repeated positions are retained; precedence ERROR, BLOCKED, SUCCESS, SKIP. No expected-text comparison or content reviewer. ACCEPTED/PUBLISHED means structure accepted, not independently verified execution. Requires current user case execution and evidence permissions.";
             };}
             public String requiredScope(){return read?AgentTokenScope.FUNCTIONAL_READ:AgentTokenScope.FUNCTIONAL_SUBMIT;}
             public Map<String,Object> inputSchema(){
@@ -73,7 +73,7 @@ public class AgentDirectExecutionTools {
                     fields.put("steps",Map.of("type","array","minItems",1,"maxItems",1000,"items",AgentMcpToolSchemas.object(Map.of(
                             "stepNum",Map.of("type","integer","minimum",1,"maximum",1000),
                             "actual",AgentMcpToolSchemas.string(1,20000),
-                            "result",Map.of("type","string","enum",List.of("SUCCESS","ERROR")),
+                            "result",Map.of("type","string","enum",List.of("SUCCESS","ERROR","BLOCKED","SKIP")),
                             "evidenceIds",Map.of("type","array","minItems",0,"maxItems",10,"items",AgentMcpToolSchemas.string(1,64))),
                             List.of("stepNum","actual","result"))));
                 }

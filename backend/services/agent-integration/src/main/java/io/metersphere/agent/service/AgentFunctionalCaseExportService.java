@@ -49,6 +49,11 @@ public class AgentFunctionalCaseExportService {
                 if (detail == null || (item.getProjectId() != null && !item.getProjectId().equals(detail.getProjectId())))
                     throw new io.metersphere.sdk.exception.MSException("用例已变更或无权访问，请重新检索");
                 agentCaseSchemaMapper.enrichDetail(item, detail, warnings);
+                if ("MANUAL_ADJUSTMENT".equals(item.getStatusSource())) {
+                    item.setExecutionRef(null);
+                    item.setExecutionFacts(null);
+                    continue;
+                }
                 if (item.getTestPlanCaseId() != null) {
                     var effective = planCases.getFunctionalCaseDetail(item.getTestPlanCaseId(), SessionUtils.getUserId());
                     item.setExecutionRef(effective.getExecutionRef());

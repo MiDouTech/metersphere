@@ -18,17 +18,28 @@ requireText(
 );
 
 const agentRoutes = read('src/router/routes/modules/agent.ts');
-requireText(agentRoutes, 'adminOnly: true', 'The Agent module must be restricted to system administrators.');
-
+requireText(agentRoutes, "redirect: '/execution/tasks'", 'Legacy Agent routes must redirect to execution.');
+requireText(agentRoutes, 'hideInMenu: true', 'Legacy Agent entries must stay hidden.');
 const assetRoutes = read('src/router/routes/modules/testAsset.ts');
-requireText(assetRoutes, 'adminOnly: true', 'The Test Asset module must be restricted to system administrators.');
-
-const caseRoutes = read('src/router/routes/modules/caseManagement.ts');
-['CASE_MANAGEMENT_CASE_GENERATE', 'CASE_MANAGEMENT_AUTOMATION_EXECUTION'].forEach((routeName) => {
-  const routeStart = caseRoutes.indexOf(`name: CaseManagementRouteEnum.${routeName}`);
-  const routeEnd = caseRoutes.indexOf('\n    },', routeStart);
-  const routeSource = routeStart >= 0 ? caseRoutes.slice(routeStart, routeEnd) : '';
-  requireText(routeSource, 'adminOnly: true', `${routeName} must be restricted to system administrators.`);
+requireText(assetRoutes, 'roles: readRoles', 'Test assets require resource permissions.');
+['BUSINESS_ASSET:READ', 'CASE_ASSET:READ', 'PROJECT_ENVIRONMENT:READ'].forEach((role) => {
+  requireText(assetRoutes, role, `Missing asset permission ${role}`);
+});
+[
+  [
+    'caseManagement',
+    'CASE_MANAGEMENT_CASE_GENERATE',
+    'redirect: { name: CaseManagementRouteEnum.CASE_MANAGEMENT_CASE, query: {} }',
+  ],
+  ['execution', 'CASE_MANAGEMENT_AUTOMATION_EXECUTION', "roles: ['AI_EXECUTION:READ']"],
+].forEach(([file, name, roles]) => {
+  const routes = read(`src/router/routes/modules/${file}.ts`);
+  const start = routes.indexOf(`name: CaseManagementRouteEnum.${name}`);
+  requireText(
+    start < 0 ? '' : routes.slice(start, routes.indexOf('\n    },', start)),
+    roles,
+    `${name} permissions changed`
+  );
 });
 
 const drawer = read('src/views/case-management/components/addDefectDrawer/index.vue');

@@ -204,7 +204,7 @@ public class AgentMcpMaintenanceService {
         return response;
     }
 
-    private TestPlan lockEditablePlan(String projectId, String testPlanId, String permission) {
+    TestPlan lockEditablePlan(String projectId, String testPlanId, String permission) {
         TestPlan authorized = requirePlan(projectId, testPlanId, permission);
         jdbcTemplate.queryForObject("SELECT id FROM test_plan WHERE id=? FOR UPDATE", String.class, authorized.getId());
         TestPlan plan = requirePlan(projectId, testPlanId, permission);

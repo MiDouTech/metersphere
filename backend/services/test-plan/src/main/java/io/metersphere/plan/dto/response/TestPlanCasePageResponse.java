@@ -14,6 +14,8 @@ import java.util.List;
  */
 @Data
 public class TestPlanCasePageResponse implements Serializable {
+    private String statusSource;
+
     @Serial
     private static final long serialVersionUID = 1L;
 

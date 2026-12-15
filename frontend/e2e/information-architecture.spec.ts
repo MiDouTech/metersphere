@@ -55,7 +55,9 @@ test.beforeEach(async ({ page }) => {
     }
     const pathname = requestPath.replace(/^\/(?:front|api)/, '');
     let data: unknown = [];
-    if (pathname === '/project/page' || pathname === '/project/case-asset/page') {
+    if (pathname === '/case-asset/catalog/page' || pathname === '/case-asset/case/page') {
+      data = { list: [], total: 0 };
+    } else if (pathname === '/project/page') {
       data = { list: [project], total: 1 };
     } else if (pathname === '/functional/case/asset/page') {
       data = { list: [], total: 0 };
@@ -88,7 +90,7 @@ async function openAuthenticated(page: Page, path: string) {
   );
 }
 
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 
 test('无当前项目时仍可进入项目管理，并展示完整项目列表字段与操作', async ({ page }) => {
   const responsePromise = page.waitForResponse(
@@ -111,15 +113,17 @@ test('无当前项目时仍可进入项目管理，并展示完整项目列表�
   ).toBeVisible();
 });
 
-test('用例资产仅调用具备用例权限交集的项目分页接口，并保留可进入的系统空页', async ({ page }) => {
+test('用例资产读取独立用例目录，并可切换到系统目录', async ({ page }) => {
   const requestedPaths: string[] = [];
   page.on('request', (request) => requestedPaths.push(new URL(request.url()).pathname));
   await openAuthenticated(page, '/#/test-assets/cases/project');
-  await expect.poll(() => requestedPaths.some((path) => path.endsWith('/project/case-asset/page'))).toBeTruthy();
+  await expect.poll(() => requestedPaths.some((path) => path.endsWith('/case-asset/catalog/page'))).toBeTruthy();
   expect(requestedPaths.some((path) => path.endsWith('/project/page'))).toBeFalsy();
-  await expect(page.getByText('项目', { exact: true })).toBeVisible();
+  expect(requestedPaths.some((path) => path.endsWith('/project/case-asset/page'))).toBeFalsy();
+  await expect(page.getByText('暂无用例项目', { exact: true })).toBeVisible();
   await page.goto('/#/test-assets/cases/system');
-  await expect(page.getByText('系统级用例资产暂未开放', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '系统目录' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: '业务系统和模块' })).toBeVisible();
 });
 
 test('权限控制只暴露角色入口，角色表头完整且管理员不可修改', async ({ page }) => {
@@ -136,9 +140,10 @@ test('个人接入仅保留一套导航，旧 Agent 地址转到同一 Token 维
   await page.setViewportSize({ width: 1920, height: 1080 });
   await openAuthenticated(page, '/#/agent/access');
   await expect(page).toHaveURL(/\/setting\/personal-access\/access/);
-  await expect(page.locator('.center-side .arco-menu-item').filter({ hasText: '个人接入', visible: true })).toHaveCount(
-    1
-  );
+  const personal = page.locator('.ms-personal-page-window');
+  await expect(personal.getByText('个人中心', { exact: true })).toBeVisible();
+  await expect(personal.getByText('Agent配置', { exact: true })).toHaveCount(1);
+  await expect(page.getByText('个人接入', { exact: true })).toHaveCount(0);
   await expect(page.getByText('接入配置', { exact: true })).toHaveCount(0);
   await expect(page.getByText('我的 Agent Token', { exact: true }).first()).toBeVisible();
   await expect(

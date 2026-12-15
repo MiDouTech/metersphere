@@ -1150,9 +1150,9 @@
                COALESCE(fc.case_count, 0) AS associatedCaseCount
         FROM test_plan tp
         LEFT JOIN (
-            SELECT test_plan_id, COUNT(1) AS case_count
-            FROM test_plan_functional_case
-            GROUP BY test_plan_id
+            SELECT r.test_plan_id, COUNT(1) AS case_count
+            FROM plan_functional_case_effective r JOIN functional_case c ON c.id=r.functional_case_id AND c.deleted=0 JOIN project pr ON pr.id=c.project_id JOIN project_version pv ON pv.id=c.version_id JOIN test_plan_collection tc ON tc.id=r.test_plan_collection_id
+            GROUP BY r.test_plan_id
         ) fc ON fc.test_plan_id = tp.id
         <include refid="planSearchWhere"/>
         ORDER BY

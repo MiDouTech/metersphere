@@ -4,6 +4,11 @@ import { searchFunctionalCasesInputSchema } from "./searchFunctionalCases.js";
 
 const id = z.string().min(1).max(128);
 const requestId = z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/);
+const target = {caseId:id, testPlanId:id.optional(), testPlanCaseId:id.optional()};
+const targets = z.array(z.object(target).strict()).min(1).max(50);
+const status = z.enum(["PENDING","SUCCESS","ERROR","BLOCKED","SKIP"]);
+const adjustment = {projectId:id, status, requestId, reason:z.string().trim().min(1).max(500),
+  expectedStatusVersion:z.string().length(64), confirm:z.literal(true)};
 const resource = { projectId: id, caseId: id };
 const moduleResource = { projectId: id, moduleId: id };
 const version = z.number().int().nonnegative();
@@ -13,7 +18,29 @@ const tool = (name: string, description: string, inputSchema: z.ZodRawShape) => 
 });
 
 export const caseLibraryTools = [
-  tool("metersphere.operation.get","Find personal execution upload/submit state after a lost response. NOT_FOUND does not prove no execution; reuse the original requestId.",{...resource,requestId,toolName:z.enum(["metersphere.functional.execution.evidence.upload","metersphere.functional.execution.submit","metersphere.functional.execution.evidence.import_url"])}),
+  tool("metersphere.test_plan.finish","Verify calculated completion and generate a closing report. Does not archive or force completion.",{projectId:id,testPlanId:id,requestId,confirm:z.literal(true)}),
+  tool("metersphere.asset.dependency.graph","Read one hop of authorized asset dependencies. Follow hasMore for more edges.",{projectId:id,assetType:id,assetId:id,page:z.number().int().min(1).max(100).optional()}),
+  tool("metersphere.asset.duplicate.search","Scan a page of published assets for identical hashes or names. Follow hasMore even for empty pages.",{projectId:id,assetType:id,assetId:id,page:z.number().int().min(1).max(100).optional()}),
+  tool("metersphere.asset.health.check","Inspect metadata and unresolved references on this page. Unresolved can mean missing or inaccessible.",{projectId:id,assetType:id,assetId:id,page:z.number().int().min(1).max(100).optional()}),
+  tool("metersphere.case_review.submit","Submit a PASS or UN_PASS review with a plain text comment.",{projectId:id,requestId:id,reviewId:id,caseId:id,confirm:z.literal(true),status:z.enum(["PASS","UN_PASS"]),comment:z.string().min(1).max(2000)}),
+  tool("metersphere.test_plan.assignee.batch","Assign selected plan functional case relation IDs to one project member.",{projectId:id,requestId:id,testPlanId:id,userId:id,confirm:z.literal(true),testPlanCaseIds:z.array(id).min(1).max(100)}),
+  tool("metersphere.test_plan.report.generate","Generate the current plan report with default layout.",{projectId:id,requestId:id,testPlanId:id,confirm:z.literal(true)}),
+  tool("metersphere.test_plan.start","Start serial plan execution and return report ID. This can run linked tests.",{projectId:id,requestId:id,testPlanId:id,confirm:z.literal(true)}),
+  tool("metersphere.project.members.list","List project members without contact details.",{projectId:id,page:z.number().int().min(1).max(10000).optional()}),
+  tool("metersphere.project.version.list","List project versions.",{projectId:id,page:z.number().int().min(1).max(10000).optional()}),
+  tool("metersphere.project.permissions.get","Inspect current user permissions for cases, reviews, plans, members and versions.",{projectId:id}),
+  tool("metersphere.test_plan.progress","Count functional plan outcomes, including manual adjustments.",{projectId:id,testPlanId:id}),
+  tool("metersphere.test_plan.failed.cases","List failed and blocked functional cases in a plan.",{projectId:id,testPlanId:id,page:z.number().int().min(1).max(10000).optional()}),
+  tool("metersphere.test_plan.report.get","Read a plan report summary and pass rate.",{projectId:id,testPlanId:id,reportId:id}),
+  tool("metersphere.asset.catalog.search","Search published assets. Supply sourceProjectId or legacy projectId, assetTypes and optional limit (1-100).",{
+    sourceProjectId:id.optional(), projectId:id.optional(), assetTypes:z.array(z.enum(["CASE","DOCUMENT","PLAN","DATASET","ENVIRONMENT","PAGE_OBJECT","BUSINESS_FLOW","COMMON_STEP","API_DEFINITION","EVIDENCE","BUG"])).min(1).max(11).refine(v=>new Set(v).size===v.length),
+    keyword:z.string().optional(),status:z.literal("PUBLISHED").optional(),updatedAfter:version.optional(),cursor:z.string().optional(),limit:z.number().int().min(1).max(100).optional()
+  }),
+  tool("metersphere.functional.case.status.preview","Preview one or more case adjustments and affected plans. Use returned statusVersion for the same ordered targets and status.",{projectId:id, targets, status}),
+  tool("metersphere.functional.case.status.update","Adjust one case status after preview. No evidence or execution is created. Supply both plan IDs to target a relation.",{...adjustment,...target}),
+  tool("metersphere.functional.case.status.batch_update","Atomically adjust up to 50 cases after preview.",{...adjustment,targets}),
+  tool("metersphere.functional.case.status.history","List manual adjustments for a case or plan relation.",{projectId:id,...target,page:z.number().int().positive().max(10000).optional()}),
+  tool("metersphere.operation.get","Find personal execution upload/submit state after a lost response. NOT_FOUND does not prove no execution; reuse the original requestId.",{...resource,requestId,toolName:z.enum(["metersphere.functional.case.status.update","metersphere.functional.case.status.batch_update","metersphere.functional.execution.evidence.upload","metersphere.functional.execution.submit","metersphere.functional.execution.evidence.import_url"])}),
   tool("metersphere.functional.attachment.import_url", "Download a public PNG/JPEG URL (max 5 MiB) and persist it in the case attachment area. Same requestId replays safely, even if the source expires.", { ...resource, url:z.string().url().max(8192), requestId, fileName:z.string().min(1).max(200).optional() }),
   tool("metersphere.bug.attachment.import_url", "Download a public PNG/JPEG URL (max 5 MiB) and persist it in the bug attachment area; requires current user bug update permission.", { projectId:id, bugId:id, url:z.string().url().max(8192), requestId, fileName:z.string().min(1).max(200).optional() }),
   tool("metersphere.functional.execution.evidence.import_url", "Stage PNG/JPEG evidence from a public URL (max 5 MiB). Requires current user case execution and evidence permissions. Visible only after execution.submit passes the existing gate.", { ...resource, url:z.string().url().max(8192), requestId, contentHash:z.string().length(64).optional(), stepNum:z.number().int().min(1).max(1000).optional(), purpose:z.enum(["BEFORE_STEP","AFTER_STEP"]).optional(), fileName:z.string().min(1).max(200).optional() }),
@@ -47,12 +74,12 @@ export const caseLibraryTools = [
     snapshotId: id, current: z.number().int().positive().optional(), pageSize: z.number().int().min(1).max(100).optional(),
   }),
   tool("metersphere.functional.snapshot.release", "Release your temporary extraction snapshot without deleting cases.", { snapshotId: id }),
-  tool("metersphere.functional.execution.contract", "Read case steps, contentHash and global policyHash. Structure-only direct execution: Agent reports SUCCESS/ERROR; no expected-text comparison. Original positions must all be covered; extra and repeated positions are retained.", resource),
+  tool("metersphere.functional.execution.contract", "Read case steps, contentHash and global policyHash. Structure-only direct execution: Agent reports SUCCESS/ERROR/BLOCKED/SKIP; no expected-text comparison. Original positions must all be covered; extra and repeated positions are retained.", resource),
   tool("metersphere.functional.execution.get", "Read step outcomes, evidence mapping and the frozen global policy of a submitted execution.", { ...resource, submissionId: id }),
   tool("metersphere.functional.execution.evidence.upload", "Stage base64-encoded PNG/JPEG case evidence (max 5 MiB): one image covers all steps; legacy hash/step fields are optional. Requires current user case execution and evidence permissions; published only after submit passes the gate.", { ...resource, contentHash: z.string().length(64).optional(), stepNum: z.number().int().min(1).max(1000).optional(), purpose: z.enum(["BEFORE_STEP", "AFTER_STEP"]).optional(), fileName: z.string().min(1).max(200), contentType: z.enum(["image/png", "image/jpeg"]), base64: z.string().min(1).max(6990508), requestId }),
-  tool("metersphere.functional.execution.submit", "Validate original-step coverage and evidence structure; retain extra/repeated positions. Agent reports SUCCESS/ERROR without expected-text comparison or content review. Any ERROR makes the case ERROR. ACCEPTED/PUBLISHED means structure accepted, not execution verified. Same requestId retries safely.", {
+  tool("metersphere.functional.execution.submit", "Validate original-step coverage and evidence structure; retain extra/repeated positions. Agent reports SUCCESS/ERROR/BLOCKED/SKIP without expected-text comparison or content review. Precedence ERROR, BLOCKED, SUCCESS, SKIP. ACCEPTED/PUBLISHED means structure accepted, not execution verified. Same requestId retries safely.", {
     ...resource, sessionId: id.optional(), contentHash: z.string().length(64).optional(), policyHash: z.string().length(64).optional(), requestId, evidenceIds: z.array(id).min(1).max(10).optional(),
-    steps: z.array(z.object({ stepNum: z.number().int().min(1).max(1000), actual: z.string().min(1).max(20000), result: z.enum(["SUCCESS", "ERROR"]), evidenceIds: z.array(id).max(10).optional() }).strict()).min(1).max(1000),
+    steps: z.array(z.object({ stepNum: z.number().int().min(1).max(1000), actual: z.string().min(1).max(20000), result: z.enum(["SUCCESS", "ERROR", "BLOCKED", "SKIP"]), evidenceIds: z.array(id).max(10).optional() }).strict()).min(1).max(1000),
   }),
   tool("metersphere.functional.comment.update", "Edit your own comment text with version checking. Requires the current user role permission for comment editing; preserves replies and attachments.", {
     ...resource, commentId: id, content: z.string().min(1).max(20000), expectedUpdateTime: version, requestId,
@@ -70,7 +97,7 @@ export const caseLibraryTools = [
   }),
   tool("metersphere.functional.attachment.read","Read a published PNG/JPEG as MCP image content (max 5 MiB), including retained submission evidence.",{...resource,fileId:id,submissionId:id.optional()}),
   tool("metersphere.functional.attachments.list", "Read case attachment metadata. Execution artifacts are a separate resource.", resource),
-  tool("metersphere.functional.case.update", "Update selected case fields using the current updateTime. For results use execution.contract → evidence.upload → execution.submit. After response loss query operation.get with the original requestId.", {
+  tool("metersphere.functional.case.update", "Update selected case fields using the current updateTime. For status only use functional.case.status.preview then update. For results use execution.contract → evidence.upload → execution.submit. After response loss query operation.get with the original requestId.", {
     ...resource, expectedUpdateTime: version, requestId, reason: z.string().max(2000).optional(),
     patch: z.object({ name: z.string().min(1).max(255).optional(), moduleId: z.string().nullable().optional(), prerequisite: z.string().nullable().optional(), description: z.string().nullable().optional(), tags: z.array(z.string()).nullable().optional(), steps: z.array(z.object({id:z.string().nullable().optional(),num:z.number().int().nullable().optional(),desc:z.string().nullable().optional(),expected:z.string().nullable().optional(),actualResult:z.string().nullable().optional(),executeResult:z.string().nullable().optional()}).strict()).nullable().optional(), customFields: z.record(z.unknown()).nullable().optional(), priority: z.string().nullable().optional() }).strict().refine(value => Object.keys(value).length > 0, "patch must not be empty"),
   }),
