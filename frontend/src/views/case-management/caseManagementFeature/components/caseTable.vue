@@ -262,6 +262,7 @@
               <span>{{ statusIconMap[record.reviewStatus]?.statusText || '' }} </span>
             </template>
             <template #lastExecuteResult="{ record }">
+              <a-tag v-if="record.statusSource === 'MANUAL_ADJUSTMENT'" size="small" color="orange">手动调整</a-tag>
               <a-select
                 v-model:model-value="record.lastExecuteResult"
                 class="inline-edit-select w-full"

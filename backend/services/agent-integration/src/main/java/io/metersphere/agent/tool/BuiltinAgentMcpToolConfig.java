@@ -156,9 +156,9 @@ public class BuiltinAgentMcpToolConfig {
 
     @Bean
     public AgentMcpToolHandler assetCatalogSearchTool(io.metersphere.agent.service.GlobalAssetCatalogService service) {
-        return tool("metersphere.asset.catalog.search","Search organization-global published asset metadata over authorized sources. sourceProjectId (legacy projectId) selects organization context and Token whitelist only.",AgentTokenScope.AI_ASSET_READ,true,
+        return tool("metersphere.asset.catalog.search","Search published assets. Required assetTypes (e.g. [\"CASE\"]); use limit (1-100), not pageSize. sourceProjectId (legacy projectId) selects organization context and Token whitelist only.",AgentTokenScope.AI_ASSET_READ,true,
                 globalAssetSchema(objectSchema(Map.of("projectId",stringSchema(),"assetTypes",Map.of("type","array","minItems",1,"maxItems",11,"uniqueItems",true,"items",Map.of("type","string","enum",List.of("CASE","DOCUMENT","PLAN","DATASET","ENVIRONMENT","PAGE_OBJECT","BUSINESS_FLOW","COMMON_STEP","API_DEFINITION","EVIDENCE","BUG"))),"keyword",stringSchema(),"status",Map.of("type","string","enum",List.of("PUBLISHED")),"updatedAfter",Map.of("type","integer","minimum",0),"cursor",stringSchema(),"limit",Map.of("type","integer","minimum",1,"maximum",100)),List.of("projectId","assetTypes"))),
-                args->pageResponse(service.searchByTypes(requiredString(globalAssetContext(args),"projectId"),stringList(args,"assetTypes"),(String)args.get("keyword"),(String)args.get("status"),optionalLong(args,"updatedAfter"),cursorPage(args),optionalInt(args,"limit",20))));
+                args->pageResponse(service.searchByTypes(catalogProject(args),stringList(args,"assetTypes"),(String)args.get("keyword"),(String)args.get("status"),optionalLong(args,"updatedAfter"),cursorPage(args),optionalInt(args,"limit",20))));
     }
     @Bean public AgentMcpToolHandler assetGetTool(io.metersphere.agent.service.GlobalAssetCatalogService service){return tool("metersphere.asset.get","Get test-asset metadata or one immutable version.",AgentTokenScope.AI_ASSET_READ,true,globalAssetSchema(objectSchema(Map.of("projectId",stringSchema(),"assetType",stringSchema(),"assetId",stringSchema(),"versionId",stringSchema()),List.of("projectId","assetType","assetId"))),args->{String projectId=requiredString(globalAssetContext(args),"projectId"),assetType=requiredString(args,"assetType"),assetId=requiredString(args,"assetId"),versionId=(String)args.get("versionId");if(StringUtils.isBlank(versionId))return service.detail(projectId,assetType,assetId);var version=service.version(projectId,versionId);if(!assetType.equalsIgnoreCase(version.getAssetType())||!assetId.equals(version.getAssetId()))throw new MSException("ASSET_VERSION_MISMATCH");return version;});}
     @Bean public AgentMcpToolHandler assetVersionGetTool(io.metersphere.agent.service.GlobalAssetCatalogService service){return tool("metersphere.asset.version.get","Get one immutable asset version.",AgentTokenScope.AI_ASSET_READ,true,globalAssetSchema(objectSchema(Map.of("projectId",stringSchema(),"versionId",stringSchema()),List.of("projectId","versionId"))),args->service.version(requiredString(globalAssetContext(args),"projectId"),requiredString(args,"versionId")));}
@@ -186,7 +186,7 @@ public class BuiltinAgentMcpToolConfig {
                 args -> {
                     boolean includeSteps = !args.containsKey("includeSteps")
                             || BooleanUtils.toBoolean(String.valueOf(args.get("includeSteps")));
-                    return service.getById(requiredString(args, "caseId"), includeSteps, (String) args.get("testPlanId"));
+                    return service.getReadableById(requiredString(args, "caseId"), includeSteps, (String) args.get("testPlanId"));
                 });
     }
 
@@ -783,6 +783,18 @@ public class BuiltinAgentMcpToolConfig {
   }
 
   @SuppressWarnings("unchecked")
+  private static String catalogProject(Map<String,Object> args) {
+      if (!(args.get("assetTypes") instanceof List<?> types) || types.isEmpty() || types.size()>11
+              || new java.util.HashSet<>(types).size()!=types.size()
+              || types.stream().anyMatch(value -> !(value instanceof String type) ||
+                  !List.of("CASE","DOCUMENT","PLAN","DATASET","ENVIRONMENT","PAGE_OBJECT","BUSINESS_FLOW","COMMON_STEP","API_DEFINITION","EVIDENCE","BUG").contains(type)))
+          throw new MSException("ASSET_CATALOG_TYPES_INVALID");
+      if (args.containsKey("pageSize") || !(args.getOrDefault("limit",20) instanceof Number limit)
+              || limit.doubleValue()!=limit.intValue() || limit.intValue()<1 || limit.intValue()>100)
+          throw new MSException("ASSET_CATALOG_LIMIT_INVALID");
+      return requiredString(globalAssetContext(args),"projectId");
+  }
+
   private static Map<String, Object> globalAssetSchema(Map<String, Object> original) {
     var schema = new LinkedHashMap<>(original);
     var properties = new LinkedHashMap<>((Map<String, Object>) original.get("properties"));
@@ -987,5 +999,75 @@ public class BuiltinAgentMcpToolConfig {
             return defaultValue;
         }
         return BooleanUtils.toBoolean(String.valueOf(value));
+    }
+    @Bean public AgentMcpToolHandler inspectproject_members_list(io.metersphere.agent.service.AgentProjectInspectionService service) {
+        return tool("metersphere.project.members.list","List project members without contact details.",AgentTokenScope.PROJECT_READ,true,
+            objectSchema(Map.of("projectId",stringSchema(),"page",Map.of("type","integer","minimum",1,"maximum",10000)),List.of("projectId")),
+            args -> service.inspect("project.members.list",args));
+    }
+    @Bean public AgentMcpToolHandler inspectproject_version_list(io.metersphere.agent.service.AgentProjectInspectionService service) {
+        return tool("metersphere.project.version.list","List project versions.",AgentTokenScope.PROJECT_READ,true,
+            objectSchema(Map.of("projectId",stringSchema(),"page",Map.of("type","integer","minimum",1,"maximum",10000)),List.of("projectId")),
+            args -> service.inspect("project.version.list",args));
+    }
+    @Bean public AgentMcpToolHandler inspectproject_permissions_get(io.metersphere.agent.service.AgentProjectInspectionService service) {
+        return tool("metersphere.project.permissions.get","Inspect current user permissions for cases, reviews, plans, members and versions.",AgentTokenScope.PROJECT_READ,true,
+            objectSchema(Map.of("projectId",stringSchema()),List.of("projectId")),
+            args -> service.inspect("project.permissions.get",args));
+    }
+    @Bean public AgentMcpToolHandler inspecttest_plan_progress(io.metersphere.agent.service.AgentProjectInspectionService service) {
+        return tool("metersphere.test_plan.progress","Count functional plan outcomes, including manual adjustments.",AgentTokenScope.PLAN_READ,true,
+            objectSchema(Map.of("projectId",stringSchema(),"testPlanId",stringSchema()),List.of("projectId","testPlanId")),
+            args -> service.inspect("test_plan.progress",args));
+    }
+    @Bean public AgentMcpToolHandler inspecttest_plan_failed_cases(io.metersphere.agent.service.AgentProjectInspectionService service) {
+        return tool("metersphere.test_plan.failed.cases","List failed and blocked functional cases in a plan.",AgentTokenScope.PLAN_READ,true,
+            objectSchema(Map.of("projectId",stringSchema(),"testPlanId",stringSchema(),"page",Map.of("type","integer","minimum",1,"maximum",10000)),List.of("projectId","testPlanId")),
+            args -> service.inspect("test_plan.failed.cases",args));
+    }
+    @Bean public AgentMcpToolHandler inspecttest_plan_report_get(io.metersphere.agent.service.AgentProjectInspectionService service) {
+        return tool("metersphere.test_plan.report.get","Read a plan report summary and pass rate.",AgentTokenScope.PLAN_READ,true,
+            objectSchema(Map.of("projectId",stringSchema(),"testPlanId",stringSchema(),"reportId",stringSchema()),List.of("projectId","testPlanId","reportId")),
+            args -> service.inspect("test_plan.report.get",args));
+    }
+    @Bean public AgentMcpToolHandler actiontest_plan_start(io.metersphere.agent.service.AgentPlanActions service) {
+        return tool("metersphere.test_plan.start","Start serial plan execution and return report ID. This can run linked tests.",AgentTokenScope.PLAN_WRITE,false,
+            objectSchema(Map.of("projectId",stringSchema(),"requestId",stringSchema(),"testPlanId",stringSchema(),"confirm",Map.of("type","boolean","enum",List.of(true))),List.of("projectId","requestId","testPlanId","confirm")),
+            args -> service.execute("test_plan.start",args));
+    }
+    @Bean public AgentMcpToolHandler actiontest_plan_report_generate(io.metersphere.agent.service.AgentPlanActions service) {
+        return tool("metersphere.test_plan.report.generate","Generate the current plan report with default layout.",AgentTokenScope.PLAN_WRITE,false,
+            objectSchema(Map.of("projectId",stringSchema(),"requestId",stringSchema(),"testPlanId",stringSchema(),"confirm",Map.of("type","boolean","enum",List.of(true))),List.of("projectId","requestId","testPlanId","confirm")),
+            args -> service.execute("test_plan.report.generate",args));
+    }
+    @Bean public AgentMcpToolHandler actiontest_plan_assignee_batch(io.metersphere.agent.service.AgentPlanActions service) {
+        return tool("metersphere.test_plan.assignee.batch","Assign selected plan functional case relation IDs to one project member.",AgentTokenScope.PLAN_WRITE,false,
+            objectSchema(Map.of("projectId",stringSchema(),"requestId",stringSchema(),"testPlanId",stringSchema(),"userId",stringSchema(),"confirm",Map.of("type","boolean","enum",List.of(true)),"testPlanCaseIds",Map.of("type","array","items",stringSchema(),"minItems",1,"maxItems",100,"uniqueItems",true)),List.of("projectId","requestId","testPlanId","userId","confirm","testPlanCaseIds")),
+            args -> service.execute("test_plan.assignee.batch",args));
+    }
+    @Bean public AgentMcpToolHandler actioncase_review_submit(io.metersphere.agent.service.AgentPlanActions service) {
+        return tool("metersphere.case_review.submit","Submit a PASS or UN_PASS review with a plain text comment.",AgentTokenScope.REVIEW_WRITE,false,
+            objectSchema(Map.of("projectId",stringSchema(),"requestId",stringSchema(),"reviewId",stringSchema(),"caseId",stringSchema(),"confirm",Map.of("type","boolean","enum",List.of(true)),"status",Map.of("type","string","enum",List.of("PASS","UN_PASS")),"comment",AgentMcpToolSchemas.string(1,2000)),List.of("projectId","requestId","reviewId","caseId","confirm","status","comment")),
+            args -> service.execute("case_review.submit",args));
+    }
+    @Bean public AgentMcpToolHandler inspectasset_health_check(io.metersphere.agent.service.AgentProjectInspectionService service) {
+        return tool("metersphere.asset.health.check","Inspect metadata and unresolved references on this page. Unresolved can mean missing or inaccessible.",AgentTokenScope.AI_ASSET_READ,true,
+            objectSchema(Map.of("projectId",stringSchema(),"assetType",stringSchema(),"assetId",stringSchema(),"page",Map.of("type","integer","minimum",1,"maximum",100)),List.of("projectId","assetType","assetId")),
+            args -> service.inspect("asset.health.check",args));
+    }
+    @Bean public AgentMcpToolHandler inspectasset_duplicate_search(io.metersphere.agent.service.AgentProjectInspectionService service) {
+        return tool("metersphere.asset.duplicate.search","Scan a page of published assets for identical hashes or names. Follow hasMore even for empty pages.",AgentTokenScope.AI_ASSET_READ,true,
+            objectSchema(Map.of("projectId",stringSchema(),"assetType",stringSchema(),"assetId",stringSchema(),"page",Map.of("type","integer","minimum",1,"maximum",100)),List.of("projectId","assetType","assetId")),
+            args -> service.inspect("asset.duplicate.search",args));
+    }
+    @Bean public AgentMcpToolHandler inspectasset_dependency_graph(io.metersphere.agent.service.AgentProjectInspectionService service) {
+        return tool("metersphere.asset.dependency.graph","Read one hop of authorized asset dependencies. Follow hasMore for more edges.",AgentTokenScope.AI_ASSET_READ,true,
+            objectSchema(Map.of("projectId",stringSchema(),"assetType",stringSchema(),"assetId",stringSchema(),"page",Map.of("type","integer","minimum",1,"maximum",100)),List.of("projectId","assetType","assetId")),
+            args -> service.inspect("asset.dependency.graph",args));
+    }
+    @Bean public AgentMcpToolHandler finishPlanWithReport(io.metersphere.agent.service.AgentPlanActions service) {
+        return tool("metersphere.test_plan.finish","Verify calculated completion and generate a closing report. Does not archive or force completion.",AgentTokenScope.PLAN_WRITE,false,
+            objectSchema(Map.of("projectId",stringSchema(),"testPlanId",stringSchema(),"requestId",stringSchema(),"confirm",Map.of("type","boolean","enum",List.of(true))),List.of("projectId","testPlanId","requestId","confirm")),
+            args -> service.execute("test_plan.finish",args));
     }
 }

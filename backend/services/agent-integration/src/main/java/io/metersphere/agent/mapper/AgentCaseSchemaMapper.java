@@ -40,6 +40,7 @@ public class AgentCaseSchemaMapper {
         target.setCaseEditType(source.getCaseEditType());
         target.setTags(source.getTags());
         target.setPriority(extractPriority(source.getCustomFields(), null));
+        target.setStatusSource(source.getStatusSource());
         target.setLastExecuteResult(source.getLastExecuteResult());
         target.setLastExecuteUser(source.getLastExecuteUser());
         target.setLastExecuteUserName(source.getLastExecuteUserName());
@@ -61,6 +62,7 @@ public class AgentCaseSchemaMapper {
         target.setPriority(extractPriority(source.getCustomFields(), null));
         target.setTestPlanId(source.getTestPlanId());
         target.setTestPlanCaseId(source.getId());
+        target.setStatusSource(source.getStatusSource());
         target.setLastExecuteResult(source.getLastExecResult());
         target.setLastExecuteUser(source.getLastExecuteUser());
         target.setLastExecuteUserName(source.getLastExecuteUserName());
@@ -84,6 +86,7 @@ public class AgentCaseSchemaMapper {
         target.setPrerequisite(detail.getPrerequisite());
         target.setPriority(StringUtils.defaultIfBlank(detail.getFunctionalPriority(), target.getPriority()));
         if (StringUtils.isBlank(target.getLastExecuteResult())) {
+            target.setStatusSource(detail.getStatusSource());
             target.setLastExecuteResult(detail.getLastExecuteResult());
         }
         target.setSteps(buildSteps(detail, warnings));

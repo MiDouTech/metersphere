@@ -95,6 +95,34 @@ public class AgentFunctionalCaseSearchService {
         return response;
     }
 
+    public AgentCaseDTO getReadableById(String caseId, boolean includeSteps, String testPlanId) {
+        try {
+            return getById(caseId, includeSteps, testPlanId);
+        } catch (RuntimeException failure) {
+            Throwable cause = failure;
+            for (int i=0; cause!=null && i<16; i++,cause=cause.getCause()) {
+                if (!(cause instanceof io.metersphere.sdk.util.FunctionalCaseBlobCodec.BodyFormatException)) continue;
+                String project = access.caseProject(caseId,null,PermissionConstants.FUNCTIONAL_CASE_READ,false,AgentTokenScope.FUNCTIONAL_READ);
+                if (StringUtils.isNotBlank(testPlanId)) access.plan(project,testPlanId);
+                var summary = functionalCaseService.agentMetadata(caseId,project);
+                var item = new AgentCaseDTO();
+                item.setProjectId(project);
+                item.setCaseId(caseId);
+                item.setName(summary.getName());
+                item.setNum(summary.getNum());
+                item.setLastExecuteResult(summary.getLastExecuteResult());
+                item.setSteps(null);
+                item.setContentError("CASE_BODY_INVALID");
+                item.setContentErrorTraceId(org.slf4j.MDC.get("traceId"));
+                org.slf4j.LoggerFactory.getLogger(getClass()).warn(
+                        "event=case_detail stage=decode category=CASE_BODY_INVALID root=BodyFormatException traceId={}",
+                        item.getContentErrorTraceId());
+                return item;
+            }
+            throw failure;
+        }
+    }
+
     public AgentCaseDTO getById(String caseId, boolean includeSteps, String testPlanId) {
         String projectId = access.caseProject(caseId, null, PermissionConstants.FUNCTIONAL_CASE_READ, false, AgentTokenScope.FUNCTIONAL_READ);
         if (StringUtils.isNotBlank(testPlanId)) access.plan(projectId, testPlanId);
@@ -115,6 +143,10 @@ public class AgentFunctionalCaseSearchService {
             agentCase.setSteps(new ArrayList<>());
         } else {
             agentFunctionalCaseExportService.enrichWithSteps(List.of(agentCase), warnings);
+        }
+        if ("MANUAL_ADJUSTMENT".equals(agentCase.getStatusSource())) {
+            agentCase.setExecutionFacts(null);
+            agentCase.setExecutionRef(null);
         }
         return agentCase;
     }
@@ -203,6 +235,7 @@ public class AgentFunctionalCaseSearchService {
                 .ifPresent(item -> {
                     agentCase.setTestPlanCaseId(item.getId());
                     agentCase.setTestPlanId(testPlanId);
+                    agentCase.setStatusSource(item.getStatusSource());
                     agentCase.setLastExecuteResult(item.getLastExecResult());
                     agentCase.setLastExecuteUser(item.getLastExecuteUser());
                     agentCase.setLastExecuteUserName(item.getLastExecuteUserName());

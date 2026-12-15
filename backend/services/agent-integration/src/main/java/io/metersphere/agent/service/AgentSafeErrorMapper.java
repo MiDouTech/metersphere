@@ -46,7 +46,7 @@ public class AgentSafeErrorMapper {
             case "REQUEST_IN_PROGRESS", "IDEMPOTENCY_CONFLICT", "IDEMPOTENCY_LEGACY_RECONCILIATION_REQUIRED" -> "QUERY_OPERATION";
             case "CHECKPOINT_LEASE_INVALID_OR_EXPIRED", "QUALITY_ATTEMPT_INVALID" -> "QUERY_TASK_STATE";
             case "CASE_PATCH_FIELD_UNSUPPORTED", "CASE_PATCH_TYPE_INVALID", "AGENT_VALIDATION_ERROR", "VALIDATION_ERROR", "CASE_NAME_INVALID", "CASE_PRIORITY_INVALID",
-                    "CASE_TEMPLATE_INVALID", "IDEMPOTENCY_KEY_REQUIRED" -> "FIX_INPUT";
+                    "CASE_TEMPLATE_INVALID", "IDEMPOTENCY_KEY_REQUIRED", "ASSET_CATALOG_TYPES_INVALID", "ASSET_CATALOG_LIMIT_INVALID" -> "FIX_INPUT";
             default -> "CONTACT_ADMIN";
         };
         // Rate-limit recovery is safe here because admission rejects before invoking the tool.
@@ -176,6 +176,9 @@ public class AgentSafeErrorMapper {
             case "IDEMPOTENCY_LEGACY_RECONCILIATION_REQUIRED" -> "历史请求结果需要核对，请先查询资源，不要直接重新执行";
             case "REQUEST_IN_PROGRESS" -> "请求正在处理，请稍后使用相同请求标识查询或重试";
             case "AGENT_RESULT_LIMIT_EXCEEDED", "AGENT_SERIALIZATION_ERROR" -> "请求结果暂时无法保存，请提供 traceId 联系管理员";
+            case "TEST_PLAN_INCOMPLETE" -> "计划未达到完成条件，请检查剩余用例及执行进度";
+            case "ASSET_CATALOG_TYPES_INVALID" -> "请提供 assetTypes 数组，包含 1 至 11 个不重复的有效资产类型，例如 CASE";
+            case "ASSET_CATALOG_LIMIT_INVALID" -> "请使用 limit 指定每页数量，范围为 1 至 100";
             case "AGENT_VALIDATION_ERROR" -> "参数不符合要求，请检查必填项、数量与字段格式";
             case "AGENT_REVIEW_STATE_CONFLICT" -> "评审状态已变化，请刷新后重试";
             case "QUALITY_FACTS_KEY_NOT_CONFIGURED" -> "敏感执行事实需要管理员配置加密密钥后再提交";

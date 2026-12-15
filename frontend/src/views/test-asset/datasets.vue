@@ -103,10 +103,12 @@
             <template #columns
               ><a-table-column title="名称" :width="220" ellipsis tooltip
                 ><template #cell="{ record }"
-                  ><a-link @click="open(record, false)">{{ record.name }}</a-link></template
+                  ><a-link class="dataset-name" @click="open(record, false)">
+                    <span class="dataset-name-text" :title="record.name">{{ record.name }}</span>
+                  </a-link></template
                 ></a-table-column
-              ><a-table-column title="说明" data-index="description" :width="180" />
-              <a-table-column title="复用资格" :width="120"
+              ><a-table-column title="说明" data-index="description" :width="180" ellipsis tooltip />
+              <a-table-column title="复用资格" :width="120" ellipsis tooltip
                 ><template #cell="{ record }">{{
                   qualificationLabel(record.admissionStatus)
                 }}</template></a-table-column
@@ -132,8 +134,8 @@
                 :width="270"
                 fixed="right"
                 ><template #cell="{ record }"
-                  ><a-space
-                    ><a-link @click="open(record, false)">详情</a-link
+                  ><div class="dataset-actions">
+                    <a-link @click="open(record, false)">详情</a-link
                     ><a-link :disabled="!canWrite" @click="open(record, true)">修改</a-link
                     ><a-popconfirm content="确认删除？" @ok="remove(record)"
                       ><a-link status="danger" :disabled="!canWrite">删除</a-link></a-popconfirm
@@ -147,9 +149,9 @@
                           >下载源上传文件（不含在线修改）</a-doption
                         ></template
                       ></a-dropdown
-                    ></a-space
-                  ></template
-                ></a-table-column
+                    ></div
+                  >
+                </template></a-table-column
               ></template
             >
           </AssetTable>
@@ -265,16 +267,16 @@
       <a-alert v-if="error" type="error">{{ error }}</a-alert>
       <AssetTable table-key="data-reuse-preview" :data="reusePreviewRows" row-key="id" :pagination="false">
         <template #columns>
-          <a-table-column title="名称" data-index="name" />
-          <a-table-column title="复用资格"
+          <a-table-column title="名称" data-index="name" ellipsis tooltip />
+          <a-table-column title="复用资格" ellipsis tooltip
             ><template #cell="{ record }">{{ qualificationLabel(record.admissionStatus) }}</template></a-table-column
           >
-          <a-table-column title="缺少的信息"
+          <a-table-column title="缺少的信息" ellipsis tooltip
             ><template #cell="{ record }">{{
               record.status === 'FAILED' ? record.message : (record.missingFields || []).join('、') || '无'
             }}</template></a-table-column
           >
-          <a-table-column title="建议" data-index="suggestedAction" />
+          <a-table-column title="建议" data-index="suggestedAction" ellipsis tooltip />
           <a-table-column title="操作"
             ><template #cell="{ record }"
               ><a-button :disabled="!canWrite || record.status !== 'SUCCESS'" @click="editReusePreview(record)"
@@ -1084,6 +1086,28 @@
   }
   .list-toolbar {
     max-inline-size: 100%;
+  }
+  .dataset-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .dataset-actions .arco-btn {
+    max-width: 100%;
+    height: auto;
+    min-height: 32px;
+    padding-inline: 6px;
+    white-space: normal;
+  }
+  .dataset-name {
+    max-width: 100%;
+  }
+  .dataset-name-text {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .table-region :deep(.arco-table-element) {
     min-width: 1400px;

@@ -92,6 +92,7 @@
           <ExecuteResult :execute-result="filterContent.key" />
         </template>
         <template #lastExecResult="{ record }">
+          <a-tag v-if="record.statusSource === 'MANUAL_ADJUSTMENT'" size="small" color="orange">手动调整</a-tag>
           <a-select
             v-if="hasAnyPermission(['PROJECT_TEST_PLAN:READ+EXECUTE']) && props.canEdit"
             v-model:model-value="record.lastExecResult"

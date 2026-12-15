@@ -219,7 +219,7 @@ powershell -ExecutionPolicy Bypass -File scripts/pack-metersphere-mcp.ps1
 
 # 个人 Agent 直接执行用例（0.8.0）
 
-个人直接提交采用 `STRUCTURE_ONLY_V1`：要求原用例步骤至少覆盖一次，允许额外和重复步骤并原样保留。服务端冻结定义版本，按步骤位置覆盖，不比较 actual 与 expected 文字；提交方声明 SUCCESS 或 ERROR，任一记录 ERROR 则汇总 ERROR。
+个人直接提交采用 `STRUCTURE_ONLY_V1`：要求原用例步骤至少覆盖一次，允许额外和重复步骤并原样保留。服务端冻结定义版本，按步骤位置覆盖，不比较 actual 与 expected 文字；提交方声明 SUCCESS、ERROR、BLOCKED 或 SKIP，汇总优先级为 ERROR、BLOCKED、SUCCESS、SKIP。
 
 门禁继续检查权限、内容/策略摘要、证据角色与归属、图片有效性及容量。单次最多1000条记录、序号1..1000；额外序号不计入原步骤覆盖。重复同一步可引用同一证据 ID，正式附件只发布一次；跨步骤证据仍拒绝。ACCEPTED/PUBLISHED 表示结构被接收并保存声明结果，不代表独立证明实际执行或图片语义。无需外部内容核验服务；既有 NEEDS_REVIEW 历史不会自动发布。
 
@@ -227,7 +227,7 @@ powershell -ExecutionPolicy Bypass -File scripts/pack-metersphere-mcp.ps1
 
 1. contract 可选，用于获取步骤及支持范围；无需维护 contentHash/policyHash，stepNum 是原步骤数组从1开始的位置。
 2. 执行后保存真实观察，使用 functional.execution.evidence.upload 或 import_url 上传至少一张本次用例图片，不要求逐步配图。Node 与原生工具均使用 base64，不读取本地路径；PNG/JPEG 单文件最多5MiB、最低64乘64像素、最多2000万像素。暂存24小时，单Token有效暂存额度50MiB。
-3. submit 顶层传 evidenceIds（1～10张），每步传 stepNum、actual、SUCCESS或ERROR；不用每步 evidenceIds。原步骤不可遗漏，允许额外和重复记录。旧步骤级证据兼容合并去重。附件与结果同事务发布。
+3. submit 顶层传 evidenceIds（1～10张），每步传 stepNum、actual、SUCCESS、ERROR、BLOCKED 或 SKIP；不用每步 evidenceIds。原步骤不可遗漏，允许额外和重复记录。旧步骤级证据兼容合并去重。附件与结果同事务发布。
 4. execution.get 回读结果；attachments.list 查文件标识，functional.attachment.read 读取图片，历史图片可传 submissionId。响应丢失用 operation.get 按原 requestId 查询；NOT_FOUND 不证明未执行，不要换新 key 重做。
 
 相同操作重试使用相同 requestId 和参数；同号不同内容被拒绝。已发布证据不能用于新提交。附件删除关联不改历史执行事实，数据库备份需包含证据与报告表。
@@ -374,3 +374,32 @@ FINISH原子保存结果与评估待办，不等待模型、不自动发布知�
 
 
 审查后接口细节（含TEXT步骤position身份、逐项观察requestKey、未知操作核对、组合run(context,input,signal)、结果引用及完整progress envelope）以[执行流协议的实现契约补充](../docs/agent-guides/execution-flow-v1.md)为准。自由检查点的来源为HOST_DECLARED，不能称为已独立验证原始用例完整。组合complete代表检查执行完整，passed才表示所有断言通过；最终用例结果仍依据真实步骤回执提交。
+
+## 手动调整用例执行状态
+
+先发现以下工具，旧部署没有这些工具时请勿通过虚构步骤或截图改状态。使用当前 Token 关联用户的业务权限，无需增加 Scope。
+
+1. 调用 `metersphere.functional.case.status.preview`，传入 `projectId`、`targets: [{caseId}]` 和 `status`。可选状态为 PENDING、SUCCESS、ERROR、BLOCKED、SKIP。计划内操作须在目标中同时指定 testPlanId 和 testPlanCaseId。仅传 caseId 会同步未归档计划，请检查完整影响范围。
+2. 确认后调用 `metersphere.functional.case.status.update`，单条目标字段放在顶层，批量调用 `metersphere.functional.case.status.batch_update` 保留原 targets 数组（1 至 50 项）。同时传相同 projectId 和 status、预览返回的 statusVersion 作为 expectedStatusVersion、非空 reason、唯一 requestId 和 confirm=true。发生冲突须重新预览。手动调整不会创建执行证据。
+3. 响应丢失时使用 `metersphere.operation.get` 和原工具全名、projectId、caseId、requestId 查回执。重试保持请求不变。调用 `metersphere.functional.case.status.history` 查看调整记录，page 从 1 开始，每页 20 条。
+
+资产目录 `metersphere.asset.catalog.search` 使用 sourceProjectId 选择组织上下文，assetTypes 必填，例如 ["CASE"]，limit 为 1 至 100。
+
+## 计划、评审和检查工具
+
+以下名称均省略 `metersphere.` 前缀。所有工具都传 projectId，写入操作传 confirm=true 和唯一 requestId。执行任务和发出评审通知具有外部影响，响应丢失时核对实际报告或评审记录，不要以新请求重复启动。
+
+| 工具 | 调用说明 |
+|---|---|
+| test_plan.start | 传 testPlanId，按平台默认串行模式启动，返回 reportId，不代表执行成功 |
+| test_plan.finish | 传 testPlanId，按平台统计确认完成并生成结项报告，不强制覆盖状态、停止任务或归档 |
+| test_plan.report.generate / get | 前者使用默认布局生成当前报告，后者按 testPlanId、reportId 读取摘要 |
+| test_plan.progress / failed.cases | 传 testPlanId，统计功能用例结果，或按 page 查询失败和阻塞清单 |
+| test_plan.assignee.batch | 传 testPlanId、testPlanCaseIds 和 userId，最多 100 条计划关联 |
+| case_review.submit | 传 reviewId、caseId、status（PASS 或 UN_PASS）和纯文本 comment，按现有评审规则提交 |
+| project.members.list / project.version.list | 按 page 查询成员或版本，每页 50 项 |
+| project.permissions.get | 读取当前身份在用例、计划、评审、成员、版本上的关键角色权限，资源权限在操作时复核 |
+| asset.health.check / asset.dependency.graph | 传 assetType、assetId，按页检查元数据与一层依赖，无法解析不等于资产不存在 |
+| asset.duplicate.search | 按页扫描组织内已发布的同类型资产，返回同名或同内容哈希的候选，不自动合并 |
+
+分页从 1 开始。重复检测按候选页过滤，空页也须检查 hasMore。资产扫描每次最多检查 50 个候选、最多 100 页。
