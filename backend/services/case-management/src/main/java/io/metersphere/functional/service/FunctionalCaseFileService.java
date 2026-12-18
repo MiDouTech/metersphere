@@ -307,12 +307,14 @@ public class FunctionalCaseFileService {
             List<TemplateCustomFieldDTO> customFields = getCustomFields(request.getProjectId());
             Set<ExcelMergeInfo> mergeInfoSet = new TreeSet<>();
             FunctionalLegacyImportService.stage("PREPROCESSING", 0);
+            int caseSheet = io.metersphere.functional.excel.util.FunctionalCaseWorkbookSheets
+                    .select(file, System.nanoTime() + 30_000_000_000L).getFirst();
             // 预处理，查询合并单元格信息
             EasyExcel.read(file.getInputStream(), null, new FunctionalCasePretreatmentListener(mergeInfoSet))
-                    .extraRead(CellExtraTypeEnum.MERGE).sheet().doRead();
+                    .extraRead(CellExtraTypeEnum.MERGE).sheet(caseSheet).doRead();
             FunctionalCaseCheckEventListener eventListener = new FunctionalCaseCheckEventListener(request, clazz, customFields, mergeInfoSet);
             FunctionalLegacyImportService.stage("PARSING", 0);
-            EasyExcelFactory.read(file.getInputStream(), eventListener).sheet().doRead();
+            EasyExcelFactory.read(file.getInputStream(), eventListener).sheet(caseSheet).doRead();
             response.setErrorMessages(eventListener.getErrList());
             response.setSuccessCount(eventListener.getList().size());
             response.setFailCount(eventListener.getErrList().size());
@@ -389,15 +391,17 @@ public class FunctionalCaseFileService {
             Set<ExcelMergeInfo> mergeInfoSet = new TreeSet<>();
             importPhase = "PREPROCESSING";
             FunctionalLegacyImportService.stage("PREPROCESSING", 0);
+            int caseSheet = io.metersphere.functional.excel.util.FunctionalCaseWorkbookSheets
+                    .select(file, System.nanoTime() + 30_000_000_000L).getFirst();
             // 预处理，查询合并单元格信息
             EasyExcel.read(file.getInputStream(), null, new FunctionalCasePretreatmentListener(mergeInfoSet))
-                    .extraRead(CellExtraTypeEnum.MERGE).sheet().doRead();
+                    .extraRead(CellExtraTypeEnum.MERGE).sheet(caseSheet).doRead();
             FunctionalCaseImportEventListener eventListener = new FunctionalCaseImportEventListener(request, clazz, customFields, mergeInfoSet, user, lasePos);
-            eventListener.setStepMetadata(io.metersphere.functional.excel.util.CaseAssetExcelStepMetadata.read(file.getInputStream(), 0));
+            eventListener.setStepMetadata(io.metersphere.functional.excel.util.CaseAssetExcelStepMetadata.read(file.getInputStream(), caseSheet));
             eventListener.deferWrites();
             importPhase = "PARSING";
             FunctionalLegacyImportService.stage("PARSING", 0);
-            EasyExcelFactory.read(file.getInputStream(), eventListener).sheet().doRead();
+            EasyExcelFactory.read(file.getInputStream(), eventListener).sheet(caseSheet).doRead();
             importPhase = "WRITING";
             FunctionalLegacyImportService.stage("WRITING", eventListener.getSuccessCount());
             var writeTransaction = new org.springframework.transaction.support.TransactionTemplate(transactionManager);

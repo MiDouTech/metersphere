@@ -46,7 +46,6 @@ import {
   DisassociateApiScenarioUrl,
   DisassociateCaseUrl,
   dragPlanOnGroupUrl,
-  EditPlanMinderUrl,
   ExecuteHistoryUrl,
   ExecuteSinglePlanUrl,
   followPlanUrl,
@@ -61,7 +60,6 @@ import {
   GetPlanDetailApiCaseListUrl,
   GetPlanDetailApiScenarioListUrl,
   GetPlanDetailFeatureCaseListUrl,
-  GetPlanMinderUrl,
   getStatisticalCountUrl,
   GetTestPlanCaseListUrl,
   GetTestPlanDetailUrl,
@@ -133,8 +131,6 @@ import type {
   PlanDetailFeatureCaseItem,
   PlanDetailFeatureCaseListQueryParams,
   PlanExecuteResult,
-  PlanMinderEditParams,
-  PlanMinderNode,
   RunFeatureCaseParams,
   SortApiCaseParams,
   TestPlanBaseParams,
@@ -527,14 +523,6 @@ export function executePlanOrGroup(data: BatchExecutePlan) {
 // 测试计划-计划&计划组-执行&批量执行
 export function deleteScheduleTask(testPlanId: string) {
   return MSR.get({ url: `${DeleteScheduleTaskUrl}/${testPlanId}` });
-}
-// 获取测试规划脑图
-export function getPlanMinder(testPlanId: string) {
-  return MSR.get<PlanMinderNode[]>({ url: GetPlanMinderUrl, params: testPlanId });
-}
-// 更新测试规划脑图
-export function editPlanMinder(data: PlanMinderEditParams) {
-  return MSR.post({ url: EditPlanMinderUrl, data });
 }
 // 测试计划关联模块count
 export function testPlanAssociateModuleCount(data: TableQueryParams) {

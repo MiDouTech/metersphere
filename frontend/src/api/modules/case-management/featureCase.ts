@@ -29,7 +29,6 @@ import {
   CreateCommentItemUrl,
   DeleteCaseModuleTreeUrl,
   DeleteCaseUrl,
-  DeleteCommentItemUrl,
   deleteFileOrCancelAssociationUrl,
   DeleteRecycleCaseListUrl,
   DetailCaseUrl,
@@ -225,6 +224,8 @@ export function backfillCaseAssetCatalogs() {
   });
 }
 export interface CaseAssetHistorySyncJob {
+  finishTime?: number | string;
+  updateTime?: number | string;
   jobId: string;
   status: string;
   total: number;

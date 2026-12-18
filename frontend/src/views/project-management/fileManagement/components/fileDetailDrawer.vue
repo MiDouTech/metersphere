@@ -360,7 +360,7 @@
     }
   }
 
-  function originalImageMediaType(fileType: string) {
+  function originalImageMediaType(extension: string) {
     const mediaTypes: Record<string, string> = {
       jpg: 'image/jpeg',
       jpeg: 'image/jpeg',
@@ -371,7 +371,7 @@
       bmp: 'image/bmp',
       ico: 'image/x-icon',
     };
-    return mediaTypes[fileType.toLowerCase()] || 'application/octet-stream';
+    return mediaTypes[extension.toLowerCase()] || 'application/octet-stream';
   }
 
   async function handlePreview(detail: FileDetail) {

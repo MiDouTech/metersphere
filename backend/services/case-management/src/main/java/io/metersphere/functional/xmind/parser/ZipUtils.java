@@ -197,13 +197,16 @@ public class ZipUtils {
 
             if (diskNumber != 0 || centralDirectoryDisk != 0 || entriesOnDisk != entryCount
                     || entryCount == 0xffff || centralDirectorySize == 0xffffffffL
-                    || centralDirectoryOffset == 0xffffffffL || entryCount > limits.maxEntries()
+                    || centralDirectoryOffset == 0xffffffffL
                     || endRecordOffset + END_OF_CENTRAL_DIRECTORY_SIZE + commentLength != archive.length()
                     || centralDirectoryOffset > endRecordOffset
                     || centralDirectorySize != endRecordOffset - centralDirectoryOffset) {
                 throw rejected("central_directory");
             }
 
+            if (entryCount > limits.maxEntries()) {
+                throw rejected("entry_count");
+            }
             archive.seek(centralDirectoryOffset);
             Set<String> names = new HashSet<>();
             long declaredExpanded = 0;

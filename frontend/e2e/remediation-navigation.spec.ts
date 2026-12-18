@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 test.skip(process.env.MCP_CASE_LIBRARY_E2E !== 'true', 'Requires isolated acceptance backend');
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
@@ -16,7 +17,8 @@ test('retired navigation is absent and real personal and quality pages are migra
   await expect(page.getByRole('button', { name: '创建 Token', exact: true })).toBeVisible();
   await expect(page.getByText('前往个人接入', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '创建 Token', exact: true }).click();
-  await expect(page.getByRole('button', { name: /个人 Agent 测试闭环/ })).toBeVisible();
+  await expect(page.getByText(/全部功能继承关联用户当前角色权限/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /个人 Agent 测试闭环/ })).toHaveCount(0);
   await page.getByRole('button', { name: '取消', exact: true }).click();
   await page.goto('/#/setting/system/quality-policy');
   await expect(page).toHaveURL(/\/execution\/quality-policy/);
@@ -25,7 +27,7 @@ test('retired navigation is absent and real personal and quality pages are migra
       await expect(page.getByText(label, { exact: true })).toHaveCount(0);
     })
   );
-  await expect(page.getByText('平台质量门禁', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '门禁策略', exact: true })).toBeVisible();
   await page.goto('/#/setting/execution-settings/environment-profile');
   await expect(page).toHaveURL(/\/execution\/platforms/);
   await page.getByRole('button', { name: '新增配置', exact: true }).click();
@@ -104,7 +106,7 @@ test('personal configuration creates a real token and verifies MCP before revoca
     await page.goto('/#/setting/personal-access/access');
     await page.getByRole('button', { name: '创建 Token', exact: true }).click();
     await page.locator('.arco-modal:visible input').first().fill(name);
-    await page.getByRole('button', { name: /个人 Agent 测试闭环/ }).click();
+    await expect(page.getByText(/全部功能继承关联用户当前角色权限/)).toBeVisible();
     const creation = page.waitForResponse(
       (response) => response.url().endsWith('/personal/agent-tokens') && response.request().method() === 'POST'
     );
@@ -153,7 +155,8 @@ test('personal configuration creates a real token and verifies MCP before revoca
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
       });
-      expect(output).toContain('PASS: installed MCP 0.7.0');
+      const manifest = JSON.parse(readFileSync('../metersphere-mcp/package.json', 'utf8'));
+      expect(output).toContain(`PASS: installed MCP ${manifest.version} `);
     }
     await page.getByRole('row').filter({ hasText: name }).getByText('删除', { exact: true }).click();
     await page

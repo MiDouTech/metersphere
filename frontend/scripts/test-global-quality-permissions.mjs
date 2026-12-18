@@ -1,8 +1,9 @@
+import ts from 'typescript';
+
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import ts from 'typescript';
 
 const user = {
   isAdmin: false,
@@ -13,19 +14,21 @@ const user = {
 const compiled = ts.transpileModule(readFileSync(new URL('../src/utils/permission.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const module = { exports: {} };
+const sandboxModule = { exports: {} };
 vm.runInNewContext(compiled, {
-  module, exports: module.exports,
+  module: sandboxModule,
+  exports: sandboxModule.exports,
   require: (name) => {
-    if (name === '@/store') return { useUserStore: () => user, useAppStore: () => ({ currentProjectId: 'p', currentOrgId: 'o' }) };
+    if (name === '@/store')
+      return { useUserStore: () => user, useAppStore: () => ({ currentProjectId: 'p', currentOrgId: 'o' }) };
     return { default: [], INDEX_ROUTE: { name: 'index' } };
   },
 });
-const { hasAnyPermission } = module.exports;
+const { hasAnyPermission } = sandboxModule.exports;
 test('project administrator bypass cannot grant any platform policy operation', () => {
-  for (const operation of ['READ', 'MANAGE', 'PUBLISH']) {
+  ['READ', 'MANAGE', 'PUBLISH'].forEach((operation) => {
     assert.equal(hasAnyPermission([`SYSTEM_QUALITY:${operation}`]), false);
-  }
+  });
   assert.equal(hasAnyPermission(['QUALITY:READ']), true); // unrelated project behavior is preserved
 });
 test('system explicit grants remain independent', () => {
@@ -36,6 +39,7 @@ test('system explicit grants remain independent', () => {
   user.currentRole.systemPermissions = [];
 });
 test('pure system administrator needs no project membership', () => {
-  user.isAdmin = true; user.userRoleRelations = [];
+  user.isAdmin = true;
+  user.userRoleRelations = [];
   assert.equal(hasAnyPermission(['SYSTEM_QUALITY:PUBLISH']), true);
 });

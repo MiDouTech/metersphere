@@ -34,9 +34,15 @@ class SystemParameterSecurityTests {
     @Test
     void escapesInvitationHtmlWithoutChangingValidLinks() {
         UserInviteService service = new UserInviteService();
-        String validMessage = service.genInviteMessage("administrator", "invite-1", "https://example.com");
-        String escapedMessage = service.genInviteMessage("<img src=x onerror=alert(1)>", "invite-1",
-                "https://example.com\" onclick=\"alert(1)");
+        String validMessage, escapedMessage;
+        // This unit test has no Spring context. Keep translation local to the test thread.
+        try (var messages = org.mockito.Mockito.mockStatic(io.metersphere.sdk.util.Translator.class)) {
+            messages.when(() -> io.metersphere.sdk.util.Translator.get(org.mockito.ArgumentMatchers.anyString()))
+                .thenAnswer(call -> call.getArgument(0, String.class));
+            validMessage = service.genInviteMessage("administrator", "invite-1", "https://example.com");
+            escapedMessage = service.genInviteMessage("<img src=x onerror=alert(1)>", "invite-1",
+                    "https://example.com\" onclick=\"alert(1)");
+        }
 
         assertTrue(validMessage.contains("href=\"https://example.com/#/invite?inviteId=invite-1\""));
         assertFalse(escapedMessage.contains("<img src=x"));

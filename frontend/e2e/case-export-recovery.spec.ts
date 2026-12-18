@@ -44,18 +44,32 @@ test('requirement-based pagination and batch actions, then real export without W
     const moduleId = (await moduleResponse.json()).data.id;
     const createdResponse = await page.request.post('/api/agent/v1/functional/case/create', {
       headers: agentHeaders,
-      data: { projectId, moduleId, name, steps: [{ num: 1, desc: '打开真实导出', expected: '包含中文用例' }] },
+      data: {
+        requestId: `${name}-create`,
+        projectId,
+        moduleId,
+        name,
+        steps: [{ num: 1, desc: '打开真实导出', expected: '包含中文用例' }],
+      },
     });
+    expect(createdResponse.status()).toBe(200);
     const created = await createdResponse.json();
     expect(created.code).toBe(100200);
     const { caseId } = created.data;
+    expect(caseId).toBeTruthy();
     let sockets = 0;
     const notificationResponses: unknown[] = [];
     page.on('response', async (response) => {
       if (!response.url().endsWith('/ws-ticket')) return;
       const value = await response.json().catch(() => ({}));
-      notificationResponses.push({ status: response.status(), code: value.code, enabled: value.data?.enabled,
-        protocol: value.data?.protocol, ticketLength: value.data?.ticket?.length, taskId: value.data?.taskId });
+      notificationResponses.push({
+        status: response.status(),
+        code: value.code,
+        enabled: value.data?.enabled,
+        protocol: value.data?.protocol,
+        ticketLength: value.data?.ticket?.length,
+        taskId: value.data?.taskId,
+      });
     });
     // Acceptance of the mandatory HTTP fallback, even when notification acceleration is enabled.
     const installBlockedWebSocket = () => {
@@ -77,13 +91,19 @@ test('requirement-based pagination and batch actions, then real export without W
     // connection before the blocked-transport branch is exercised. No status data is mocked.
     let realStatusResponseDelayed = false;
     let releaseStatusResponse: () => void = () => undefined;
-    const statusResponseGate = new Promise<void>((resolve) => { releaseStatusResponse = resolve; });
-    await page.route(/\/api\/functional\/case\/export\/tasks\/[0-9a-f-]{36}(?:\?.*)?$/, async (route) => {
-      const response = await route.fetch();
-      realStatusResponseDelayed = true;
-      await statusResponseGate;
-      await route.fulfill({ response });
-    }, { times: 1 });
+    const statusResponseGate = new Promise<void>((resolve) => {
+      releaseStatusResponse = resolve;
+    });
+    await page.route(
+      /\/api\/functional\/case\/export\/tasks\/[0-9a-f-]{36}(?:\?.*)?$/,
+      async (route) => {
+        const response = await route.fetch();
+        realStatusResponseDelayed = true;
+        await statusResponseGate;
+        await route.fulfill({ response });
+      },
+      { times: 1 }
+    );
     await page.goto('/#/case-management/featureCase');
     await page.locator('.ms-tree').getByText(name, { exact: true }).click();
     await expect(page.getByText('共 1 条', { exact: true })).toBeVisible();
@@ -102,14 +122,14 @@ test('requirement-based pagination and batch actions, then real export without W
     await expect(historyDrawer.locator('.arco-pagination-total')).toContainText(String(initialHistory.data.total));
     await historyDrawer.locator('.arco-drawer-close-btn').click();
     await expect(historyDrawer).not.toBeVisible();
-    const batchButtons = page.locator('#ms-table-footer-wrapper button');
+    const batchButtons = page.locator('.ms-table-batch-toolbar button');
     const unselectedActionLabels = await batchButtons.allTextContents();
     await expect(page.locator('#ms-table-footer-wrapper').getByTitle('10 条/页', { exact: true })).toBeVisible();
-    const assertFooterVisible = async () => {
-      await expect(page.locator('#ms-table-footer-wrapper button')).not.toHaveCount(0);
+    const assertToolbarVisible = async () => {
+      await expect(page.locator('.ms-table-batch-toolbar button')).not.toHaveCount(0);
       await expect
         .poll(async () =>
-          page.locator('#ms-table-footer-wrapper').evaluate((root) => {
+          page.locator('.ms-table-batch-toolbar').evaluate((root) => {
             return [...root.querySelectorAll('button, .arco-select-view')]
               .filter((element) => element.getClientRects().length)
               .filter((element) => {
@@ -138,7 +158,7 @@ test('requirement-based pagination and batch actions, then real export without W
         .toEqual([]);
     };
     await page.setViewportSize({ width: 1024, height: 768 });
-    await assertFooterVisible();
+    await assertToolbarVisible();
     const row = page.getByRole('row').filter({ hasText: name }).first();
     await expect(row).toBeVisible();
     let previousSize = 10;
@@ -147,7 +167,7 @@ test('requirement-based pagination and batch actions, then real export without W
       await row.locator('label.arco-checkbox').click();
       await expect(exportButton).toBeEnabled();
       expect(await batchButtons.allTextContents()).toEqual(unselectedActionLabels);
-      await assertFooterVisible();
+      await assertToolbarVisible();
       await page.locator('#ms-table-footer-wrapper').getByTitle(`${previousSize} 条/页`, { exact: true }).click();
       const changed = page.waitForResponse(
         (response) => response.url().includes('/functional/case/page') && response.request().method() === 'POST'
@@ -164,7 +184,7 @@ test('requirement-based pagination and batch actions, then real export without W
     /* eslint-enable no-await-in-loop, no-restricted-syntax */
     await page.screenshot({ path: testInfo.outputPath('batch-actions-1024.png') });
     await page.setViewportSize({ width: 1280, height: 768 });
-    await assertFooterVisible();
+    await assertToolbarVisible();
     await row.locator('label.arco-checkbox').click();
     await expect(row.locator('input[type="checkbox"]')).toBeChecked();
     await page.getByText('导出', { exact: true }).last().click();
@@ -178,10 +198,17 @@ test('requirement-based pagination and batch actions, then real export without W
     expect(sockets).toBe(0);
     await expect.poll(() => realStatusResponseDelayed).toBe(true);
     try {
-      await expect.poll(() => page.evaluate(() => (window as unknown as { blockedExportSockets?: number }).blockedExportSockets || 0),
-        { timeout: 10000 }).toBeGreaterThan(0);
+      await expect
+        .poll(
+          () => page.evaluate(() => (window as unknown as { blockedExportSockets?: number }).blockedExportSockets || 0),
+          { timeout: 10000 }
+        )
+        .toBeGreaterThan(0);
     } catch (error) {
-      throw new Error(`Blocked transport was not exercised; safe ticket diagnostics: ${JSON.stringify(notificationResponses)}`, { cause: error });
+      throw new Error(
+        `Blocked transport was not exercised; safe ticket diagnostics: ${JSON.stringify(notificationResponses)}`,
+        { cause: error }
+      );
     } finally {
       releaseStatusResponse();
     }

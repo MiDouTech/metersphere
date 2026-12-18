@@ -60,3 +60,14 @@ test('data upload schema accepts 30MiB base64 boundary and rejects overflow',()=
  assert.doesNotThrow(()=>schema.parse({...args,base64:'A'.repeat(41943040)}));
  assert.throws(()=>schema.parse({...args,base64:'A'.repeat(41943041)}));
 });
+
+test('plan_requirements preserves the plan, page and version gaps without writing',async()=>{
+ const tool=dataAssetTools[0];
+ const args={action:'plan_requirements',sourceProjectId:'p',planId:'plan',page:2};
+ const result={items:[{caseId:'c',versionId:'v1',currentVersionId:'v2',quantity:3,status:'STALE_VERSION'}],hasMore:true};
+ const client={callNativeTool:async(name,body)=>{assert.equal(name,tool.name);assert.deepEqual(body,args);return result;}};
+ const schema=z.object(tool.inputSchema).strict();
+ assert.equal(await tool.handler(client,schema.parse(args)),result);
+ assert.equal(schema.safeParse({...args,planId:''}).success,false);
+ assert.match(tool.description,/plan_requirements/);
+});

@@ -1,6 +1,7 @@
 // Exercise the installed npm artifact, not the repository TypeScript sources.
 // Credentials are read from the environment and never printed.
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -19,7 +20,10 @@ let stage = 'initialize';
 try {
   await client.connect(transport);
   stage = 'version';
-  assert.equal(client.getServerVersion()?.version, '0.7.0');
+  const expected = JSON.parse(readFileSync(new URL('../metersphere-mcp/package.json', import.meta.url), 'utf8'));
+  assert.equal(expected.name, '@midoo/metersphere-mcp');
+  assert.match(expected.version, /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?$/);
+  assert.equal(client.getServerVersion()?.version, expected.version);
   stage = 'tools/list';
   const discovery = await client.listTools();
   assert(discovery.tools.some(tool => tool.name === 'metersphere.functional.execution.evidence.upload'));
@@ -47,7 +51,7 @@ try {
   });
   assert.notEqual(attachments.isError, true, 'Native read tool failed.');
   assert(Array.isArray(attachments.content));
-  console.log('PASS: installed MCP 0.7.0 initialize, tools/list, authorized case search and native tool forwarding.');
+  console.log(`PASS: installed MCP ${expected.version} initialize, tools/list, authorized case search and native tool forwarding.`);
 } catch {
   // Never echo transport exceptions that might contain sensitive request context.
   console.error(`FAIL: installed MCP ${stage} failed; check server version, credentials and service logs.`);

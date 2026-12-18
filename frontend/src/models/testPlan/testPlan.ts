@@ -1,4 +1,3 @@
-import type { MinderJsonNode, MinderJsonNodeData } from '@/components/pure/ms-minder-editor/props';
 import type { BatchActionQueryParams } from '@/components/pure/ms-table/type';
 import type { saveParams } from '@/components/business/ms-associate-case/types';
 
@@ -7,12 +6,7 @@ import type { TableQueryParams } from '@/models/common';
 import { BatchApiParams, DragSortParams } from '@/models/common';
 import { CaseLinkEnum, LastExecuteResults } from '@/enums/caseEnum';
 import type { ExecuteStatusEnum } from '@/enums/taskCenter';
-import {
-  type PlanMinderAssociateType,
-  type PlanMinderCollectionType,
-  type RunMode,
-  testPlanTypeEnum,
-} from '@/enums/testPlanEnum';
+import { testPlanTypeEnum } from '@/enums/testPlanEnum';
 
 import type { TaskReportDetail } from '../apiTest/report';
 
@@ -437,43 +431,6 @@ export interface ExecutePlan extends BatchExecutePlan {
   executeId: string;
 }
 
-export interface PlanMinderNodeData extends MinderJsonNodeData {
-  id: string;
-  pos: number;
-  text: string;
-  num: number; // 关联用例数量
-  priority?: number; // 串行/并行
-  executeMethod?: RunMode; // 串行/并行值
-  type: PlanMinderCollectionType; // 测试集类型(功能：FUNCTIONAL_CASE/接口用例：API_CASE/场景：SCENARIO_CASE)
-  extended: boolean;
-  grouped: boolean; // 是否使用环境组
-  environmentId: string;
-  testResourcePoolId: string;
-  retryOnFail: boolean;
-  retryTimes: number;
-  retryInterval: number;
-  stopOnFail: boolean;
-  tempCollectionNode?: boolean; // 关联用例到未保存的临时测试集节点标识
-}
-export interface PlanMinderNode extends MinderJsonNode {
-  data: PlanMinderNodeData;
-  children: PlanMinderNode[];
-}
-
-export interface PlanMinderAssociateDTO {
-  ids: string[];
-  associateType: PlanMinderAssociateType; // 关联关系的type(功能：FUNCTIONAL_CASE/接口定义：API/接口用例：API_CASE/场景：SCENARIO_CASE)
-}
-export interface PlanMinderEditListItem extends PlanMinderNodeData {
-  name: string;
-  associateDTOS: PlanMinderAssociateDTO[];
-}
-
-export interface PlanMinderEditParams {
-  planId: string;
-  editList: PlanMinderEditListItem[];
-  deletedIds: string[];
-}
 export interface PlanExecuteResultExecuteCaseCount {
   success: number;
   error: number;

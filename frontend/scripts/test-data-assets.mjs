@@ -3,6 +3,7 @@ import ts from 'typescript';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { compileFunction } from 'node:vm';
 
 const source = readFileSync(new URL('../src/api/modules/test-data-assets.ts', import.meta.url), 'utf8');
 const calls = [];
@@ -11,7 +12,15 @@ const client = Object.fromEntries(
     method,
     (...args) => {
       calls.push({ method, args });
-      return Promise.resolve(method === 'uploadFile' ? { code: 100200, message: 'success', data: { id: 'inner-asset', rowCount: 2, items: [], tabularSchema: { columns: [] } } } : {});
+      return Promise.resolve(
+        method === 'uploadFile'
+          ? {
+              code: 100200,
+              message: 'success',
+              data: { id: 'inner-asset', rowCount: 2, items: [], tabularSchema: { columns: [] } },
+            }
+          : {}
+      );
     },
   ])
 );
@@ -20,7 +29,7 @@ const js = ts.transpileModule(source, {
 }).outputText;
 const api = {};
 // eslint-disable-next-line no-new-func
-new Function('exports', 'require', js)(api, () => ({ __esModule: true, default: client }));
+compileFunction(js, ['exports', 'require'])(api, () => ({ __esModule: true, default: client }));
 test('global data APIs need no current project and preserve version locks', async () => {
   await api.listDataAssets({ page: 1, pageSize: 20 });
   assert.deepEqual(calls.pop().args[0].params, { page: 1, pageSize: 20 });
@@ -65,11 +74,11 @@ test('all multipart asset APIs unwrap the platform Result envelope', async () =>
   const uploaded = await api.uploadDataAsset(file, 'category');
   const replaced = await api.replaceDataFile('asset', file, 3, 'retry');
   const preview = await api.previewDataAsset(file, 'FIRST_ROW');
-  for (const result of [uploaded, replaced, preview]) {
+  [uploaded, replaced, preview].forEach((result) => {
     assert.equal(result.id, 'inner-asset');
     assert.equal(result.code, undefined);
     assert.equal(result.data, undefined);
-  }
+  });
   assert.equal(preview.rowCount, 2);
   assert.deepEqual(preview.tabularSchema.columns, []);
 });
@@ -79,21 +88,34 @@ test('actual MSAxios multipart method and actual response hook retain Result env
   const ast = ts.createSourceFile('index.ts', indexSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   let hook;
   function visit(node) {
-    if (ts.isPropertyAssignment(node) && node.name.getText(ast) === 'transformRequestHook') hook = node.initializer.getText(ast);
+    if (ts.isPropertyAssignment(node) && node.name.getText(ast) === 'transformRequestHook')
+      hook = node.initializer.getText(ast);
     ts.forEachChild(node, visit);
   }
   visit(ast);
   assert.ok(hook, 'must execute the real platform response transformation');
-  const hookJs = ts.transpileModule(`const hook = ${hook}; exports.hook = hook;`, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+  const hookJs = ts.transpileModule(`const hook = ${hook}; exports.hook = hook;`, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText;
   const hookExports = {};
-  new Function('exports', 'useI18n', hookJs)(hookExports, () => ({ t: (key) => key }));
+  compileFunction(hookJs, ['exports', 'useI18n'])(hookExports, () => ({ t: (key) => key }));
   const axiosSource = readFileSync(new URL('../src/api/http/Axios.ts', import.meta.url), 'utf8');
-  const axiosJs = ts.transpileModule(axiosSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
+  const axiosJs = ts.transpileModule(axiosSource, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
+  }).outputText;
   const result = { code: 100200, message: 'success', data: { rowCount: 2 } };
   let request;
-  const fakeAxios = { create: () => ({ interceptors: { request: { use() {} }, response: { use() {} } }, request: async (config) => { request = config; return { data: result }; } }) };
+  const fakeAxios = {
+    create: () => ({
+      interceptors: { request: { use: () => undefined }, response: { use: () => undefined } },
+      request: async (config) => {
+        request = config;
+        return { data: result };
+      },
+    }),
+  };
   const axiosExports = {};
-  new Function('exports', 'require', axiosJs)(axiosExports, (name) => {
+  compileFunction(axiosJs, ['exports', 'require'])(axiosExports, (name) => {
     if (name === 'axios') return { __esModule: true, default: fakeAxios };
     if (name === 'lodash-es') return { cloneDeep: (value) => value };
     if (name === '@/utils/is') return { isFunction: (value) => typeof value === 'function' };
@@ -101,14 +123,17 @@ test('actual MSAxios multipart method and actual response hook retain Result env
     if (name === './axiosCancel') return { AxiosCanceler: class {} };
     return {};
   });
-  const previousWindow = globalThis.window;
-  globalThis.window = { FormData };
+  const previousWindow = global.window;
+  global.window = { FormData };
   try {
-    const client = new axiosExports.MSAxios({ transform: { transformRequestHook: hookExports.hook }, requestOptions: { isTransformResponse: true } });
-    assert.equal(await client.uploadFile({ url: '/preview' }, { fileList: [new Blob(['a,b'])] }), result);
+    const uploadClient = new axiosExports.MSAxios({
+      transform: { transformRequestHook: hookExports.hook },
+      requestOptions: { isTransformResponse: true },
+    });
+    assert.equal(await uploadClient.uploadFile({ url: '/preview' }, { fileList: [new Blob(['a,b'])] }), result);
     assert.equal(request.method, 'POST');
     assert.ok(request.data instanceof FormData);
   } finally {
-    globalThis.window = previousWindow;
+    global.window = previousWindow;
   }
 });

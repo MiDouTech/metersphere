@@ -13,6 +13,38 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class AgentAttachmentDownloadTests {
+    @Test void onlyServerGeneratedExportsCanUseExportPermission() {
+        var service = new AgentTempAttachmentService();
+        var access = mock(AgentBusinessAccess.class);
+        var guard = mock(AgentUploadStorageGuard.class);
+        var projects = mock(AgentProjectService.class);
+        when(projects.resolveProjectId("project")).thenReturn("project");
+        when(guard.reserve("export.zip")).thenReturn("file");
+        ReflectionTestUtils.setField(service,"agentProjectService",projects);
+        ReflectionTestUtils.setField(service,"businessAccess",access);
+        ReflectionTestUtils.setField(service,"storageGuard",guard);
+        ReflectionTestUtils.setField(service,"commonFileService",mock(CommonFileService.class));
+        ReflectionTestUtils.setField(service,"agentTempAttachmentMapper",mock(io.metersphere.system.mapper.AgentTempAttachmentMapper.class));
+        var token = new io.metersphere.system.domain.AgentToken();
+        token.setId("token");
+        token.setUserId("user");
+        io.metersphere.agent.security.AgentTokenContext.set(token);
+        var file = new org.springframework.mock.web.MockMultipartFile("file","export.zip","application/zip",new byte[]{1});
+        try (var session = mockStatic(io.metersphere.system.utils.SessionUtils.class);
+             var ids = mockStatic(io.metersphere.system.uid.IDGenerator.class)) {
+            session.when(io.metersphere.system.utils.SessionUtils::getUserId).thenReturn("user");
+            ids.when(io.metersphere.system.uid.IDGenerator::nextStr).thenReturn("attachment");
+            assertThrows(MSException.class, () -> service.upload(file,"project","BUG_EXPORT",null));
+            when(access.project("project","PROJECT_BUG:READ+EXPORT",false))
+                    .thenThrow(AgentBusinessAccess.denied()).thenReturn("project");
+            assertThrows(MSException.class, () -> service.storeBugExport(file,"project"));
+            verifyNoInteractions(guard);
+            assertEquals("BUG_EXPORT",service.storeBugExport(file,"project").getPurpose());
+            verify(guard).published("file");
+        } finally {
+            io.metersphere.agent.security.AgentTokenContext.clear();
+        }
+    }
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"CASE_DETAIL,FUNCTIONAL_CASE:READ", "CASE_COMMENT,FUNCTIONAL_CASE:READ",
             "EXECUTION,FUNCTIONAL_CASE:READ", "BUG_DETAIL,PROJECT_BUG:READ", "BUG_COMMENT,PROJECT_BUG:READ", "BUG_EXPORT,PROJECT_BUG:READ+EXPORT"})

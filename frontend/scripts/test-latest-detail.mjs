@@ -1,18 +1,23 @@
+import ts from 'typescript';
+
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import ts from 'typescript';
+import { compileFunction } from 'node:vm';
 
 const source = readFileSync(new URL('../src/utils/latestDetail.ts', import.meta.url), 'utf8');
 const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
 const exports = {};
-new Function('exports', js)(exports);
+compileFunction(js, ['exports'])(exports);
 const { createLatestDetailLoader } = exports;
 function setup() {
-  const requests = [],
-    events = [];
+  const requests = [];
+  const events = [];
   const loader = createLatestDetailLoader({
-    fetch: (id, signal) => new Promise((resolve, reject) => requests.push({ id, signal, resolve, reject })),
+    fetch: (id, signal) =>
+      new Promise((resolve, reject) => {
+        requests.push({ id, signal, resolve, reject });
+      }),
     start: () => events.push('start'),
     success: (v) => events.push(v),
     failure: (e) => events.push(e),
@@ -30,7 +35,7 @@ test('same ID in flight shares one request', async () => {
   await first;
   assert.deepEqual(h.events, ['start', 'A loaded', 'finish']);
 });
-for (const staleOutcome of ['resolve', 'reject']) {
+['resolve', 'reject'].forEach((staleOutcome) => {
   test(`late ${staleOutcome} cannot overwrite newer detail`, async () => {
     const h = setup();
     const a = h.loader.load('A');
@@ -44,7 +49,7 @@ for (const staleOutcome of ['resolve', 'reject']) {
     await a;
     assert.deepEqual(h.events, ['start', 'start', 'B loaded', 'finish']);
   });
-}
+});
 test('cancellation is silent but real failures remain visible and can retry', async () => {
   const h = setup();
   const a = h.loader.load('A');

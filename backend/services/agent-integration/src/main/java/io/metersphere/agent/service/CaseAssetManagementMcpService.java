@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 public class CaseAssetManagementMcpService {
  @org.springframework.beans.factory.annotation.Value("${agent.mcp.business-writes-enabled:true}")
  private boolean writesEnabled=true;
- public static final Set<String> READS=Set.of("template","catalog_list","case_list","case_options","case_detail","case_references","systems","history_job","history_latest","sync_status","sync_failures","file_import_job","file_import_latest","file_import_errors","import_result","batch_get","batch_latest","attachment_download","export_columns","export_status","export_download");
+ public static final Set<String> READS=Set.of("template","catalog_list","case_list","reuse_search","case_options","case_detail","case_references","systems","history_job","history_latest","sync_status","sync_failures","file_import_job","file_import_latest","file_import_errors","import_result","batch_get","batch_latest","attachment_download","export_columns","export_status","export_download");
  public static final Set<String> WRITES=Set.of("catalog_create","catalog_update","catalog_delete","catalog_pin","history_start","history_retry","case_create","case_update","case_delete","system_create","system_update","system_delete","module_create","module_update","module_delete","classify","sync_reconcile","sync_retry","attachment_upload","attachment_delete","import_excel","import_xmind","import_to_project","batch_create","batch_advance","batch_retry","export_start");
  private final CaseAssetService assets; private final CaseAssetSystemService systems; private final CaseAssetBatchService batches;
  private final GlobalAssetAccess global; private final AgentOperationExecutor operations; private final JdbcTemplate jdbc;
@@ -113,6 +113,56 @@ public class CaseAssetManagementMcpService {
   return "CASE_ASSET:READ+UPDATE";
  }
  private String batchPermission(Map<?,?> data) {return switch(Objects.toString(data.get("action"),"")){case "DELETE"->"CASE_ASSET:READ+DELETE";case "CATEGORY"->"TEST_ASSET_CATEGORY:ASSIGN";case "PRIORITY","TAGS"->"CASE_ASSET:READ+UPDATE";default->throw invalid();};}
+ private static String searchTerm(String raw) {
+  String term=raw.strip();
+  if(term.isEmpty() || term.length()>255)throw invalid();
+  return term;
+ }
+
+ private static Map<?,?> exactDirectory(Object rows,String name,String parent) {
+  if(!(rows instanceof List<?> entries))throw invalid();
+  Map<?,?> match=null;
+  for(Object entry:entries) {
+   if(!(entry instanceof Map<?,?> row) || !name.equals(row.get("name")))continue;
+   if(parent!=null && !parent.equals(row.get("parentId")))continue;
+   if(match!=null)throw new BusinessGovernanceException("CASE_ASSET_DIRECTORY_CONFLICT","名称重复，请通过 systems 核对目录并指定完整模块路径");
+   match=row;
+  }
+  if(match==null)throw new BusinessGovernanceException("CASE_ASSET_DIRECTORY_NOT_FOUND","未找到对应平台或模块，请通过 systems 核对目录");
+  return match;
+ }
+
+ private Object reuseSearch(Map<String,Object> args,Map<String,Object> data) {
+  if(!Set.of("sourceProjectId","action","data","page","pageSize").containsAll(args.keySet())
+      || !Set.of("platform","module","modulePath","keyword").containsAll(data.keySet())
+      || (data.containsKey("module") && data.containsKey("modulePath")))throw invalid();
+  int page=number(args,"page",1),size=number(args,"pageSize",10);
+  if(page<1 || size<5 || size>100 || page>Integer.MAX_VALUE/size)throw invalid();
+  String platform=searchTerm(text(data,"platform"));
+  var query=new HashMap<String,Object>();
+  query.put("dimension","SYSTEM");
+  query.put("current",page);
+  query.put("pageSize",size);
+  if(data.containsKey("keyword"))query.put("keyword",searchTerm(text(data,"keyword")));
+  var system=exactDirectory(systems.list().get("systems"),platform,null);
+  query.put("systemId",system.get("id"));
+  if(data.containsKey("module")) {
+   var module=exactDirectory(system.get("modules"),searchTerm(text(data,"module")),null);
+   query.put("systemModuleId",module.get("id"));
+  } else if(data.containsKey("modulePath")) {
+   var path=strings(data,"modulePath");
+   if(path.isEmpty() || path.size()>64)throw invalid();
+   String parent="NONE";
+   for(String name:path)parent=(String)exactDirectory(system.get("modules"),searchTerm(name),parent).get("id");
+   query.put("systemModuleId",parent);
+  }
+  var results=assets.pageCases(dto(query,CaseAssetPageRequest.class));
+  var candidates=results.getList().stream().map(row->Map.of(
+      "id",row.getId(),"name",row.getName(),"catalogId",row.getAssetCatalogId(),
+      "catalogName",row.getAssetCatalogName())).toList();
+  return Map.of("list",candidates,"total",results.getTotal(),"page",page,"pageSize",size);
+ }
+
  private Object dispatch(Map<String,Object> a) {
   String action=text(a,"action"),id=optional(a,"id"),catalog=optional(a,"catalogId");
   Map<String,Object> d=data(a);
@@ -127,6 +177,7 @@ public class CaseAssetManagementMcpService {
    case "history_job"->assets.getHistorySyncJob(text(a,"id"));
    case "history_latest"->assets.getLatestHistorySyncJob();
    case "history_retry"->assets.retryHistorySyncJob(text(a,"id"));
+   case "reuse_search"->reuseSearch(a,d);
    case "case_list"->assets.pageCases(dto(d,CaseAssetPageRequest.class));
    case "case_options"->assets.caseOptions(strings(d,"ids"),optional(d,"targetProjectId"),optional(d,"scene"));
    case "case_detail"->assets.detail(text(a,"catalogId"),text(a,"id"));

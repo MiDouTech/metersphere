@@ -25,6 +25,10 @@
           :title="t('caseManagement.featureCase.importHubTab')"
         />
       </a-tabs>
+      <p v-if="importMode === 'excel'" class="mb-2 text-[var(--color-text-2)]">
+        可选工作表“测试数据需求”按表名识别，最多 500
+        行。列名为用例序号、数据集ID、数据版本ID、数量。用例序号对应预检条目编号，从 1 开始。导入后需勾选确认才会关联。
+      </p>
     </template>
   </ExportExcelModal>
   <LegacyImportHistory v-model:visible="legacyVisible" />

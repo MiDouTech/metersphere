@@ -17,7 +17,7 @@ const script = parse(source).descriptor.scriptSetup.content.replace(/^\s*import 
 const js = ts.transpileModule(script, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 }).outputText;
-function mount(get, getReviewUsers = async () => [], post = async () => {}) {
+function mount(get, getReviewUsers = async () => [], post = async () => undefined) {
   const props = reactive({ jobId: 'job-1', visible: true });
   const scope = effectScope();
   const deps = {
@@ -25,11 +25,11 @@ function mount(get, getReviewUsers = async () => [], post = async () => {}) {
     computed,
     watch,
     defineProps: () => props,
-    defineEmits: () => () => {},
-    useRouter: () => ({ push() {} }),
+    defineEmits: () => () => undefined,
+    useRouter: () => ({ push: () => undefined }),
     MSR: { get, post },
     getReviewUsers,
-    onBeforeUnmount() {},
+    onBeforeUnmount: () => undefined,
     TestPlanRouteEnum: {},
     ensureAppError: (e) => e,
     formatAppErrorMessage: (e) => String(e),
@@ -410,10 +410,10 @@ test('CR26-01 legacy and current feedback contracts report only confirmed outcom
       [{ state: 'SUCCEEDED' }, '结果暂未确认，请刷新'],
       [{ state: 'SUCCEEDED', policy: 'UNKNOWN' }, '结果暂未确认，请刷新'],
     ];
-    for (const [followup, expected] of cases) {
+    cases.forEach(([followup, expected]) => {
       app.state.job.value.followup = followup;
       assert.equal(app.state.followupLabel.value, expected, JSON.stringify(followup));
-    }
+    });
   } finally {
     app.stop();
   }

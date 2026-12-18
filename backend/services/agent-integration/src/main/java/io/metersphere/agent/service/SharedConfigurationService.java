@@ -31,6 +31,28 @@ public class SharedConfigurationService {
         .actorId();
   }
 
+  public Map<String,Object> preparationRoutes(String project,String key,String environment,List<?> routes,int missing) {
+    String system=PreparationRecipe.system(key);
+    var rows=jdbc.queryForList("""
+        SELECT c.id,c.system_key,c.environment_key,c.name,c.current_version
+          FROM shared_configuration c JOIN shared_configuration_version v
+            ON v.configuration_id=c.id AND v.version_no=c.current_version
+         WHERE c.organization_id=? AND c.system_key=? AND c.environment_key=? AND v.kind='PLAIN'
+           AND c.name IN ('UI','DATABASE','BATCH_API')
+        """,organization(project),system,environment);
+    List<PreparationRecipe.Candidate> candidates=new ArrayList<>();
+    for (var row:rows) {
+      String name=(String)row.get("name");
+      if (!system.equals(row.get("system_key")) || !environment.equals(row.get("environment_key"))
+          || !routes.contains(name)) continue;
+      String id=(String)row.get("id");
+      int version=((Number)row.get("current_version")).intValue();
+      String value=(String)read(project,id,version,false).get("value");
+      candidates.add(new PreparationRecipe.Candidate(id,version,PreparationRecipe.parse(name,value),0));
+    }
+    return PreparationRecipe.rank(candidates,routes,missing,System.currentTimeMillis());
+  }
+
   public List<Map<String, Object>> list(String project) {
     authorize(project, false);
     return BusinessAssetRows.canonical(
@@ -117,6 +139,13 @@ public class SharedConfigurationService {
       String secretType,
       boolean keepSecret) {
     String actor = authorize(project, true);
+    if (system!=null && system.startsWith(PreparationRecipe.PREFIX)) {
+      PreparationRecipe.system(system.substring(PreparationRecipe.PREFIX.length()));
+      if (!"PLAIN".equals(kind) || environment==null || !environment.matches("[A-Za-z0-9_][A-Za-z0-9_-]{0,63}")
+          || environment.startsWith("msat_")) throw PreparationRecipe.invalid();
+      var recipe=PreparationRecipe.parse(name,value);
+      if (recipe.enabled() && recipe.validUntil()<=System.currentTimeMillis()) throw PreparationRecipe.invalid();
+    }
     if (!Set.of("PLAIN", "SECRET", "DOCUMENT").contains(kind))
       throw new BusinessGovernanceException("GOVERNANCE_VALIDATION_ERROR", "配置类型无效");
     jdbc.queryForList("SELECT id FROM organization WHERE id=? FOR UPDATE", organization(project));

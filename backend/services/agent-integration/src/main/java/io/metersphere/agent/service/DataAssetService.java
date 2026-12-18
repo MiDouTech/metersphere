@@ -682,10 +682,27 @@ public class DataAssetService {
     delete(null, id, revision);
   }
 
+  // Called after locking data_asset, the same lock taken when creating either reference.
+  static void checkQualityReferences(JdbcTemplate jdbc, String org, String id) {
+    if (!jdbc.queryForList("""
+        SELECT id FROM agent_business_reservation
+        WHERE organization_id=? AND asset_id=? AND state IN ('HELD','UNKNOWN') LIMIT 1 FOR UPDATE
+        """, org, id).isEmpty())
+      throw new MSException("数据有占用或未核实的实例，请先在质量工作台核实占用结果");
+    if (!jdbc.queryForList("""
+        SELECT r.case_id FROM functional_case_data_requirement r
+        JOIN functional_case c ON c.id=r.case_id AND c.project_id=r.project_id
+        WHERE r.organization_id=? AND r.asset_id=? AND c.deleted=0 AND c.update_time=r.case_revision
+        LIMIT 1 FOR UPDATE
+        """, org, id).isEmpty())
+      throw new MSException("当前用例修订仍引用此数据集，请先核对并更新用例的数据需求");
+  }
+
   public void delete(String project, String id, int revision) {
     var actor = scope(project, true);
     detail(project, id);
     jdbc.queryForList("SELECT id FROM data_asset WHERE id=? FOR UPDATE", id);
+    checkQualityReferences(jdbc,actor.organizationId(),id);
     if (!jdbc.queryForList(
             "SELECT dataset_id FROM ai_test_data_lease WHERE dataset_id=? AND status='ACTIVE' AND"
                 + " expires_at>? FOR UPDATE",

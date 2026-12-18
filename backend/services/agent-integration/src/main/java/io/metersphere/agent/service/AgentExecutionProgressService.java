@@ -1,5 +1,6 @@
 package io.metersphere.agent.service;
 
+import io.metersphere.agent.security.AgentTokenContext;
 import io.metersphere.sdk.util.JSON;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -89,6 +90,17 @@ public class AgentExecutionProgressService {
         }
         if(!"TASK".equals(type))throw AgentExecutionPackageService.invalid("不支持该进度来源");
         String actor=packages.authorize(project,write,write?"AI_EXECUTION:RUN":"AI_EXECUTION:READ");
+        if (!write && AgentTokenContext.get() == null) {
+            // Browser session reads use the authenticated principal, never a caller-supplied owner.
+            var owned = jdbc.query("""
+                    SELECT id, project_id, create_user FROM ai_execution_task
+                    WHERE id=? AND project_id=? AND create_user=?
+                      AND task_origin='PERSONAL_MCP' AND executor_channel='EXTERNAL_MCP_AGENT'
+                    """, (rs, i) -> source.equals(rs.getString(1)) && project.equals(rs.getString(2))
+                            && actor.equals(rs.getString(3)), source, project, actor);
+            if (owned.size()!=1 || !owned.getFirst()) throw AgentBusinessAccess.denied();
+            return actor;
+        }
         var task=tasks.getPersonalTask(source);
         if(!project.equals(task.getProjectId()))throw AgentBusinessAccess.denied();
         if(write){String lease=text(args,"leaseId");if(!lease.equals(task.getRunnerLeaseId()))throw AgentBusinessAccess.denied();tasks.control(source,lease,text(args,"leaseToken"));}

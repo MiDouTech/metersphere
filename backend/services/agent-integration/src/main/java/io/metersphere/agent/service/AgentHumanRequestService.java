@@ -90,6 +90,16 @@ public class AgentHumanRequestService {
         return mapper.selectByTaskId(taskId);
     }
 
+    /** Evidence review is independent of the execution checkpoint and cannot resume the task. */
+    public void resolveMini(String taskId, String project, String id, String actor, boolean cancel) {
+        long now = System.currentTimeMillis();
+        int changed = jdbcTemplate.update("""
+                UPDATE ai_execution_human_request SET status=?,responded_by=?,responded_at=?,updated_at=?
+                WHERE id=? AND project_id=? AND task_id=? AND request_type='MINI_ASSIST'
+                  AND assigned_to=? AND status='PENDING' AND expires_at>?
+                """,cancel?"CANCELED":"ANSWERED",actor,now,now,id,project,taskId,actor,now);
+        if (changed!=1) throw new BusinessGovernanceException("MINI_ASSIST_CONFLICT","协助已失效或不属于本人，请刷新");
+    }
     public AgentHumanRequestDTO respond(String taskId, String id, AgentHumanResponseRequest request, String userId) {
         AgentHumanRequestDTO existing = mapper.selectById(id);
         if (existing == null) {
@@ -98,6 +108,7 @@ public class AgentHumanRequestService {
         if (!StringUtils.equals(taskId, existing.getTaskId())) {
             throw new MSException("人工介入请求不属于当前任务");
         }
+        if ("MINI_ASSIST".equals(existing.getRequestType())) throw new MSException("请在小程序验证页面处理真机协助");
         String status = switch (StringUtils.upperCase(request.getAction())) {
             case "APPROVE" -> "APPROVED";
             case "REJECT" -> "REJECTED";
@@ -165,8 +176,21 @@ public class AgentHumanRequestService {
 
     @Transactional(rollbackFor = Exception.class)
     public int expirePendingRequests(long now){
-        List<Map<String,Object>> rows=jdbcTemplate.queryForList("SELECT id,task_id,project_id FROM ai_execution_human_request WHERE status='PENDING' AND expires_at IS NOT NULL AND expires_at<=? FOR UPDATE",now);
-        for(Map<String,Object> row:rows){jdbcTemplate.update("UPDATE ai_execution_human_request SET status='EXPIRED',resolution_version=resolution_version+1,resolved_reason='HUMAN_REQUEST_TIMEOUT',updated_at=? WHERE id=? AND status='PENDING'",now,row.get("id"));jdbcTemplate.update("UPDATE ai_execution_task SET status='EXPIRED',blocked_reason='BLOCKED_POLICY',blocked_detail='HUMAN_REQUEST_TIMEOUT',update_time=? WHERE id=? AND status='WAITING_HUMAN'",now,row.get("task_id"));}
+        var rows=jdbcTemplate.queryForList("""
+                SELECT id,task_id,request_type FROM ai_execution_human_request
+                WHERE status='PENDING' AND expires_at IS NOT NULL AND expires_at<=? FOR UPDATE
+                """,now);
+        for (var row:rows) {
+            jdbcTemplate.update("""
+                    UPDATE ai_execution_human_request SET status='EXPIRED',resolution_version=resolution_version+1,
+                    resolved_reason='HUMAN_REQUEST_TIMEOUT',updated_at=? WHERE id=? AND status='PENDING'
+                    """,now,row.get("id"));
+            if ("MINI_ASSIST".equals(row.get("request_type"))) continue;
+            jdbcTemplate.update("""
+                    UPDATE ai_execution_task SET status='EXPIRED',blocked_reason='BLOCKED_POLICY',
+                    blocked_detail='HUMAN_REQUEST_TIMEOUT',update_time=? WHERE id=? AND status='WAITING_HUMAN'
+                    """,now,row.get("task_id"));
+        }
         return rows.size();
     }
 

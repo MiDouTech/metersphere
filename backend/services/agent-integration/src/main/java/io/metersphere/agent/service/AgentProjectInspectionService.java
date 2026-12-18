@@ -101,7 +101,7 @@ public class AgentProjectInspectionService {
                     PermissionConstants.TEST_PLAN_REPORT_READ,PermissionConstants.CASE_REVIEW_REVIEW,
                     PermissionConstants.PROJECT_USER_READ,PermissionConstants.PROJECT_VERSION_READ))
                 permissions.put(key,access.userHasPermission(user,project,key));
-            return Map.of("projectId",project,"permissions",permissions);
+            return Map.of("projectId",project,"userId",user,"permissions",permissions);
         }
         String plan=AgentStatusService.text(args,"testPlanId",64);
         access.project(project,PermissionConstants.TEST_PLAN_READ,false,AgentTokenScope.PLAN_READ);

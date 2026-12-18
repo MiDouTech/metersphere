@@ -21,9 +21,33 @@ class DataAssetMcpRoutingTests {
  @Test void readActionsDoNotEnterWriteProtocolOrRequireRequestKey() {
   var operations=mock(AgentOperationExecutor.class);var global=mock(GlobalAssetAccess.class);
   var router=new AgentDataAssetMcpWriteService(operations,global,mock(AgentBusinessAccess.class),mock(JdbcTemplate.class));
-  for(String action:List.of("list","detail","content","versions","job","download","legacy_inventory","records","copy_records"))
+  for(String action:List.of("plan_requirements","list","detail","content","versions","job","download","legacy_inventory","records","copy_records"))
     assertEquals(Map.of("read",true),router.execute(Map.of("sourceProjectId","p","action",action),()->Map.of("read",true)));
   verifyNoInteractions(operations,global);
+ }
+ @Test void planRequirementsPreservePageStatusAndPermissionFailure() {
+  var plans=mock(PlanRequirementService.class);
+  var tools=new io.metersphere.agent.tool.data.DataAssetMcpTools();
+  org.springframework.test.util.ReflectionTestUtils.setField(tools,"planRequirements",plans);
+  var handler=tools.dataAssetManage(mock(DataAssetService.class),mock(DataAssetBatchService.class),
+      mock(DataAssetParseJobService.class),mock(DataAssetLegacyService.class));
+  var page=new PlanRequirementService.Page(List.of(new PlanRequirementService.Requirement(
+      "case","Case",5,5L,"asset","Data","v1","v2",3,"STALE_VERSION")),true);
+  when(plans.list("p","plan",2)).thenReturn(page);
+  assertSame(page,handler.execute(Map.of("sourceProjectId","p","action","plan_requirements","planId","plan","page",2)));
+  when(plans.list("p","other",1)).thenThrow(new BusinessGovernanceException("PLAN_REQUIREMENT_NOT_ACCESSIBLE","计划不存在或不属于当前项目"));
+  var error=assertThrows(DataAssetFailure.class,()->handler.execute(Map.of("sourceProjectId","p","action","plan_requirements","planId","other")));
+  assertEquals("PLAN_REQUIREMENT_NOT_ACCESSIBLE",error.code());
+  assertEquals(403,error.httpStatus());
+  for(var args:List.<Map<String,Object>>of(
+      Map.of("action","plan_requirements","sourceProjectId","p"),
+      Map.of("action","plan_requirements","sourceProjectId","p","planId","plan","page",4294967297L),
+      Map.of("action","plan_requirements","sourceProjectId","p","planId","plan","pageSize",10))) {
+    assertThrows(DataAssetFailure.class,()->handler.execute(args));
+  }
+  verify(plans).list("p","plan",2);
+  verify(plans).list("p","other",1);
+  verifyNoMoreInteractions(plans);
  }
  @Test void disabledBusinessWritesAllowReadsButDoNotInvokeMutationActions() {
   var operations=mock(AgentOperationExecutor.class);var global=mock(GlobalAssetAccess.class);var access=mock(AgentBusinessAccess.class);var jdbc=mock(JdbcTemplate.class);

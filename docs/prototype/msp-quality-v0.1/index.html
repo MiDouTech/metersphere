@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>MSP · 质量工作台</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #1d2942;
+        background: #f4f6fb;
+        font: 14px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif;
+        --v: #5954e8;
+        --mut: #718098;
+        --line: #e5e9f1;
+        --side: 214px;
+        font-variant-numeric: tabular-nums;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      a {
+        cursor: pointer;
+        border: none;
+        text-decoration: none;
+        background: none;
+        color: inherit;
+        padding: 0;
+      }
+      button:hover,
+      a:hover {
+        color: var(--v);
+      }
+      :focus-visible {
+        outline: 3px solid #9892ff;
+        outline-offset: 2px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 25px;
+        letter-spacing: -0.7px;
+      }
+      h2 {
+        font-size: 16px;
+      }
+      h3 {
+        font-size: 14px;
+      }
+      small,
+      .mut {
+        font-size: 13px;
+        color: var(--mut);
+      }
+      b,
+      h1,
+      h2,
+      h3 {
+        font-weight: 650;
+      }
+      svg {
+        display: block;
+      }
+      i {
+        font-style: normal;
+      }
+      .row,
+      .between,
+      .btn,
+      .link,
+      .tag,
+      .avatar,
+      .sq,
+      .ico,
+      .nav a,
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .wrap {
+        flex-wrap: wrap;
+      }
+      .ico {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+      .nav {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--side);
+        background: #141e37;
+        color: #b6c1d9;
+        padding: 0 14px;
+        display: flex;
+        flex-direction: column;
+        overflow: auto;
+        z-index: 5;
+      }
+      .brand {
+        padding: 21px 11px 19px;
+        color: white;
+        font-size: 23px;
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
+      .brand small {
+        font-size: 10px;
+        border: 1px solid #43516d;
+        color: #bdc6e0;
+        letter-spacing: 1px;
+        border-radius: 5px;
+        padding: 1px 5px;
+      }
+      .nav label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #8997b5;
+        letter-spacing: 1.3px;
+        display: block;
+        margin: 21px 14px 8px;
+      }
+      .nav a {
+        gap: 13px;
+        padding: 10px 14px;
+        border-radius: 8px;
+        margin-bottom: 3px;
+        font-size: 14px;
+        transition: 0.16s;
+      }
+      .nav a:hover {
+        color: white;
+        background: #ffffff0f;
+      }
+      .nav .active,
+      .nav .active:hover {
+        background: #5e5ce8;
+        color: white;
+        box-shadow: 0 3px 10px #0b123640;
+      }
+      .user {
+        margin-top: auto;
+        padding: 18px 8px 23px;
+        border-top: 1px solid #2d3951;
+        color: white;
+      }
+      .user small {
+        color: #9baac6;
+        font-size: 12px;
+      }
+      .avatar,
+      .sq {
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: var(--bg, #e8e8fc);
+        color: var(--c, #5754da);
+        flex-shrink: 0;
+      }
+      .avatar {
+        border-radius: 50%;
+        background: #d5ddff;
+        color: #374887;
+        font-weight: 700;
+      }
+      .sq .ico {
+        width: 21px;
+        height: 21px;
+      }
+      .shell {
+        margin-left: var(--side);
+      }
+      header {
+        height: 64px;
+        background: white;
+        border-bottom: 1px solid var(--line);
+        padding: 0 32px;
+      }
+      header .ico {
+        width: 16px;
+      }
+      header .row {
+        gap: 13px;
+      }
+      header .sep {
+        color: #c2cadb;
+      }
+      .badge {
+        font-size: 12px;
+        border: 1px solid #dfe4ef;
+        padding: 3px 9px;
+        border-radius: 6px;
+        color: #68738b;
+        background: #fafbfe;
+      }
+      .mobile {
+        display: none;
+      }
+      main {
+        max-width: 1540px;
+        margin: auto;
+        padding: 25px 32px 40px;
+      }
+      .title {
+        margin-bottom: 20px;
+      }
+      .title p {
+        margin-top: 3px;
+      }
+      .btn {
+        display: inline-flex;
+        justify-content: center;
+        gap: 7px;
+        padding: 8px 15px;
+        border: 1px solid #dce1ec;
+        background: white;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        border-color: #9593eb;
+      }
+      .primary,
+      .primary:hover {
+        background: var(--v);
+        box-shadow: 0 3px 6px #514ae425;
+        color: white;
+        border-color: var(--v);
+      }
+      .primary:hover {
+        background: #4540d1;
+      }
+      .btn .ico,
+      .link .ico {
+        width: 16px;
+        height: 16px;
+      }
+      .link {
+        display: inline-flex;
+        color: var(--v);
+        gap: 4px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .link:hover {
+        text-decoration: underline;
+      }
+      .card {
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: white;
+        padding: 21px 23px;
+        box-shadow: 0 2px 4px #22335603;
+        min-width: 0;
+      }
+      .grid {
+        display: grid;
+        gap: 18px;
+        margin-bottom: 20px;
+        grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      }
+      .stack {
+        display: grid;
+        gap: 17px;
+      }
+      .metric {
+        font-size: 34px;
+        font-weight: 650;
+        letter-spacing: -1px;
+        line-height: 1.25;
+      }
+      .metric em {
+        font-size: 0.6em;
+        font-style: normal;
+        margin-left: 2px;
+      }
+      .stats {
+        display: flex;
+        gap: 0;
+        margin: 20px 0 10px;
+      }
+      .stats > div {
+        flex: 1;
+        padding: 0 6%;
+        border-left: 1px solid var(--line);
+      }
+      .stats > div:first-child {
+        padding-left: 0;
+        border: none;
+      }
+      .stats > div:last-child {
+        padding-right: 0;
+      }
+      .stats small {
+        white-space: nowrap;
+      }
+      .stats strong {
+        display: block;
+        font-size: 25px;
+        margin: 2px 0 0;
+        line-height: 1.3;
+      }
+      .plot {
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      .dot,
+      .tag:before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+        background: currentColor;
+        flex-shrink: 0;
+      }
+      .tag {
+        display: inline-flex;
+        font-size: 12px;
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--c);
+        padding: 3px 9px;
+        gap: 6px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .tag:before {
+        width: 6px;
+        height: 6px;
+      }
+      .count {
+        margin-left: 7px;
+        display: inline-block;
+        border-radius: 6px;
+        background: #eeedff;
+        color: var(--v);
+        padding: 0 7px;
+        font-size: 12px;
+      }
+      .todo {
+        display: flex;
+        text-align: left;
+        width: 100%;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 0;
+        border-bottom: 1px solid #edf0f5;
+      }
+      .todo:last-child {
+        padding-bottom: 0;
+        border: 0;
+      }
+      .todo small {
+        display: block;
+        margin-top: 3px;
+        font-size: 12px;
+      }
+      .todo > .ico {
+        margin-left: auto;
+        color: #97a4ba;
+        width: 16px;
+      }
+      .todo b {
+        font-size: 14px;
+      }
+      .quick {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 13px;
+        margin: 13px 0 23px;
+      }
+      .quick button {
+        padding: 16px;
+        text-align: left;
+        transition: 0.16s;
+      }
+      .quick button:hover,
+      .pick:hover {
+        border-color: #aaa8fb;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px #414c8710;
+      }
+      .quick .between > .ico {
+        color: #a5afc3;
+        width: 16px;
+      }
+      .quick h3 {
+        margin: 11px 0 1px;
+        font-size: 15px;
+      }
+      .quick small {
+        font-size: 12px;
+      }
+      .table {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        text-align: left;
+        border-collapse: collapse;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      td,
+      th {
+        padding: 14px 15px;
+        border-bottom: 1px solid #edf0f5;
+      }
+      th {
+        background: #f7f9fc;
+        font-weight: 500;
+        color: #738097;
+        font-size: 12px;
+        padding-block: 10px;
+      }
+      tr:last-child td {
+        border: 0;
+      }
+      td:first-child,
+      th:first-child {
+        padding-left: 22px;
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+        padding-right: 22px;
+      }
+      td .sq {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+      }
+      td .sq .ico {
+        width: 17px;
+      }
+      tbody tr:hover {
+        background: #fbfbff;
+      }
+      .flat {
+        padding: 0;
+        overflow: hidden;
+      }
+      .head {
+        padding: 16px 22px;
+      }
+      .tabs {
+        padding: 3px;
+        background: #f1f3f8;
+        border-radius: 8px;
+        display: inline-flex;
+        gap: 2px;
+      }
+      .tabs button {
+        padding: 4px 12px;
+        font-size: 12px;
+        color: #66738b;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      .tabs .sel {
+        background: white;
+        color: var(--v);
+        box-shadow: 0 1px 4px #1c254516;
+        font-weight: 600;
+      }
+      .mini {
+        height: 6px;
+        border-radius: 8px;
+        background: #eaeffa;
+        min-width: 65px;
+        overflow: hidden;
+        flex: 1;
+      }
+      .mini i {
+        display: block;
+        height: 100%;
+        background: var(--v);
+        border-radius: 8px;
+      }
+      .num {
+        width: 38px;
+        text-align: right;
+        font-size: 12px;
+      }
+      .gap {
+        margin-top: 18px;
+      }
+      .text {
+        line-height: 1.9;
+        color: #566079;
+        margin-top: 10px;
+      }
+      .notice {
+        padding: 14px 16px;
+        border-radius: 9px;
+        color: #565393;
+        background: #f2f2ff;
+        font-size: 13px;
+      }
+      .note {
+        background: #fff6e9;
+        color: #946221;
+      }
+      .danger {
+        color: #ce4657;
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .facts div,
+      .pick {
+        background: #f7f9fc;
+        border-radius: 10px;
+        padding: 14px;
+      }
+      .facts b {
+        display: block;
+      }
+      .pick {
+        background: white;
+        border: 1px solid var(--line);
+        text-align: left;
+        transition: 0.15s;
+      }
+      .pick b,
+      .pick small {
+        display: block;
+        margin-top: 7px;
+      }
+      dialog {
+        width: min(520px, 96vw);
+        padding: 0;
+        border: 0;
+        color: inherit;
+        box-shadow: 0 20px 80px #17234835;
+        border-radius: 16px;
+        max-height: 92dvh;
+      }
+      dialog::backdrop {
+        background: #10193766;
+        backdrop-filter: blur(2px);
+      }
+      dialog .head {
+        border-bottom: 1px solid var(--line);
+      }
+      .body {
+        padding: 23px;
+      }
+      .body label {
+        font-size: 13px;
+        font-weight: 600;
+        display: block;
+      }
+      select,
+      input,
+      textarea {
+        border-radius: 8px;
+        outline-offset: 1px;
+        background: white;
+        border: 1px solid #d5dcea;
+        padding: 9px 11px;
+        min-width: 0;
+        width: 100%;
+        margin-top: 6px;
+        font-weight: 400;
+      }
+      input[type="checkbox"] {
+        width: auto;
+        accent-color: var(--v);
+        margin-right: 6px;
+      }
+      textarea {
+        resize: vertical;
+      }
+      .end {
+        justify-content: flex-end;
+      }
+      .ring {
+        border-radius: 50%;
+        height: 134px;
+        width: 134px;
+        padding: 13px;
+        flex-shrink: 0;
+        background: conic-gradient(
+          #11aa87 0 86.05%,
+          #ed6378 86.05% 90.7%,
+          #eaa03a 90.7% 95.35%,
+          #dce2ed 95.35%
+        );
+      }
+      .ring div {
+        background: white;
+        border-radius: 50%;
+        height: 100%;
+        display: grid;
+        place-content: center;
+        text-align: center;
+      }
+      .ring strong {
+        font-size: 28px;
+      }
+      .center {
+        justify-content: center;
+      }
+      .line {
+        border-bottom: 1px solid var(--line);
+        padding: 12px 0;
+      }
+      .line:last-child {
+        border: 0;
+      }
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: #697a94;
+      }
+      .legend i {
+        width: 15px;
+        height: 3px;
+        border-radius: 3px;
+      }
+      .stats .mut {
+        font-size: 12px;
+      }
+      footer {
+        font-size: 12px;
+        color: #8490a5;
+        text-align: center;
+        margin-top: 23px;
+      }
+      .diagram {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .diagram span {
+        background: #f2f2ff;
+        padding: 9px 12px;
+        border-radius: 9px;
+        color: #5353bc;
+      }
+      .cell {
+        min-width: 0;
+      }
+      .hidden {
+        display: none !important;
+      }
+      @media (max-width: 1230px) {
+        body {
+          --side: 186px;
+        }
+        main,
+        header {
+          padding-inline: 22px;
+        }
+        .quick {
+          gap: 9px;
+        }
+        .quick button {
+          padding: 12px;
+        }
+        .card:not(.flat):not(.quick button) {
+          padding: 17px;
+        }
+        .stats > div {
+          padding-inline: 4%;
+        }
+        .grid {
+          gap: 14px;
+        }
+        .todo {
+          padding-block: 13px;
+        }
+        .todo:last-child {
+          padding-bottom: 0;
+        }
+      }
+      @media (max-width: 1050px) {
+        body {
+          --side: 0px;
+        }
+        .nav {
+          display: none;
+        }
+        .nav.open {
+          display: flex;
+          width: 218px;
+          box-shadow: 0 0 0 100vw #131d3740;
+        }
+        .mobile {
+          display: inline-flex;
+        }
+        .quick {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+      @media (max-width: 800px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .title {
+          align-items: flex-start;
+        }
+        .desktop {
+          display: none;
+        }
+        main,
+        header {
+          padding-inline: 15px;
+        }
+        .head {
+          padding: 14px;
+          flex-wrap: wrap;
+        }
+        .card {
+          border-radius: 12px;
+        }
+        .title h1 {
+          font-size: 21px;
+        }
+        .title p {
+          font-size: 12px;
+        }
+        .title .btn {
+          padding: 7px 10px;
+        }
+        .stats strong {
+          font-size: 21px;
+        }
+        .quick h3 {
+          font-size: 14px;
+        }
+        .quick small {
+          font-size: 11px;
+        }
+        .body {
+          padding: 16px;
+        }
+        .facts {
+          gap: 9px;
+        }
+        .tabs button {
+          padding: 4px 9px;
+        }
+        .stats small {
+          font-size: 11px;
+        }
+        .stats > div {
+          padding-inline: 3%;
+        }
+        .quick button {
+          padding: 11px;
+        }
+        .plot {
+          min-height: 106px;
+        }
+        header .row {
+          gap: 8px;
+        }
+        .gap {
+          margin-top: 14px;
+        }
+      }
+      @media (max-width: 500px) {
+        .quick {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .title {
+          flex-wrap: wrap;
+        }
+        .stats strong {
+          font-size: 19px;
+        }
+        .ring {
+          width: 108px;
+          height: 108px;
+        }
+        .metric {
+          font-size: 27px;
+        }
+        .ring strong {
+          font-size: 22px;
+        }
+        header .badge {
+          font-size: 11px;
+        }
+        .facts div {
+          padding: 10px;
+        }
+        .quick h3 {
+          margin-top: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside class="nav" id="nav"></aside>
+    <div class="shell">
+      <header class="between" id="top"></header>
+      <main id="main"></main>
+    </div>
+    <dialog id="dlg" aria-labelledby="dialogTitle"></dialog>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        dlg = $("dlg"),
+        main = $("main");
+      const shapes = {
+        home: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+        box: "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7 5l10 4",
+        code: "M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18",
+        chart: "M3 3v18h18M8 16V9m5 7V5m5 11v-4",
+        flow: "M2 3h7v6H2zM15 15h7v6h-7zM5 9v7q0 2 2 2h5m-3-3 3 3-3 3M19 15V8q0-2-2-2h-5m3-3-3 3 3 3",
+        run: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M10 8l6 4-6 4z",
+        db: "M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0M3 6v12a9 3.5 0 0 0 18 0V6M3 12a9 3.5 0 0 0 18 0",
+        speed: "M4 18a10 10 0 1 1 16 0H4zM12 14l5-6M6 11l1 1m5-6v1",
+        phone: "M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M10 5h4m-3 14h2",
+        case: "M8 5H5q-1 0-1 1v14q0 1 1 1h14q1 0 1-1V6q0-1-1-1h-3M8 3h8v4H8zM8 14l3 3 5-6",
+        ai: "M10 4q0 8 8 8-8 0-8 9 0-9-8-9 8 0 8-8M19 2v6m-3-3h6m-2 11v5m-2-2.5h4",
+        plus: "M12 4v16M4 12h16",
+        right: "M9 6l6 6-6 6",
+        arrow: "M6 18L18 6M7 6h11v11",
+        x: "M6 6l12 12M6 18 18 6",
+        menu: "M3 5h18M3 12h18M3 19h18",
+        alert: "M10 4q2-3 4 0l8 14q1 2-2 2H4q-3 0-2-2zM12 9v4m0 3v.2",
+        qr: "M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M3 12h18",
+        git: "M6 3v12m0 0a3 3 0 1 0 0 6 3 3 0 1 0 0-6M17 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6M17 9q0 8-8 9",
+        layers: "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5",
+        help: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.2",
+      };
+      const icon = (n) =>
+        `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${shapes[n]}"/></svg>`;
+      const pal = [
+        ["#6157e7", "#efedff"],
+        ["#347de5", "#eaf3ff"],
+        ["#008c72", "#e1f7f0"],
+        ["#dd791c", "#fff1df"],
+        ["#8950d8", "#f3ebff"],
+        ["#078899", "#e2f6f8"],
+        ["#d64a5c", "#ffedf0"],
+        ["#68778e", "#edf1f7"],
+      ];
+      const color = (c) => "--c:" + pal[c][0] + ";--bg:" + pal[c][1],
+        sq = (n, c = 0) =>
+          `<span class="sq" style="${color(c)}">${icon(n)}</span>`,
+        tag = (s, c) => `<span class="tag" style="${color(c)}">${s}</span>`;
+      const types = [
+        [
+          "智能测试",
+          "ai",
+          "本机 Codex",
+          "分析版本影响，预执行 41 条非扫码用例",
+          "个人 MCP · 本机 Codex",
+          "由当前登录的 Codex 领取个人任务。预执行只核实路径，单独记录阻塞，不计入通过率。",
+        ],
+        [
+          "功能测试",
+          "case",
+          "浏览器 / 人工",
+          "积分商城 · 43 条功能用例",
+          "Playwright + 人工",
+          "41 条候选自动执行，2 条需真机扫码。缺少数据时仅阻塞依赖该数据的用例。",
+        ],
+        [
+          "接口测试",
+          "flow",
+          "Apifox",
+          "用户列表 · 导出场景套件",
+          "Apifox CLI",
+          "锁定场景快照和测试环境。接口文档需要补齐数据与断言后才能执行。业务提交超时先查回执。",
+        ],
+        [
+          "压力测试",
+          "speed",
+          "JMeter",
+          "用户查询 · 基准负载",
+          "JMeter · 独立资源池",
+          "目标限定为性能沙箱。只模拟配置和停止流程，绝不向实际地址发出请求。",
+        ],
+        [
+          "白盒测试",
+          "code",
+          "变更与覆盖率",
+          "用户导出 · 增量覆盖分析",
+          "JUnit + JaCoCo",
+          "将提交差异与同一构建的覆盖率报告匹配。未采集到的数据单列，不计为已覆盖。",
+        ],
+        [
+          "小程序测试",
+          "phone",
+          "开发者工具 / 真机",
+          "二维码入口 · 领券后核对",
+          "微信开发者工具 + 真机",
+          "开发者工具验证页面和业务逻辑。真实扫码与首次定位授权单独采集真机证据。",
+        ],
+      ];
+      const navs = {
+        home: ["质量工作台", "home"],
+        assets: ["业务资产", "layers"],
+        data: ["测试数据", "db"],
+        runs: ["执行中心", "run"],
+        report: ["质量报告", "chart"],
+      };
+      types.forEach((t, i) => (navs[i] = t));
+      let page = "home",
+        filter = "全部",
+        counter = 1048;
+      const tasks = [
+        [
+          3,
+          "用户查询 · 基准压测",
+          "运行中",
+          64,
+          "14:32",
+          "性能沙箱",
+          "P95 为 412 ms。尚处于采样阶段，需等稳态窗口结束再判断性能。",
+        ],
+        [
+          4,
+          "用户导出 · 增量覆盖分析",
+          "待复核",
+          100,
+          "14:21",
+          "构建节点",
+          "200 行变更中已覆盖 172 行，36 个分支覆盖 25 个。空地区映射与报表过期分支缺少验证。",
+        ],
+        [
+          2,
+          "用户列表 · 导出接口回归",
+          "已通过",
+          100,
+          "14:08",
+          "BDE 测试",
+          "12 项接口断言通过，包括请求字段、筛选参数与下载回执。未核对 CSV 内容。",
+        ],
+        [
+          1,
+          "跨分页导出 · 文件一致性",
+          "未通过",
+          100,
+          "13:56",
+          "BDE 测试",
+          "固定筛选快照包含 128 名用户，文件仅 127 名。遗漏用户 00003056。另一个失败场景为空地区字段映射。",
+        ],
+        [
+          5,
+          "扫码领券 · 真机复核",
+          "受阻",
+          50,
+          "13:45",
+          "真机工位",
+          "扫码与首次定位授权待人工协助。开发者工具已走通页面，不代替真机证据。",
+        ],
+        [
+          0,
+          "发货流程 · 数据预检",
+          "受阻",
+          35,
+          "13:32",
+          "BDE 测试",
+          "4 笔独占订单仅 2 笔满足条件。不得使用隔离商户的订单填补缺口。",
+        ],
+      ];
+      const statusMap = {
+        运行中: 0,
+        待复核: 3,
+        已通过: 2,
+        未通过: 6,
+        受阻: 3,
+        已停止: 7,
+        待领取: 1,
+        已排队: 1,
+      };
+      const btn = (s, a, p = "", ic = "") =>
+        `<button class="btn ${p}" onclick="${a}">${
+          ic ? icon(ic) : ""
+        }${s}</button>`;
+      const link = (s, h) =>
+        `<a class="link" href="#${h}">${s}${icon("right")}</a>`;
+      const title = (s, m, b = "") =>
+        `<div class="between title"><div><h1>${s}</h1><p class="mut">${m}</p></div>${b}</div>`;
+      const stats = (a) =>
+        '<div class="stats">' +
+        a
+          .map(
+            ([k, v, c]) =>
+              `<div><small>${k}</small><strong style="color:${
+                c === undefined ? "inherit" : pal[c][0]
+              }">${v}</strong></div>`
+          )
+          .join("") +
+        "</div>";
+      const facts = (a) =>
+        '<div class="facts">' +
+        a
+          .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`)
+          .join("") +
+        "</div>";
+      const items = (a) =>
+        a
+          .map(
+            ([n, c, t, s, f]) =>
+              `<button class="todo" onclick="${f}">${sq(
+                n,
+                c
+              )}<span class="cell"><b>${t}</b><small>${s}</small></span>${icon(
+                "right"
+              )}</button>`
+          )
+          .join("");
+      let seq = 0;
+      function graph(perf = false) {
+        const grad = "plot" + ++seq;
+        const nums = perf
+            ? [0, 118, 290, 332, 305, 388, 341, 375, 412]
+            : [4, 8, 9, 17, 18, 25, 28, 36, 39],
+          max = perf ? 600 : 50;
+        const points = nums.map((v, i) => [34 + i * 72, 120 - (v / max) * 110]);
+        const path = points.reduce(
+          (p, [x, y], i) =>
+            p +
+            (i
+              ? " C" +
+                (x - 31) +
+                " " +
+                points[i - 1][1] +
+                " " +
+                (x - 41) +
+                " " +
+                y +
+                " " +
+                x +
+                " " +
+                y
+              : "M" + x + " " + y),
+          ""
+        );
+        return `<svg role="img" aria-label="${
+          perf
+            ? "P95 响应时间由 0 至 412 毫秒"
+            : "累计已判定从 4 条增长至 39 条"
+        }" viewBox="0 0 628 151" class="plot">
+ <defs><linearGradient x1="0" y1="0" x2="0" y2="1" id="${grad}"><stop stop-color="#7970fb" stop-opacity=".28"/><stop offset="1" stop-color="#7970fb" stop-opacity=".02"/></linearGradient></defs>
+ ${[0, 1, 2, 3]
+   .map(
+     (i) =>
+       `<path d="M34 ${
+         120 - i * 33
+       }H610" stroke="#e4e8f2" stroke-dasharray="4 4"/><text x="0" y="${
+         124 - i * 33
+       }" fill="#8995aa" font-size="12">${i * max * 0.3}</text>`
+   )
+   .join("")}
+ <path d="M34 ${120 - ((perf ? 500 : 43) * 110) / max}H610" stroke="${
+          perf ? "#e59044" : "#adb8d3"
+        }" stroke-width="1.5" stroke-dasharray="6 5"/>
+ <path d="${path} L610 120H34Z" fill="url(#${grad})"/><path d="${path}" fill="none" stroke="#655bed" stroke-width="3.4" stroke-linecap="round"/>
+ ${points
+   .map(
+     ([x, y], i) =>
+       `<g><circle cx="${x}" cy="${y}" r="${
+         i === 8 ? 5 : 3
+       }" fill="white" stroke="#655bed" stroke-width="2.5"/><link rel="icon" href="data:,"><title>${
+         nums[i]
+       }${perf ? " ms" : " 条"}</title></g>${
+         i % 2
+           ? ""
+           : `<text x="${x}" y="144" text-anchor="${
+               i === 8 ? "end" : "middle"
+             }" fill="#8390a8" font-size="12">${
+               perf ? i + " min" : "12/" + (7 + i)
+             }</text>`
+       }`
+   )
+   .join("")}</svg>`;
+      }
+      function taskTable(mode = "all") {
+        let all = tasks.map((r, i) => [r, i]);
+        if (mode === "type") all = all.filter(([r]) => r[0] == page);
+        if (mode === "home") all = all.slice(0, 5);
+        const choices = ["全部", "运行中", "需关注"];
+        return `<section class="card flat"><div class="between head"><h2>${
+          mode === "home" ? "最近任务" : "执行记录"
+        }</h2><div class="row">${
+          mode === "type"
+            ? ""
+            : '<div class="tabs">' +
+              choices
+                .map(
+                  (s) =>
+                    `<button class="${
+                      s === filter ? "sel" : ""
+                    }" onclick="filter='${s}';render()">${s}</button>`
+                )
+                .join("") +
+              "</div>"
+        }${mode === "home" ? link("全部任务", "runs") : ""}</div></div>
+ <div class="table"><table><thead><tr>${[
+   "任务名称",
+   "执行引擎",
+   "环境",
+   "执行进度",
+   "状态",
+   "启动时间",
+   "操作",
+ ]
+   .map((x) => "<th>" + x + "</th>")
+   .join("")}</tr></thead><tbody>
+ ${
+   all
+     .filter(
+       ([r]) =>
+         mode === "type" ||
+         filter === "全部" ||
+         (filter === "运行中"
+           ? r[2] === filter
+           : ["受阻", "未通过", "待复核"].includes(r[2]))
+     )
+     .map(
+       ([[i, n, s, p, t, e], id]) =>
+         `<tr><td><button class="row" onclick="detail(${id})">${sq(
+           types[i][1],
+           i
+         )}<b>${n}</b></button></td><td>${
+           ["Codex", "Playwright", "Apifox", "JMeter", "JaCoCo", "微信真机"][i]
+         }</td><td class="mut">${e}</td><td><div class="row"><div class="mini"><i style="width:${p}%;background:${
+           pal[statusMap[s]][0]
+         }"></i></div><span class="num">${p}%</span></div></td><td>${tag(
+           s,
+           statusMap[s]
+         )}</td><td class="mut">${t}</td><td><button class="link" onclick="detail(${id})">${
+           s === "运行中" ? "监控" : "详情"
+         }</button></td></tr>`
+     )
+     .join("") || '<tr><td colspan="7">当前筛选下没有任务</td></tr>'
+ }
+ </tbody></table></div></section>`;
+      }
+      function home() {
+        return (
+          title(
+            "质量工作台",
+            "T6.18.25　/　版本回归　·　12 月 7 日 — 12 月 15 日",
+            btn("发起测试", "pick()", "primary", "plus")
+          ) +
+          `
+<div class="grid"><section class="card"><div class="between"><h2>功能回归进度</h2>${link(
+            "质量报告",
+            "report"
+          )}</div>
+${stats([
+  ["已判定", "90.7%", 0],
+  ["通过", "37", 2],
+  ["失败", "2", 6],
+  ["受阻", "2", 3],
+  ["未执行", "2"],
+])}
+<div class="row" style="gap:18px;margin:12px 0 3px"><span class="legend"><i style="background:#655bed"></i>累计已判定</span><span class="legend"><i style="border-top:2px dashed #adb8d3"></i>计划 43 条</span></div>${graph()}</section>
+<section class="card"><div class="between"><h2>待我处理<span class="count">3</span></h2>${tag(
+            "暂缓发布",
+            3
+          )}</div><div style="margin-top:8px">${items([
+            [
+              "alert",
+              6,
+              "导出文件遗漏 1 名用户",
+              "功能测试 · 查看数据差异",
+              "detail(" + find(1) + ")",
+            ],
+            [
+              "db",
+              3,
+              "待发货订单还缺 2 笔",
+              "数据准备 · 查看可用实例",
+              "location.hash='data'",
+            ],
+            [
+              "qr",
+              0,
+              "扫码与定位等待真机确认",
+              "小程序测试 · 2 项待协助",
+              "detail(" + find(5) + ")",
+            ],
+          ])}</div></section></div>
+<h2>快捷测试</h2><div class="quick">${types
+            .map(
+              ([n, ic, sub], i) =>
+                `<button class="card" onclick="location.hash='${i}'"><span class="between">${sq(
+                  ic,
+                  i
+                )}${icon(
+                  "arrow"
+                )}</span><h3>${n}</h3><small>${sub}</small></button>`
+            )
+            .join("")}</div>` +
+          taskTable("home")
+        );
+      }
+      const find = (i) => tasks.findLastIndex((r) => r[0] === i);
+
+      const setup = [
+        [
+          ["任务来源", "本次版本计划"],
+          ["交接方式", "应用深链接 / 复制指令"],
+          ["平台身份", "已有 MSP MCP Token"],
+          ["模型身份", "本机 Codex 登录态"],
+        ],
+        [
+          ["自动执行候选", "41 条"],
+          ["人工协助", "2 条"],
+          ["用例依据", "业务规则 v3"],
+          ["证据要求", "筛选快照 + CSV 差异"],
+        ],
+        [
+          ["接口来源", "Apifox · 场景快照 v5"],
+          ["可执行场景", "12 项"],
+          ["仅有接口定义", "3 项 · 不参与统计"],
+          ["业务副作用", "提交导出禁止盲重试"],
+        ],
+        [
+          ["脚本版本", "query.jmx · v3"],
+          ["负载模型", "基准 · 逐步升压"],
+          ["验收窗口", "稳态 10 分钟"],
+          ["安全停止", "错误率连续 30 秒 > 10%"],
+        ],
+        [
+          ["比较范围", "a2403c → b821af"],
+          ["构建标识", "CI #1248"],
+          ["增量行覆盖", "172 / 200 · 86%"],
+          ["增量分支覆盖", "25 / 36 · 69.4%"],
+        ],
+        [
+          ["开发者工具", "小程序构建包 v25"],
+          ["真机工位", "Android · WX-02"],
+          ["模拟器范围", "领券页面、跳转、状态"],
+          ["真机范围", "相机扫码、定位授权"],
+        ],
+      ];
+      const checks = [
+        [
+          "提交任务引用",
+          "本人通过 MCP 领取，链接不传凭证",
+          "打开 Codex 后仍需本人发送指令",
+        ],
+        ["筛选快照 · 128 人", "下载文件 · 127 人", "缺少用户 00003056"],
+        ["12 项断言通过", "3 项定义缺少断言", "关联的页面导出验证未通过"],
+        ["P95 ≤ 500 ms", "吞吐量 ≥ 200 TPS", "业务错误率 ≤ 1%"],
+        [
+          "筛选条件 · 18/18 分支",
+          "地区映射 · 4/10 分支",
+          "报表过期 · 3/8 分支",
+        ],
+        ["页面跳转 · 已走通", "摄像头识别 · 待扫码", "首次定位 · 待授权"],
+      ];
+      function chart() {
+        return `<div class="between"><h2>用户查询 · 性能采样</h2>${
+          tasks[find(3)][2] === "运行中" ? tag("采样中", 0) : tag("已停止", 7)
+        }</div>${stats([
+          ["并发用户", "50"],
+          ["TPS", "243"],
+          ["P95", "412 ms", 0],
+          ["错误率", "0.12%", 2],
+        ])}<div class="row wrap"><span class="legend"><i style="background:#655bed"></i>P95（ms）</span><span class="legend"><i style="border-top:2px dashed #e59044"></i>验收上限 500 ms</span></div>${graph(
+          true
+        )}<small>示例快照 · 节点 CPU 43% · 被测服务监控未接入</small>`;
+      }
+      function typePage(i) {
+        const [n, ic, sub, scene, engine, note] = types[i];
+        return (
+          title(
+            n,
+            engine + "　/　" + scene,
+            btn(
+              i === 0 ? "交给 Codex" : i === 3 ? "配置压测" : "发起测试",
+              "config(" + i + ")",
+              "primary",
+              "plus"
+            )
+          ) +
+          `
+<div class="grid"><section class="card">${
+            i === 3
+              ? chart()
+              : `<div class="row">${sq(
+                  ic,
+                  i
+                )}<h2>${scene}</h2></div><div class="gap">${facts(
+                  setup[i]
+                )}</div><p class="text">${note}</p>`
+          }</section><section class="card"><h2>${
+            [
+              "身份与领取",
+              "文件比对",
+              "场景就绪情况",
+              "性能验收标准",
+              "分支覆盖明细",
+              "验证范围",
+            ][i]
+          }</h2>${checks[i]
+            .map(
+              (s, k) =>
+                `<div class="line row"><span class="count" style="margin:0">${
+                  k + 1
+                }</span>${s}</div>`
+            )
+            .join("")}<div class="notice gap">${
+            [
+              "预执行结果与正式结论分开记录。",
+              "先保留原始差异，再重试失败场景。",
+              "接口通过未覆盖下载文件的正确性。",
+              "独立停止条件 · 错误率连续 30 秒超过 10% 即停。",
+              "缺少 11 个分支的覆盖证据。需补测试或说明排除依据。",
+              "模拟跳转无法替代真实相机扫码。",
+            ][i]
+          }</div></section></div>` +
+          taskTable("type")
+        );
+      }
+      function report() {
+        return (
+          title(
+            "版本质量报告",
+            "T6.18.25　/　评审快照　·　示例构建 CI #1248",
+            btn("查看执行记录", "location.hash='runs'")
+          ) +
+          `<div class="grid"><section class="card"><div class="between"><h2>功能回归 · 43 条</h2>${tag(
+            "暂缓发布",
+            3
+          )}</div><div class="row gap" style="gap:8%"><div class="ring"><div><strong>86.0%</strong><small>计划通过率</small></div></div><div style="flex:1">${[
+            ["通过", 37, 2],
+            ["失败", 2, 6],
+            ["受阻", 2, 3],
+            ["未执行", 2, 7],
+          ]
+            .map(
+              ([n, x, c]) =>
+                `<div class="between line" style="padding:8px 0"><span class="row"><i class="dot" style="color:${pal[c][0]}"></i>${n}</span><b>${x} 条</b></div>`
+            )
+            .join(
+              ""
+            )}</div></div><p class="text">已判定 39 / 43 条，计划通过率为 37 / 43。预执行和重试均不增加分母。</p></section>
+<section class="card"><h2>发布前需要解决</h2>${items([
+            [
+              "alert",
+              6,
+              "修复 2 项导出差异",
+              "跨分页遗漏、空地区映射",
+              "detail(" + find(1) + ")",
+            ],
+            [
+              "db",
+              3,
+              "补齐 2 笔独占订单",
+              "2 条发货用例未执行",
+              "location.hash='data'",
+            ],
+            [
+              "qr",
+              0,
+              "补交 2 项真机证据",
+              "扫码和定位受阻",
+              "detail(" + find(5) + ")",
+            ],
+          ])}</section></div>
+<section class="card"><h2>其他验证维度</h2><p class="text">每种测试独立判断。不能把接口断言、代码分支和功能用例相加计算通过率。</p>${items(
+            [
+              [
+                2,
+                "12 / 12 项接口断言通过",
+                "只验证提交与回执，文件内容另行核对",
+              ],
+              [4, "增量分支覆盖 69.4%", "11 个变更分支缺少覆盖证据"],
+              [3, "性能暂未判定", "评审快照内缺少完整稳态窗口"],
+            ].map(([i, n, t]) => [
+              types[i][1],
+              i,
+              n,
+              t,
+              "detail(" + find(i) + ")",
+            ])
+          )}</section>`
+        );
+      }
+      function assets(data) {
+        return (
+          title(
+            data ? "测试数据" : "业务资产",
+            data
+              ? "BDE 测试 · 主商户 10006138　/　隔离商户 10006233 仅用于隔离验证"
+              : "积分商城　/　用户管理　/　导出全部筛选用户"
+          ) +
+          `<section class="card"><h2>${
+            data ? "本次计划的数据需求" : "用户列表导出 · 业务规则 v3"
+          }</h2><p class="text">${
+            data
+              ? "只读数据按用途合并，消耗型数据逐笔分配。样本和实际可用实例分别计数。"
+              : "导出文件必须包含本次筛选的全部用户。数据量需要超过一页，操作时无需先切换到第二页。"
+          }</p>
+<div class="diagram gap">${(data
+            ? ["需要 4 笔", "可用 2 笔", "缺少 2 笔", "补充后重新核验"]
+            : ["规则 v3", "跨分页导出", "下载 CSV", "按用户编号比对"]
+          )
+            .map((x) => "<span>" + x + "</span>")
+            .join("→")}</div></section>
+<div class="grid gap"><section class="card"><h2>${
+            data ? "数据实例" : "关联测试"
+          }</h2>${items(
+            data
+              ? [
+                  [
+                    "db",
+                    2,
+                    "筛选用户快照 · 已锁定",
+                    "128 人 · 只读共享，保留编号前导零",
+                    "detail(" + find(1) + ")",
+                  ],
+                  [
+                    "box",
+                    3,
+                    "待发货实物单 · 缺 2 笔",
+                    "两笔原候选已转待收货，禁止复用",
+                    "detail(" + find(0) + ")",
+                  ],
+                  [
+                    "qr",
+                    5,
+                    "二维码样本 · 2 张",
+                    "需在指定真机核实识别与授权",
+                    "detail(" + find(5) + ")",
+                  ],
+                ]
+              : [1, 2, 4].map((i) => [
+                  types[i][1],
+                  i,
+                  types[i][0],
+                  tasks[find(i)][1],
+                  "detail(" + find(i) + ")",
+                ])
+          )}</section><section class="card"><h2>${
+            data ? "分配策略" : "历史决策"
+          }</h2><p class="text">${
+            data
+              ? "以环境、商户、对象类型和业务编号确认唯一性。提交发货后无回执的订单进入待核实，不得自动释放。"
+              : "测试目的为核实跨页完整性。已确认比较同一时点的用户编号集合，同时检查重复、遗漏和额外数据。"
+          }</p><div class="gap">${link(
+            data ? "查看业务规则" : "查看测试数据",
+            data ? "assets" : "data"
+          )}</div></section></div>`
+        );
+      }
+      function render() {
+        const order = [
+          "home",
+          "assets",
+          "data",
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "runs",
+          "report",
+        ];
+        $("nav").innerHTML =
+          `<div class="brand"><svg width="34" height="32" viewBox="0 0 36 32"><path d="M2 28V4L17 18 32 4V28" fill="none" stroke="#a9a5ff" stroke-width="6" stroke-linejoin="round"/><path d="M3 28L17 14 32 28" fill="none" stroke="#5ce0ca" stroke-width="5" stroke-linejoin="round"/></svg>MSP <small>QUALITY</small><button class="mobile" aria-label="关闭导航" onclick="$('nav').classList.remove('open')">${icon(
+            "x"
+          )}</button></div>` +
+          order
+            .map(
+              (k, i) =>
+                ([0, 3, 9].includes(i)
+                  ? "<label>" +
+                    { 0: "工作空间", 3: "测试工具", 9: "跟踪与交付" }[i] +
+                    "</label>"
+                  : "") +
+                `<a href="#${k}" class="${
+                  page === k ? "active" : ""
+                }" onclick="$('nav').classList.remove('open')">${icon(
+                  navs[k][1]
+                )}${navs[k][0]}</a>`
+            )
+            .join("") +
+          '<div style="min-height:28px"></div><div class="row user"><span class="avatar">林</span><div><b>林晓</b><br><small>测试负责人 · 示例</small></div></div>';
+        $(
+          "top"
+        ).innerHTML = `<div class="row"><button class="mobile" aria-label="导航" onclick="$('nav').classList.add('open')">${icon(
+          "menu"
+        )}</button><span class="desktop">${icon(
+          "box"
+        )}</span><b>积分商城</b><span class="sep">/</span><span class="mut">${
+          navs[page][0]
+        }</span></div><div class="row"><span class="badge">离线演示 · 示例数据</span><button aria-label="演示说明" onclick="help()">${icon(
+          "help"
+        )}</button></div>`;
+        main.innerHTML =
+          (
+            {
+              home,
+              report,
+              assets: () => assets(false),
+              data: () => assets(true),
+              runs: () =>
+                title(
+                  "执行中心",
+                  "跟踪各类任务的进度、运行状态与证据",
+                  btn("发起测试", "pick()", "primary", "plus")
+                ) + taskTable(),
+            }[page] || (() => typePage(+page))
+          )() +
+          "<footer>MSP　/　产品评审原型 v0.1　·　操作仅在本页模拟，刷新后重置</footer>";
+        document.title = navs[page][0] + " · MSP";
+      }
+      function route() {
+        let key = location.hash.slice(1);
+        page = Object.hasOwn(navs, key) ? key : "home";
+        filter = "全部";
+        dlg.close();
+        render();
+        scrollTo(0, 0);
+      }
+      function modal(t, html) {
+        dlg.innerHTML = `<div class="between head"><h2 id="dialogTitle">${t}</h2><button aria-label="关闭" onclick="dlg.close()">${icon(
+          "x"
+        )}</button></div><div class="body stack">${html}</div>`;
+        if (!dlg.open) dlg.showModal();
+        dlg.scrollTop = 0;
+      }
+      function help() {
+        modal(
+          "演示说明",
+          "<p>从工作台发起六类任务，或打开待办查看证据。可试用压测参数校验、二次确认、任务筛选与模拟停止。</p><p>首页趋势和质量报告是固定的版本快照。新任务只进入本次浏览的执行记录，刷新即重置。不会启动外部应用、读取账号或发送网络请求。</p>"
+        );
+      }
+      function pick() {
+        modal(
+          "选择测试方式",
+          '<div class="facts">' +
+            types
+              .map(
+                ([n, ic, sub], i) =>
+                  `<button class="pick" onclick="config(${i})">${sq(
+                    ic,
+                    i
+                  )}<b>${n}</b><small>${sub}</small></button>`
+              )
+              .join("") +
+            "</div>"
+        );
+      }
+      function config(i) {
+        const [n, ic, sub, scene, engine, note] = types[i];
+        modal(
+          n + " · 配置",
+          `<form class="stack" onsubmit="event.preventDefault();review(${i})"><div>${facts(
+            [
+              ["目标", scene],
+              ["执行方式", engine],
+            ]
+          )}</div>
+ ${
+   i === 3
+     ? `<div class="notice note">性能沙箱 · query.jmx v3 · 仅演示，限 50 并发、15 分钟</div><div class="facts"><label>并发用户数<input id="users" type="number" min="1" max="50" required value="30"></label><label>稳态时长（分钟）<input type="number" min="1" max="15" id="minutes" required value="10"></label></div><small>升压 60 秒。稳态不足 10 分钟时仅作试跑，不给出达标结论。</small>`
+     : `<label>执行范围<select id="range">${[
+         ["业务预执行", "正式测试"],
+         ["全部功能场景", "仅失败场景"],
+         ["全部可执行场景", "仅冒烟套件"],
+         [],
+         ["已有 CI 报告", "隔离节点构建"],
+         ["开发者工具验证", "真机协助验证"],
+       ][i]
+         .map((x) => "<option>" + x + "</option>")
+         .join("")}</select></label><div class="notice">${note}</div>`
+ }
+ <div class="row end">${btn(
+   "取消",
+   "event.preventDefault();dlg.close()"
+ )}<button class="btn primary">执行前检查</button></div></form>`
+        );
+      }
+      function review(i) {
+        const env = [
+          "BDE 测试",
+          "BDE 测试",
+          "BDE 测试",
+          "性能沙箱",
+          "构建节点",
+          $("range")?.selectedIndex === 1 ? "真机工位" : "开发者工具",
+        ][i];
+        const mode =
+          i === 3
+            ? $("users").value + " 并发 · 稳态 " + $("minutes").value + " 分钟"
+            : $("range").value;
+        const tid = "DEMO-" + (counter + 1);
+        modal(
+          "核对执行范围",
+          facts([
+            ["执行环境", env],
+            ["执行范围", mode],
+            ["任务引用", tid],
+            ["引擎", types[i][2]],
+          ]) +
+            (i === 3
+              ? '<div class="notice note">示例检查通过 · 负载参数可控，资源配额充足。错误率连续 30 秒超过 10% 自动停止。</div><label><input id="ack" type="checkbox">已确认目标与负载范围（仅模拟）</label>'
+              : i === 0
+              ? '<div class="notice">模拟交接指令，不包含凭证。真实接入后由本人在 Codex 中发送，使用现有 MCP 身份领取。</div><textarea readonly>请通过 MeterSphere MCP 领取演示任务 ' +
+                tid +
+                "，执行" +
+                mode +
+                "并回传证据。</textarea>"
+              : '<div class="notice">示例检查 · 仅提交当前选择的范围。缺失数据或真机授权时保留受阻记录。</div>') +
+            '<div id="err" role="alert" class="danger hidden">请先确认负载范围</div><div class="row end">' +
+            btn("取消", "dlg.close()") +
+            '<button id="go" class="btn primary">' +
+            (i === 0 ? "模拟交接" : i === 3 ? "确认模拟启动" : "模拟提交") +
+            "</button></div>"
+        );
+        $("go").onclick = () => {
+          if (i === 3 && !$("ack").checked) {
+            $("err").classList.remove("hidden");
+            return;
+          }
+          counter++;
+          tasks.unshift([
+            i,
+            tid + " · " + types[i][0],
+            i === 0 ? "待领取" : i === 3 ? "运行中" : "已排队",
+            i === 3 ? 8 : 0,
+            new Date().toTimeString().slice(0, 5),
+            env,
+            mode + "。此任务仅用来预览提交与停止操作，未连接真实执行器。",
+          ]);
+          dlg.close();
+          filter = "全部";
+          if (page === "runs") render();
+          else location.hash = "runs";
+        };
+      }
+      function detail(id) {
+        const [i, n, s, p, t, e, msg] = tasks[id];
+        const can = ["运行中", "待领取", "已排队"].includes(s);
+        modal(
+          n,
+          `<div class="between">${tag(
+            s,
+            statusMap[s]
+          )}<small>${e} · ${t}</small></div><p>${msg}</p>` +
+            (n.startsWith("DEMO")
+              ? ""
+              : i === 3
+              ? chart()
+              : i === 1
+              ? facts([
+                  ["筛选快照", "128 人"],
+                  ["文件记录", "127 人"],
+                  ["遗漏", "00003056"],
+                  ["重复 / 额外", "0 / 0"],
+                ])
+              : facts(setup[i])) +
+            `<div class="row between">${link("打开" + types[i][0], i)}${
+              can
+                ? btn("模拟停止", "stopTask(" + id + ")", "danger")
+                : btn("重新配置", "config(" + i + ")")
+            }</div>`
+        );
+        dlg.querySelector("a").onclick = () => dlg.close();
+      }
+      function stopTask(id) {
+        modal(
+          "停止此任务？",
+          '<p>本次演示将模拟节点确认停止，结果保留为未判定。不会将停止计为通过。</p><div class="row end">' +
+            btn("返回", "detail(" + id + ")") +
+            btn("确认停止", "confirmStop(" + id + ")", "primary") +
+            "</div>"
+        );
+      }
+      function confirmStop(id) {
+        tasks[id][2] = "已停止";
+        tasks[id][6] = "节点已确认停止（模拟），测试结论未判定。";
+        dlg.close();
+        filter = "全部";
+        render();
+      }
+      window.addEventListener("hashchange", route);
+      route();
+    </script>
+  </body>
+</html>

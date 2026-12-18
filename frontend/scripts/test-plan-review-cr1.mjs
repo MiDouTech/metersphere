@@ -128,7 +128,14 @@ function compile(file, api, app, cache = new Map()) {
     if (name === '@/store') return { useAppStore: () => app, useTableStore: () => ({}) };
     if (name === '@/utils/permission') return { hasAnyPermission: () => true };
     if (name === '@/hooks/useI18n') return { useI18n: () => ({ t: (x) => x }) };
-    if (name === 'vue-router') return { useRouter: () => ({ push() { return undefined; } }) };
+    if (name === 'vue-router')
+      return {
+        useRouter: () => ({
+          push() {
+            return undefined;
+          },
+        }),
+      };
     if (name === '@/enums/routeEnum') return { TestPlanRouteEnum: {} };
     if (name === '@/enums/tableEnum') return enums;
     if (name === 'lodash-es') return { debounce: (fn) => fn, throttle: (fn) => fn };

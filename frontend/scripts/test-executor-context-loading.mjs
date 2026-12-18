@@ -1,8 +1,9 @@
+import ts from 'typescript';
+
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import ts from 'typescript';
 
 const sfc = await readFile(new URL('../src/views/execution/external-executors.vue', import.meta.url), 'utf8');
 const source = sfc.match(/<script setup lang="ts">([\s\S]*?)<\/script>/)[1];
@@ -12,18 +13,22 @@ const body = ast.statements
   .map((n) => n.getText(ast))
   .join('\n');
 function deferred() {
-  let resolve, reject;
+  let resolve;
+  let reject;
   const promise = new Promise((yes, no) => {
     resolve = yes;
     reject = no;
   });
   return { promise, resolve, reject };
 }
-async function until(predicate) {
-  for (let i = 0; i < 30 && !predicate(); i++) await Promise.resolve();
+async function until(predicate, remaining = 30) {
+  if (remaining && !predicate()) {
+    await Promise.resolve();
+    return until(predicate, remaining - 1);
+  }
   assert.ok(predicate(), 'request reached the expected asynchronous boundary');
 }
-function harness(get, assets = async () => [], post = async () => {}) {
+function harness(get, assets = async () => [], post = async () => undefined) {
   const app = { currentProjectId: 'project' };
   const context = {
     ref: (value) => ({ value }),
@@ -32,13 +37,13 @@ function harness(get, assets = async () => [], post = async () => {}) {
         return getter();
       },
     }),
-    watch() {},
-    onBeforeUnmount() {},
+    watch: () => undefined,
+    onBeforeUnmount: () => undefined,
     window: {
       setInterval() {
         return 1;
       },
-      clearInterval() {},
+      clearInterval: () => undefined,
     },
     useAppStore: () => app,
     hasAnyPermission: () => true,
@@ -47,15 +52,16 @@ function harness(get, assets = async () => [], post = async () => {}) {
     businessAssetError: (failure, fallback) => fallback,
   };
   const state = runInNewContext(
-    ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText +
-      ';({open,refreshDetail,loadCommandHistory,loadEventHistory,correct,updateContext,selected,visible,error,availableAssets,contextAssetId,contextReason});',
+    `${
+      ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
+    };({open,refreshDetail,loadCommandHistory,loadEventHistory,correct,updateContext,selected,visible,error,availableAssets,contextAssetId,contextReason});`,
     context
   );
   state.selected.value = { id: 'old' };
   state.visible.value = true;
   return { state, app };
 }
-for (const action of ['refreshDetail', 'loadCommandHistory', 'loadEventHistory']) {
+['refreshDetail', 'loadCommandHistory', 'loadEventHistory'].forEach((action) => {
   test(`${action}: current session failures remain visible`, async () => {
     const { state } = harness(async () => {
       throw new Error('current request');
@@ -63,8 +69,8 @@ for (const action of ['refreshDetail', 'loadCommandHistory', 'loadEventHistory']
     await state[action](2);
     assert.notEqual(state.error.value, '');
   });
-}
-for (const action of ['refreshDetail', 'loadCommandHistory', 'loadEventHistory']) {
+});
+['refreshDetail', 'loadCommandHistory', 'loadEventHistory'].forEach((action) => {
   test(`${action}: failure from a previous project/session cannot overwrite current error`, async () => {
     const wait = deferred();
     const { state, app } = harness(() => wait.promise);
@@ -76,7 +82,7 @@ for (const action of ['refreshDetail', 'loadCommandHistory', 'loadEventHistory']
     await pending;
     assert.equal(state.error.value, 'current-error');
   });
-}
+});
 test('an old context failure cannot overwrite a newly selected session', async () => {
   const wait = deferred();
   let started = false;

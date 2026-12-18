@@ -48,6 +48,15 @@ public class AgentTempAttachmentService {
     @Resource private AgentUploadStorageGuard storageGuard;
 
     public AgentTempAttachmentUploadResponse upload(MultipartFile file, String projectId, String purpose, Integer stepNum) {
+        return store(file, projectId, purpose, stepNum, false);
+    }
+
+    AgentTempAttachmentUploadResponse storeBugExport(MultipartFile file, String projectId) {
+        return store(file, projectId, AgentAttachmentPurpose.BUG_EXPORT.name(), null, true);
+    }
+
+    private AgentTempAttachmentUploadResponse store(MultipartFile file, String projectId, String purpose,
+                                                     Integer stepNum, boolean generatedExport) {
         if (AgentTokenContext.get() == null) throw AgentBusinessAccess.denied();
         if (file == null || file.isEmpty()) {
             throw new MSException("上传文件不能为空");
@@ -56,7 +65,7 @@ public class AgentTempAttachmentService {
             throw new MSException(AgentErrorCode.ATTACHMENT_LIMIT_EXCEEDED, "单文件大小不能超过 5MB");
         }
         AgentAttachmentPurpose attachmentPurpose = AgentAttachmentPurpose.from(purpose);
-        if (attachmentPurpose == null || attachmentPurpose == AgentAttachmentPurpose.BUG_EXPORT) {
+        if (attachmentPurpose == null || (attachmentPurpose == AgentAttachmentPurpose.BUG_EXPORT) != generatedExport) {
             throw new MSException(AgentErrorCode.ATTACHMENT_PURPOSE_MISMATCH,
                     "purpose 必须为 CASE_DETAIL/CASE_COMMENT/BUG_DETAIL/BUG_COMMENT/EXECUTION");
         }
@@ -64,7 +73,11 @@ public class AgentTempAttachmentService {
         assertProjectAllowed(resolvedProjectId);
         // Staging matches the prepared-upload protocol. Linking still requires business write permission.
         boolean bug=attachmentPurpose.isBugDetail() || attachmentPurpose.isBugComment();
-        businessAccess.project(resolvedProjectId,bug?"PROJECT_BUG:READ+UPDATE":"FUNCTIONAL_CASE:READ",true);
+        if (generatedExport) {
+            businessAccess.project(resolvedProjectId, io.metersphere.sdk.constants.PermissionConstants.PROJECT_BUG_EXPORT, false);
+        } else {
+            businessAccess.project(resolvedProjectId,bug?"PROJECT_BUG:READ+UPDATE":"FUNCTIONAL_CASE:READ",true);
+        }
 
         String originalName = sanitizeFileName(file.getOriginalFilename());
         assertExtensionAllowed(originalName);

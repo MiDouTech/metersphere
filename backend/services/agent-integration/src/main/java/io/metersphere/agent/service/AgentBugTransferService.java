@@ -73,15 +73,16 @@ public class AgentBugTransferService {
             try { bytes=bugService.export(request).getBody(); }
             catch(MSException business) { throw business; }
             catch(Exception exception) {
-                LOG.error("MCP bug export generation failed projectId={} count={}",project,ids.size(),exception);
+                LOG.error("BUG_EXPORT_GENERATION_FAILED projectId={} count={} cause={}",project,ids.size(),exception.getClass().getSimpleName());
                 throw new MSException("BUG_EXPORT_GENERATION_FAILED");
             }
             if(bytes==null || bytes.length==0) fail("BUG_EXPORT_EMPTY");
             if(bytes.length>MAX_BYTES) fail("BUG_TRANSFER_LIMIT_EXCEEDED");
             io.metersphere.agent.dto.AgentTempAttachmentUploadResponse stored;
-            try { stored=attachments.upload(new BytesFile("metersphere-bugs.zip","application/zip",bytes),project,"BUG_EXPORT",null); }
+            try { stored=attachments.storeBugExport(new BytesFile("metersphere-bugs.zip","application/zip",bytes),project); }
+            catch(MSException business) { throw business; }
             catch(Exception exception) {
-                LOG.error("MCP bug export storage failed projectId={} count={}",project,ids.size(),exception);
+                LOG.error("BUG_EXPORT_STORAGE_FAILED projectId={} count={} cause={}",project,ids.size(),exception.getClass().getSimpleName());
                 throw new MSException("BUG_EXPORT_STORAGE_FAILED");
             }
             Map<String,Object> result=JSON.convertValue(stored,Map.class);
