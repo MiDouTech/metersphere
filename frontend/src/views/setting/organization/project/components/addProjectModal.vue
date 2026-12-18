@@ -43,7 +43,7 @@
             disabled
             allow-search
             allow-clear
-            :options="affiliatedOrgOption"
+            :options="appStore.orgList"
             :default-value="isXpack ? '' : '100001'"
             :placeholder="t('system.project.affiliatedOrgPlaceholder')"
             :field-names="{ label: 'name', value: 'id' }"
@@ -150,17 +150,13 @@
   import MsUserSelector from '@/components/business/ms-user-selector/index.vue';
   import { UserRequestTypeEnum } from '@/components/business/ms-user-selector/utils';
 
-  import {
-    createOrUpdateProjectByOrg,
-    getProjectCaseAssetCatalog,
-    getSystemOrgOption,
-  } from '@/api/modules/setting/organizationAndProject';
+  import { createOrUpdateProjectByOrg, getProjectCaseAssetCatalog } from '@/api/modules/setting/organizationAndProject';
   import { useI18n } from '@/hooks/useI18n';
   import useServerFieldErrors from '@/hooks/useServerFieldErrors';
   import { useAppStore, useUserStore } from '@/store';
   import useLicenseStore from '@/store/modules/setting/license';
 
-  import { CreateOrUpdateSystemProjectParams, SystemOrgOption } from '@/models/setting/system/orgAndProject';
+  import { CreateOrUpdateSystemProjectParams } from '@/models/setting/system/orgAndProject';
 
   import { showUpdateOrCreateMessage } from '@/views/setting/utils';
   import type { FormInstance, ValidatedError } from '@arco-design/web-vue';
@@ -179,7 +175,6 @@
 
   const loading = ref(false);
   const isEdit = computed(() => !!(props.currentProject && props.currentProject.id));
-  const affiliatedOrgOption = ref<SystemOrgOption[]>([]);
   const userStore = useUserStore();
   const appStore = useAppStore();
   const currentOrgId = computed(() => appStore.currentOrgId);
@@ -317,18 +312,7 @@
       }
     });
   };
-  const initAffiliatedOrgOption = async () => {
-    try {
-      const res = await getSystemOrgOption();
-      affiliatedOrgOption.value = res;
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error(error);
-    }
-  };
-
   watchEffect(() => {
-    initAffiliatedOrgOption();
     if (props.currentProject?.id) {
       // 编辑
       if (props.currentProject) {

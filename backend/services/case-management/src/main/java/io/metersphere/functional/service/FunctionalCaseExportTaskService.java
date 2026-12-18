@@ -140,18 +140,18 @@ public class FunctionalCaseExportTaskService {
         request.setFileId(null);
         String payload = JSON.toJSONString(request);
         String hash = DigestUtils.sha256Hex(format + "\n" + payload);
-        var existing = jdbc.queryForList("SELECT id,request_hash FROM export_task WHERE create_user=? AND project_id=? AND type='CASE' AND request_key=?",
+        var existing = jdbc.queryForList("SELECT id,request_hash,request_payload FROM export_task WHERE create_user=? AND project_id=? AND type='CASE' AND request_key=?",
                 userId, request.getProjectId(), key);
-        if (!existing.isEmpty()) return replay(existing.getFirst(), hash);
+        if (!existing.isEmpty()) return replay(existing.getFirst(), hash, format, payload);
         String id = UUID.randomUUID().toString();
         String fileId = UUID.randomUUID().toString();
         long now = System.currentTimeMillis();
         var reservation = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
         String reservedId = reservation.execute(status -> {
             jdbc.queryForObject("SELECT type FROM export_task_capacity WHERE type='CASE' FOR UPDATE", String.class);
-            var concurrent = jdbc.queryForList("SELECT id,request_hash FROM export_task WHERE create_user=? AND project_id=? AND type='CASE' AND request_key=?",
+            var concurrent = jdbc.queryForList("SELECT id,request_hash,request_payload FROM export_task WHERE create_user=? AND project_id=? AND type='CASE' AND request_key=?",
                     userId, request.getProjectId(), key);
-            if (!concurrent.isEmpty()) return replay(concurrent.getFirst(), hash);
+            if (!concurrent.isEmpty()) return replay(concurrent.getFirst(), hash, format, payload);
             Integer own = jdbc.queryForObject("SELECT COUNT(*) FROM export_task WHERE type='CASE' AND state='PREPARED' AND create_user=?", Integer.class, userId);
             Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM export_task WHERE type='CASE' AND state='PREPARED'", Integer.class);
             if (own >= perUserInflight || total >= globalInflight) throw new MSException("导出任务较多，请等待现有任务结束后重试");
@@ -234,9 +234,31 @@ public class FunctionalCaseExportTaskService {
         }
     }
 
-    private String replay(Map<String, Object> row, String hash) {
-        if (!hash.equals(row.get("request_hash"))) throw new MSException("相同导出请求标识对应不同参数，请重新发起导出");
+    private String replay(Map<String, Object> row, String hash, String format, String payload) {
+        Object savedHash = row.get("request_hash");
+        if (!hash.equals(savedHash) && !("xlsx".equals(format)
+                && row.get("request_payload") instanceof String saved
+                && DigestUtils.sha256Hex(format + "\n" + saved).equals(savedHash)
+                && withoutColumnTitles(saved).equals(withoutColumnTitles(payload)))) {
+            throw new MSException("相同导出请求标识对应不同参数，请重新发起导出");
+        }
         return (String) row.get("id");
+    }
+
+    // validateFields resolves these titles from the current locale before start().
+    // Keep the original snapshot, ordered field IDs and every other request property.
+    private static com.fasterxml.jackson.databind.JsonNode withoutColumnTitles(String payload) {
+        var tree = JSON.parseObject(payload, com.fasterxml.jackson.databind.JsonNode.class);
+        for (String group : List.of("systemFields", "customFields", "otherFields")) {
+            var fields = tree.path(group);
+            if (!fields.isArray()) continue;
+            for (var field : fields) {
+                if (field instanceof com.fasterxml.jackson.databind.node.ObjectNode column && column.path("id").isTextual()) {
+                    column.remove("name");
+                }
+            }
+        }
+        return tree;
     }
 
     public static class EmptyExportException extends RuntimeException { }

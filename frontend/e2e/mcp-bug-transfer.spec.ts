@@ -193,15 +193,23 @@ test('MCP creates bugs and imports XLSX with replay safety, exports a downloadab
     evidence.push({ name: 'UI.bug.page', request: listed.request().postDataJSON(), result: await listed.json() });
     await expect(page.getByText(key, { exact: true }).first()).toBeVisible({ timeout: 30000 });
     await page.screenshot({ path: '../.codex-tmp/mcp-bugs-visible.png', fullPage: true });
-    // Download revalidates the current token permission, including after export.
-    await page.request.patch(`/api/personal/agent-tokens/${token.id}`, {
+    // Legacy scopes do not change role permissions. Revocation must still block the same file.
+    const changed = await page.request.patch(`/api/personal/agent-tokens/${token.id}`, {
       headers,
       data: { name: key, projectIds: [projectId], scopes: 'PROJECT_READ' },
     });
+    expect(changed.status()).toBe(200);
+    const allowed = await page.request.get(exported.downloadPath, { headers: auth });
+    expect(allowed.status()).toBe(200);
+    expect(
+      createHash('sha256')
+        .update(await allowed.body())
+        .digest('hex')
+    ).toBe(exported.sha256);
+    const disabled = await page.request.post(`/api/personal/agent-tokens/${token.id}/disable`, { headers });
+    expect(disabled.status()).toBe(200);
     const deniedDownload = await page.request.get(exported.downloadPath, { headers: auth });
-    expect(deniedDownload.status()).toBe(403);
-    const deniedBody = await deniedDownload.json();
-    expect((deniedBody.data || deniedBody).code).toBe('SCOPE_DENIED');
+    expect([401, 403]).toContain(deniedDownload.status());
   } catch (error) {
     await page.screenshot({ path: '../.codex-tmp/mcp-bugs-failed-before-cleanup.png', fullPage: true });
     throw error;

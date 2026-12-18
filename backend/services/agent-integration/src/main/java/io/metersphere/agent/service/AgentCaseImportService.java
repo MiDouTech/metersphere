@@ -32,6 +32,7 @@ import java.util.stream.Collectors;
 @Service
 public class AgentCaseImportService {
     @Resource private JdbcTemplate jdbc;
+    @Resource private CaseImportRequirementPreview requirements;
     @Resource private AgentBusinessAccess access;
     @Resource private FunctionalCaseFileService files;
     @Resource private FunctionalCaseService cases;
@@ -95,6 +96,7 @@ public class AgentCaseImportService {
         String templateHash=DigestUtils.sha256Hex(JSON.toJSONString(custom));
         var session=SessionUser.fromUser(users.getUserDTO(user),"");
         List<Item> prepared=new ArrayList<>();
+        List<CaseImportRequirementPreview.Declaration> declarations=List.of();
         long deadline=System.nanoTime()+30_000_000_000L;
         java.util.function.BiConsumer<String,FunctionalCaseExcelData> collect=(action,data)->{
             if(System.nanoTime()>deadline||prepared.size()>=MAX_ITEMS)throw new MSException("导入超过10000条或解析时间限制，请拆分文件");
@@ -117,7 +119,9 @@ public class AgentCaseImportService {
                 for(var error:errors)prepared.add(new Item("INVALID",null,null,null,safeValidation(error.getErrMsg())));
                 parser.clear();
             } else {
-                var sheets=io.metersphere.functional.excel.util.FunctionalCaseWorkbookSheets.select(file,deadline);
+                var workbook=io.metersphere.functional.excel.util.FunctionalCaseWorkbookSheets.inspect(file,deadline);
+                declarations=CaseImportRequirementPreview.parse(file,workbook.requirements(),deadline);
+                var sheets=workbook.cases();
                 for(int sheet:sheets) {
                     Set<ExcelMergeInfo> merges=new TreeSet<>();
                     EasyExcel.read(file.getInputStream(),null,new FunctionalCasePretreatmentListener(merges)).extraRead(CellExtraTypeEnum.MERGE).sheet(sheet).doRead();
@@ -138,6 +142,12 @@ public class AgentCaseImportService {
         if(prepared.isEmpty()||prepared.size()>MAX_ITEMS)throw new MSException("未找到可处理的用例，或超过10000条限制");
         if(prepared.stream().filter(item->item.target()!=null).map(Item::target).distinct().count()!=prepared.stream().filter(item->item.target()!=null).count())throw new MSException("文件多次覆盖同一用例，请合并后重新预检");
         String id=UUID.randomUUID().toString();long now=System.currentTimeMillis();
+        Set<Integer> validPositions=new HashSet<>();
+        for(int i=0;i<prepared.size();i++) {
+            if(Set.of("CREATE","UPDATE").contains(prepared.get(i).action()))validPositions.add(i+1);
+        }
+        String frozenRequest=declarations.isEmpty()?JSON.toJSONString(request):
+            requirements.freeze(JSON.toJSONString(request),request.getProjectId(),user,declarations,validPositions);
         String persistedId=new TransactionTemplate(transactionManager).execute(status->{
             // Serialize quota and request key across application instances.
             jdbc.queryForList("SELECT id FROM user WHERE id=? FOR UPDATE",user);
@@ -149,7 +159,7 @@ public class AgentCaseImportService {
             }
             Long active=jdbc.queryForObject("SELECT COUNT(*) FROM functional_import_job WHERE user_id=? AND expires_at>? AND state IN ('PRECHECKED','QUEUED','RUNNING')",Long.class,user,now);
             if(active!=null&&active>=5)throw new MSException("最多保留5个待处理导入，请先完成或停止现有任务");
-            jdbc.update("INSERT INTO functional_import_job(id,project_id,user_id,token_id,request_id,request_hash,request_json,template_hash,source_hash,source_name,source_bytes,create_time,update_time,expires_at,identity_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'binary-v2')",id,request.getProjectId(),user,tokenId,requestId,requestHash,JSON.toJSONString(request),templateHash,sourceHash,name,bytes,now,now,now+86400000);
+            jdbc.update("INSERT INTO functional_import_job(id,project_id,user_id,token_id,request_id,request_hash,request_json,template_hash,source_hash,source_name,source_bytes,create_time,update_time,expires_at,identity_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'binary-v2')",id,request.getProjectId(),user,tokenId,requestId,requestHash,frozenRequest,templateHash,sourceHash,name,bytes,now,now,now+86400000);
             int position=0;
             for(var item:prepared)jdbc.update("INSERT INTO functional_import_item(job_id,position,action,payload,target_id,expected_version,state,message) VALUES (?,?,?,?,?,?,?,?)",id,++position,item.action(),item.data()==null?null:JSON.toJSONString(item.data()),item.target(),item.version(),Set.of("INVALID","SKIPPED").contains(item.action())?item.action():"PENDING",item.message());
             return id;
@@ -166,7 +176,15 @@ public class AgentCaseImportService {
         var counts=jdbc.queryForList("SELECT state,COUNT(*) AS total FROM functional_import_item WHERE job_id=? GROUP BY state",id);
         var items=jdbc.queryForList("SELECT position,action,target_id AS caseId,state,message FROM functional_import_item WHERE job_id=? ORDER BY position LIMIT ? OFFSET ?",id,size,(current-1L)*size);
         long total=counts.stream().mapToLong(item->((Number)item.get("total")).longValue()).sum();
-        return Map.of("jobId",id,"state",row.get("state"),"fileName",row.get("source_name"),"total",total,"counts",counts,"items",items,"current",current,"pageSize",size,"expiresAt",row.get("expires_at"));
+        return Map.of("jobId",id,"state",row.get("state"),"fileName",row.get("source_name"),"total",total,"counts",counts,"items",items,"current",current,"pageSize",size,"expiresAt",row.get("expires_at"),"dataRequirements",CaseImportRequirementPreview.read(row.get("request_json")).isEmpty()?List.of():requirements.display(row,user));
+    }
+
+    public List<CaseImportRequirementPreview.Preview> bind(String id,String user,CaseImportRequirementPreview.Choice choice) {
+        return safeOperation("IMPORT_REQUIREMENT_BIND",()->new TransactionTemplate(transactionManager).execute(status->{
+            var job=owned(id,user,"WEB",true);
+            requirements.bind(job,user,choice);
+            return requirements.display(job,user);
+        }));
     }
 
     public Map<String,Object> action(String id,String action,String user,String token) {
@@ -179,6 +197,8 @@ public class AgentCaseImportService {
                 if(Set.of("PRECHECKED","QUEUED","RUNNING").contains(state))jdbc.update("UPDATE functional_import_job SET stopped_from=state,state='STOPPED',update_time=? WHERE id=?",System.currentTimeMillis(),id);
             } else if("commit".equals(action)) {
                 if("PRECHECKED".equals(state)) {
+                    if(!CaseImportRequirementPreview.read(row.get("request_json")).isEmpty())
+                        requirements.verify(row.get("request_json"),(String)row.get("project_id"),user);
                     if("WEB".equals(token)
                             && jdbc.queryForObject("SELECT COUNT(*) FROM plan_review_import_followup WHERE job_id=?",Long.class,id)==0
                             && jdbc.queryForObject("SELECT COUNT(*) FROM functional_import_followup WHERE job_id=?",Long.class,id)==0)

@@ -51,6 +51,8 @@ public class AgentTaskClaimService {
     @Resource
     private AgentProjectService agentProjectService;
     @Resource
+    private AgentBusinessAccess businessAccess;
+    @Resource
     private AgentRunnerService runnerService;
     @Resource
     private AgentExecLogService execLogService;
@@ -64,6 +66,7 @@ public class AgentTaskClaimService {
     public AgentRunnerLeaseAssignmentDTO claim(AgentTaskClaimRequest request) {
         AgentToken token = requireToken();
         String projectId = agentProjectService.resolveProjectId(request.getProjectId());
+        businessAccess.project(projectId, "AI_EXECUTION:RUN", true);
         String agentType = StringUtils.upperCase(StringUtils.trimToNull(request.getAgentType()));
         Set<String> offered = new LinkedHashSet<>();
         if (CollectionUtils.isNotEmpty(request.getCapabilities())) {
@@ -71,7 +74,7 @@ public class AgentTaskClaimService {
                     .map(String::trim).map(value -> value.toLowerCase(Locale.ROOT)).forEach(offered::add);
         }
 
-        AgentExecutionTaskDTO task = executionMapper.selectQueuedTasksForAgent(projectId, agentType, 20).stream()
+        AgentExecutionTaskDTO task = executionMapper.selectQueuedTasksForAgent(projectId, token.getUserId(), request.getTaskId(), agentType, 20).stream()
                 .filter(candidate -> StringUtils.isBlank(request.getTaskId())
                         || StringUtils.equals(request.getTaskId(), candidate.getId()))
                 .filter(candidate -> supports(candidate, offered))
@@ -79,6 +82,7 @@ public class AgentTaskClaimService {
         if (task == null) {
             return null;
         }
+        channelPolicy.assertControllable(task, "MCP_AGENT", token.getUserId());
         channelPolicy.assertClaimable(task, "MCP_AGENT");
         claimSafety.requireClaimable(task);
         long now = System.currentTimeMillis();
@@ -149,11 +153,15 @@ public class AgentTaskClaimService {
 
     public AgentExecutionTaskSearchResponse search(AgentTaskClaimRequest request) {
         String projectId = agentProjectService.resolveProjectId(request.getProjectId());
+        businessAccess.project(projectId, "AI_EXECUTION:READ", false);
         String agentType = StringUtils.upperCase(StringUtils.trimToNull(request.getAgentType()));
         Set<String> offered = normalizeCapabilities(request.getCapabilities());
-        List<AgentExecutionTaskDTO> tasks = executionMapper.selectQueuedTasksForAgent(projectId, agentType, 100)
-                .stream().filter(candidate -> {try{channelPolicy.assertClaimable(candidate,"MCP_AGENT");return true;}catch(MSException ignored){return false;}})
-                .filter(candidate -> supports(candidate, offered)).toList();
+        String owner = requireToken().getUserId();
+        List<AgentExecutionTaskDTO> tasks = executionMapper.selectQueuedTasksForAgent(projectId, owner, request.getTaskId(), agentType, 100)
+                .stream().filter(candidate -> owner.equals(candidate.getCreateUser()))
+                .filter(candidate -> StringUtils.isBlank(request.getTaskId()) || request.getTaskId().equals(candidate.getId()))
+                .filter(candidate -> {try{channelPolicy.assertClaimable(candidate,"MCP_AGENT");return true;}catch(MSException ignored){return false;}})
+                .filter(candidate -> offered.isEmpty() || supports(candidate, offered)).toList();
         AgentExecutionTaskSearchResponse response = new AgentExecutionTaskSearchResponse();
         response.setCurrent(1);
         response.setPageSize(100);
@@ -164,7 +172,8 @@ public class AgentTaskClaimService {
 
     public AgentExecutionTaskDTO getPersonalTask(String taskId) {
         AgentExecutionTaskDTO task = executionService.get(taskId);
-        if (!AgentTaskOrigin.PERSONAL_MCP.equals(task.getTaskOrigin())
+        if (!requireToken().getUserId().equals(task.getCreateUser())
+                || !AgentTaskOrigin.PERSONAL_MCP.equals(task.getTaskOrigin())
                 || !AgentExecutorChannel.EXTERNAL_MCP_AGENT.equals(task.getExecutorChannel())) {
             throw new MSException("AGENT_TASK_NOT_FOUND");
         }
@@ -284,7 +293,7 @@ public class AgentTaskClaimService {
 
     private AgentToken requireToken() {
         AgentToken token = AgentTokenContext.get();
-        if (token == null || StringUtils.isBlank(token.getId())) {
+        if (token == null || StringUtils.isAnyBlank(token.getId(), token.getUserId())) {
             throw new MSException("AGENT_TOKEN_REQUIRED");
         }
         return token;

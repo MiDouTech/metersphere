@@ -7,6 +7,8 @@ const context={taskId:id,executionId:id,...lease};
 const tool=(name:string,description:string,inputSchema:z.ZodRawShape)=>({name,description,inputSchema,
   handler:(client:MeterSphereClient,args:Record<string,unknown>)=>client.callNativeTool(name,args)});
 export const managedExecutionTools=[
+  tool("metersphere.task.get","Check personal task state after a lost receipt before any further action.",{taskId:id}),
+  tool("metersphere.handoff.claim","Redeem your web handoff once. Check task state if the receipt is lost. Never expose lease credentials.",{reference:id,capabilities:z.array(id).max(100).optional()}),
   tool("metersphere.task.search","Find authorized server-created personal tasks.",{projectId:id,taskId:id.optional(),agentType:id.optional(),capabilities:z.array(id).max(100).optional()}),
   tool("metersphere.task.claim","Claim one task. After a lost response query task state first; do not blindly claim again.",{projectId:id,taskId:id,agentType:id.optional(),capabilities:z.array(id).max(100).optional()}),
   tool("metersphere.task.lease.heartbeat","Renew a currently authorized lease.",lease),

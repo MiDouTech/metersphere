@@ -519,6 +519,10 @@
     <select id="selectQueuedTasksForAgent" resultMap="taskMap">
         SELECT * FROM ai_execution_task
         WHERE project_id = #{projectId}
+          AND create_user = #{owner}
+          <if test="taskId != null and taskId != &apos;&apos;">
+              AND id = #{taskId}
+          </if>
           AND status = 'QUEUED'
           AND task_origin = 'PERSONAL_MCP'
           AND executor_channel = 'EXTERNAL_MCP_AGENT'

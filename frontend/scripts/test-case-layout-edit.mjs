@@ -1,7 +1,10 @@
+import ts from 'typescript';
+
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import ts from 'typescript';
+import { compileFunction } from 'node:vm';
+
 const source = readFileSync(
   new URL('../src/views/case-management/caseManagementFeature/components/batchEditModal.vue', import.meta.url),
   'utf8'
@@ -13,8 +16,8 @@ const js = ts.transpileModule(source.slice(start, end), {
   compilerOptions: { target: ts.ScriptTarget.ES2020 },
 }).outputText;
 function harness(field, fail = false) {
-  const calls = [],
-    events = [];
+  const calls = [];
+  const events = [];
   const form = {
     value: {
       selectedAttrsId: field,
@@ -32,7 +35,7 @@ function harness(field, fail = false) {
     calls.push({ kind, payload });
     if (fail) throw new Error('request failed');
   };
-  const factory = new Function(
+  const factory = compileFunction(`${js};return confirmHandler;`, [
     'formRef',
     'formItem',
     'form',
@@ -47,8 +50,7 @@ function harness(field, fail = false) {
     'closeHandler',
     'emits',
     'console',
-    `${js};return confirmHandler;`
-  );
+  ]);
   const run = factory(
     { value: { validate: async () => undefined } },
     { value: [{ field: 'stale-custom', value: 'old' }] },
@@ -63,11 +65,11 @@ function harness(field, fail = false) {
     (x) => x,
     () => events.push('close'),
     (e) => events.push(e),
-    { log() {} }
+    { log: () => undefined }
   );
   return { run, calls, events };
 }
-for (const field of ['executionResult', 'executionUser']) {
+['executionResult', 'executionUser'].forEach((field) => {
   test(`${field} preserves cross-page scope and excludes stale unrelated edits`, async () => {
     const h = harness(field);
     await h.run();
@@ -93,7 +95,7 @@ for (const field of ['executionResult', 'executionUser']) {
     await h.run();
     assert.deepEqual(h.events, []);
   });
-}
+});
 test('existing tag edits keep the original attributes endpoint', async () => {
   const h = harness('systemTags');
   await h.run();

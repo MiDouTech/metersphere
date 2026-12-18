@@ -2,6 +2,9 @@ import { UploadAcceptEnum, UploadStatus } from '@/enums/uploadEnum';
 
 import type { FileItem } from '@arco-design/web-vue';
 
+// 缩略图加载器
+export type ThumbnailLoader = (id: string) => Promise<BlobPart>;
+
 // 上传类型
 export type UploadType = keyof typeof UploadAcceptEnum;
 

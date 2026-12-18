@@ -277,7 +277,7 @@
             }}</template></a-table-column
           >
           <a-table-column title="建议" data-index="suggestedAction" ellipsis tooltip />
-          <a-table-column title="操作"
+          <a-table-column title="操作" :width="120" fixed="right"
             ><template #cell="{ record }"
               ><a-button :disabled="!canWrite || record.status !== 'SUCCESS'" @click="editReusePreview(record)"
                 >补充说明</a-button
@@ -412,7 +412,12 @@
   let reusePreviewGeneration = 0;
   const categories = ref<DataCategory[]>([]);
   const selected = ref<(string | number)[]>([]);
-  const keyword = ref('');
+  const lookupState = router.options?.history.state;
+  const keyword = ref(
+    lookupState?.knowledgeOrg === app.currentOrgId && typeof lookupState?.knowledgeSearch === 'string'
+      ? lookupState.knowledgeSearch.slice(0, 100)
+      : ''
+  );
   const admissionStatus = ref('ALL');
   function qualificationLabel(state?: string) {
     const labels: Record<string, string> = {
@@ -965,6 +970,7 @@
   watch(
     () => app.currentOrgId,
     () => {
+      keyword.value = '';
       ++mutationGeneration;
       reusePreviewVisible.value = false;
       reusePreviewRows.value = [];

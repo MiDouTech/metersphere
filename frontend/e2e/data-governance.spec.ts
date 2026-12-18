@@ -7,6 +7,8 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.addInitScript(() => {
     const role = { id: 'admin', name: '管理员', type: 'SYSTEM', enabled: true };
     document.cookie = 'access_token=local-fixture; path=/';
+    localStorage.setItem('sessionId', 'fixture-session');
+    localStorage.setItem('csrfToken', 'fixture-csrf');
     localStorage.setItem(
       'user',
       JSON.stringify({
@@ -74,7 +76,20 @@ async function fixture(page: import('@playwright/test').Page) {
     const endpoint = url.pathname.replace(/^\/(api|front)/, '');
     let data: any = [];
     if (endpoint.endsWith('/default-locale')) data = 'zh-CN';
-    else if (endpoint.includes('license')) data = false;
+    else if (endpoint === '/is-login' || endpoint === '/project/context/fixture-project') {
+      const user = JSON.parse(await page.evaluate(() => localStorage.getItem('user') || '{}'));
+      data =
+        endpoint === '/is-login'
+          ? { ...user, sessionId: 'fixture-session', csrfToken: 'fixture-csrf' }
+          : {
+              ...user,
+              status: 'READY',
+              projectId: 'fixture-project',
+              orgId: 'fixture-org',
+              moduleIds: [],
+              uiPermissions: { project: {}, organization: {}, system: {} },
+            };
+    } else if (endpoint.includes('license')) data = false;
     else if (endpoint === '/test-data-assets/limits')
       data = { maxBytes: 31457280, maxRows: 100000, formats: ['CSV', 'JSON', 'TXT', 'XLS', 'XLSX'] };
     else if (endpoint === '/test-data-assets/legacy/auto/status' || endpoint === '/test-data-assets/legacy/auto/run')
@@ -180,6 +195,9 @@ test('governance preview is read-only and corrected metadata retains complete da
   await page.getByRole('button', { name: '治理预览', exact: true }).click();
   const preview = page.locator('.arco-modal:visible');
   await expect(preview.getByText('中文业务名称', { exact: false })).toBeVisible();
+  await expect(
+    preview.locator('td.arco-table-col-fixed-right').getByRole('button', { name: '补充说明' })
+  ).toBeVisible();
   expect(state.changes).toHaveLength(0);
   await preview.getByRole('button', { name: '补充说明', exact: true }).click();
   const editor = page.locator('.arco-modal:visible');

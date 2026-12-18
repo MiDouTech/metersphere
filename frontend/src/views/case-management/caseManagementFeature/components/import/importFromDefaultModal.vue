@@ -167,10 +167,16 @@
       jobProgress.value = 0;
       if (await pollJob(result.jobId)) {
         const items = await getCaseAssetImportResult(result.jobId);
-        const failed = items.filter((item) => item.status === 'FAILED');
-        if (failed.length)
-          Message.warning(`导入完成：成功 ${items.length - failed.length} 条，失败 ${failed.length} 条`);
-        else Message.success('用例资产导入成功');
+        const created = items.filter((item) => item.status === 'SUCCESS' && item.action === 'CREATED').length;
+        const overwritten = items.filter((item) => item.status === 'SUCCESS' && item.action === 'OVERWRITTEN').length;
+        const skipped = items.filter((item) => item.status === 'SKIPPED').length;
+        const failed = items.filter((item) => item.status === 'FAILED').length;
+        const summary = `新增 ${created} 条，覆盖 ${overwritten} 条，跳过 ${skipped} 条，失败 ${failed} 条`;
+        if (!items.length || created + overwritten + skipped + failed !== items.length)
+          Message.warning('导入结果不完整，请核对任务记录');
+        else if (failed) Message.warning(summary);
+        else if (skipped === items.length) Message.info(summary);
+        else Message.success(summary);
         resultJobId.value = result.jobId;
         emit('success');
         await refreshAssociation();

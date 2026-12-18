@@ -3,7 +3,10 @@ import { expect, test } from '@playwright/test';
 test.skip(process.env.MCP_CASE_LIBRARY_E2E !== 'true', 'Requires isolated case-library backend');
 test.use({ trace: 'off', video: 'off' });
 
-test('repository paging, detail, module version and explicit grants through real MCP', async ({ page, baseURL }) => {
+test('repository paging, detail, module version and identity permissions through real MCP', async ({
+  page,
+  baseURL,
+}) => {
   test.setTimeout(180000);
   expect(baseURL).toBe('http://127.0.0.1:15173');
   await page.goto('/#/login/admin');
@@ -78,13 +81,16 @@ test('repository paging, detail, module version and explicit grants through real
           projectId,
           moduleId,
           name: `${key}-${i}`,
+          requestId: `${key}-create-${i}`,
           tags: [key],
           description: 'repository fixture',
           steps: [{ num: 1, desc: '打开页面', expected: '显示内容' }],
         },
       });
+      expect(response.status()).toBe(200);
       const body = await response.json();
       expect(body.code).toBe(100200);
+      expect(body.data.caseId).toBeTruthy();
       cases.push(body.data.caseId);
     }, Promise.resolve());
     const first = await call(granted, 'search', { projectId, filters: { tags: [key] }, pageSize: 2 });
@@ -123,8 +129,7 @@ test('repository paging, detail, module version and explicit grants through real
       expectedUpdateTime: savedComment.updateTime,
       requestId: `${key}-comment-edit`,
     };
-    expect((await call(legacy, 'comment.update', commentPatch)).error).toBeTruthy();
-    const editedComment = await call(granted, 'comment.update', commentPatch);
+    const editedComment = await call(legacy, 'comment.update', commentPatch);
     expect(editedComment.error).toBeUndefined();
     expect(editedComment.result.structuredContent.result.content).toBe('edited comment');
     const staleComment = await call(granted, 'comment.update', { ...commentPatch, requestId: `${key}-comment-stale` });
@@ -133,14 +138,21 @@ test('repository paging, detail, module version and explicit grants through real
     expect(comments.result.structuredContent.result.list.find((item) => item.id === savedComment.id)?.content).toBe(
       'edited comment'
     );
-    const deletion = { projectId, caseId: cases[0], commentId: savedComment.id,
-      expectedUpdateTime: editedComment.result.structuredContent.result.updateTime, requestId: `${key}-comment-delete` };
-    expect((await call(legacy, 'comment.delete', deletion)).error).toBeTruthy();
+    const deletion = {
+      projectId,
+      caseId: cases[0],
+      commentId: savedComment.id,
+      expectedUpdateTime: editedComment.result.structuredContent.result.updateTime,
+      requestId: `${key}-comment-delete`,
+    };
     const deletedComment = await call(granted, 'comment.delete', deletion);
     expect(deletedComment.error).toBeUndefined();
     expect(deletedComment.result.structuredContent.result.deleted).toBe(true);
     const tombstone = await call(granted, 'comments.list', { caseId: cases[0] });
-    expect(tombstone.result.structuredContent.result.list.find((item) => item.id === savedComment.id)).toMatchObject({ content: '', deleted: true });
+    expect(tombstone.result.structuredContent.result.list.find((item) => item.id === savedComment.id)).toMatchObject({
+      content: '',
+      deleted: true,
+    });
     const metadata = await call(granted, 'module.get', { projectId, moduleId });
     const mutation = {
       projectId,
@@ -149,11 +161,10 @@ test('repository paging, detail, module version and explicit grants through real
       expectedUpdateTime: metadata.result.structuredContent.result.updateTime,
       requestId: `${key}-rename`,
     };
-    expect((await call(legacy, 'module.update', mutation)).error).toBeTruthy();
-    const renamed = await call(granted, 'module.update', mutation);
+    const renamed = await call(legacy, 'module.update', mutation);
     expect(renamed.error).toBeUndefined();
     expect(renamed.result.structuredContent.result.name).toBe(`${key}-renamed`);
-    const replay = await call(granted, 'module.update', mutation);
+    const replay = await call(legacy, 'module.update', mutation);
     expect(replay.result.structuredContent.result.updateTime).toBe(renamed.result.structuredContent.result.updateTime);
     const conflict = await call(granted, 'module.update', { ...mutation, requestId: `${key}-stale` });
     expect(conflict.error?.data?.code).toBe('VERSION_CONFLICT');

@@ -1,7 +1,9 @@
+import ts from 'typescript';
+
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import ts from 'typescript';
+import { compileFunction } from 'node:vm';
 
 const source = readFileSync(new URL('../src/hooks/useUser.ts', import.meta.url), 'utf8');
 const body = source.slice(source.indexOf('export default function useUser()'));
@@ -16,7 +18,7 @@ function harness(fail = false) {
     currentRoute: { value: { name: 'featureCase', fullPath: '/case', query: {} } },
     replace: async (route) => events.push(['route', route]),
   };
-  const create = new Function(
+  const create = compileFunction(`${js}; return useUser();`, [
     'Message',
     'useI18n',
     'router',
@@ -25,8 +27,7 @@ function harness(fail = false) {
     'endSessionExpiredHandling',
     'HTTP_MESSAGE_DURATION',
     'sessionStorage',
-    `${js}; return useUser();`
-  );
+  ]);
   const hook = create(
     { success: () => events.push('success'), warning: () => events.push('warning') },
     () => ({ t: (key) => key }),

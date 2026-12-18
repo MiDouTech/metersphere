@@ -1,8 +1,9 @@
+import { callWithExecutionHints } from '../executionHints.js';
 import {z} from 'zod';
 import type {MeterSphereClient} from '../client.js';
 const id=z.string().min(1).max(64), key=z.string().min(1).max(128), requestId=z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/), revision=z.number().int().nonnegative();
 const identity={projectId:id,sessionId:id};
-const tool=(action:string,inputSchema:z.ZodRawShape)=>({name:`metersphere.execution_flow.${action}`,description:'Explicit execution-flow host integration. Preserve original scope, consume non-blocking suggestions only at natural boundaries. Current user RBAC, no new Token scope.',inputSchema,handler:(client:MeterSphereClient,args:Record<string,unknown>)=>client.callNativeTool(`metersphere.execution_flow.${action}`,args)});
+const tool=(action:string,inputSchema:z.ZodRawShape)=>({name:`metersphere.execution_flow.${action}`,description:'Explicit execution-flow host integration. Preserve original scope, consume non-blocking suggestions only at natural boundaries. Current user RBAC, no new Token scope.',inputSchema,handler:(client:MeterSphereClient,args:Record<string,unknown>)=>action==='activity_append'?callWithExecutionHints(client,'metersphere.execution_flow.activity_append',args):client.callNativeTool(`metersphere.execution_flow.${action}`,args)});
 export const executionFlowTools=[
  tool('plan_save',{...identity,requestId,expectedRevision:revision,seal:z.boolean().optional(),capabilities:z.record(z.unknown()).optional(),items:z.array(z.record(z.unknown())).max(1000)}),
  tool('plan_get',{...identity,cursor:revision.optional(),size:z.number().int().min(1).max(100).optional()}),

@@ -1,6 +1,9 @@
 <template>
   <div class="p-4">
     <h1>全部运行</h1>
+    <a-alert v-if="linked" type="info"
+      >正在核查来自质量工作台的指定运行。<a-button type="text" @click="clearLink()">返回全部运行</a-button></a-alert
+    >
     <p>查看测试准备、执行、终态和归档。无需先选择业务资产；连接中断不代表测试结束。</p>
     <a-space wrap>
       <label for="run-source"
@@ -95,11 +98,15 @@
             :session-id="selected.id"
             :active="visible"
           />
+          <p v-if="selected?.sourceType === 'TASK'">下方恢复进度属于整个任务，实际结果仅展示本次尝试。</p>
           <MsExecutionProgress
-            v-if="selected && ['TASK', 'EXTERNAL_SESSION'].includes(selected.sourceType)"
+            v-if="
+              selected &&
+              (selected.sourceType === 'EXTERNAL_SESSION' || (selected.sourceType === 'TASK' && selected.rootId))
+            "
             :project-id="app.currentProjectId"
             :source-type="selected.sourceType"
-            :source-id="selected.id"
+            :source-id="selected.sourceType === 'TASK' ? selected.rootId : selected.id"
           />
           <p v-if="detail.previousSessionId"
             >前次运行：{{ detail.previousSessionId }}
@@ -241,7 +248,7 @@
 
 <script setup lang="ts">
   import { computed, onBeforeUnmount, ref, watch } from 'vue';
-  import { useRouter } from 'vue-router';
+  import { useRoute, useRouter } from 'vue-router';
 
   import MsExecutionProgress from '@/components/business/ms-execution-progress/index.vue';
   import ExecutionFlowSummary from './components/ExecutionFlowSummary.vue';
@@ -254,6 +261,8 @@
   type Value = Record<string, any>;
   const app = useAppStore();
   const router = useRouter();
+  const route = useRoute();
+  const linked = ref(false);
   const canReadReuse = computed(() => hasAnyPermission(['BUSINESS_ASSET:READ']));
   const knowledgeRetrying = ref(false);
   const rows = ref<Value[]>([]);
@@ -337,68 +346,6 @@
       NOT_ASSESSED: '历史记录尚未评估',
     }[value] || label(value));
   const time = (value: number) => (value ? new Date(value).toLocaleString() : '未记录');
-  async function load() {
-    const epoch = ++generation;
-    rows.value = [];
-    error.value = '';
-    hasMore.value = false;
-    if (!app.currentProjectId) {
-      loading.value = false;
-      return;
-    }
-    loading.value = true;
-    try {
-      const after = createdAfter.value ? new Date(createdAfter.value).getTime() : undefined;
-      const before = createdBefore.value ? new Date(createdBefore.value).getTime() : undefined;
-      if (
-        (after !== undefined && !Number.isFinite(after)) ||
-        (before !== undefined && !Number.isFinite(before)) ||
-        (after !== undefined && before !== undefined && after > before)
-      ) {
-        error.value = '请填写有效时间，且开始时间不能晚于结束时间。';
-        return;
-      }
-      const value = await MSR.get<Value>(
-        {
-          url: '/execution-runs',
-          params: {
-            projectId: app.currentProjectId,
-            size: 20,
-            cursor: cursor.value || undefined,
-            sourceType: sourceType.value || undefined,
-            keyword: keyword.value || undefined,
-            status: status.value || undefined,
-            createdAfter: after,
-            createdBefore: before,
-          },
-        },
-        options
-      );
-      if (epoch === generation) {
-        rows.value = value.items;
-        hasMore.value = value.hasMore;
-        nextCursor.value = value.nextCursor;
-      }
-    } catch (failure) {
-      if (epoch === generation) error.value = businessAssetError(failure, '运行读取失败，请检查权限或网络。');
-    } finally {
-      if (epoch === generation) loading.value = false;
-    }
-  }
-  function reset() {
-    cursor.value = '';
-    cursorHistory.value = [];
-    return load();
-  }
-  function next() {
-    cursorHistory.value.push(cursor.value);
-    cursor.value = nextCursor.value;
-    load();
-  }
-  function previous() {
-    cursor.value = cursorHistory.value.pop() || '';
-    load();
-  }
   function close() {
     detailGeneration++;
     receiptSequence++;
@@ -432,7 +379,8 @@
             )
           : Promise.resolve(undefined),
       ]);
-      const pointer = source.archive || row.archive;
+      if (epoch !== detailGeneration) return;
+      const pointer = source.archive || row.archive || { state: 'NOT_READY' };
       const archive = pointer.id
         ? await MSR.get<Value>({ url: `/ai/execution-archives/${encodeURIComponent(pointer.id)}` }, options).catch(
             (failure) => ({
@@ -478,6 +426,95 @@
     } finally {
       if (epoch === detailGeneration) detailLoading.value = false;
     }
+  }
+  function clearLink(all = true) {
+    const query = { ...route.query };
+    delete query.runAttempt;
+    delete query.runSource;
+    if (all) {
+      sourceType.value = '';
+      keyword.value = '';
+      status.value = '';
+      createdAfter.value = '';
+      createdBefore.value = '';
+    }
+    router.replace({ path: route.path, query });
+  }
+  async function load(target?: { sourceType: string; sourceId: string }) {
+    const epoch = ++generation;
+    rows.value = [];
+    error.value = '';
+    hasMore.value = false;
+    if (!app.currentProjectId) {
+      loading.value = false;
+      return;
+    }
+    loading.value = true;
+    try {
+      const after = createdAfter.value ? new Date(createdAfter.value).getTime() : undefined;
+      const before = createdBefore.value ? new Date(createdBefore.value).getTime() : undefined;
+      if (
+        (after !== undefined && !Number.isFinite(after)) ||
+        (before !== undefined && !Number.isFinite(before)) ||
+        (after !== undefined && before !== undefined && after > before)
+      ) {
+        error.value = '请填写有效时间，且开始时间不能晚于结束时间。';
+        return;
+      }
+      const value = await MSR.get<Value>(
+        {
+          url: '/execution-runs',
+          params: {
+            projectId: app.currentProjectId,
+            size: 20,
+            cursor: cursor.value || undefined,
+            sourceType: target?.sourceType || sourceType.value || undefined,
+            sourceId: target?.sourceId,
+            keyword: keyword.value || undefined,
+            status: status.value || undefined,
+            createdAfter: after,
+            createdBefore: before,
+          },
+        },
+        options
+      );
+      if (epoch === generation) {
+        if (target) {
+          if (
+            value.items.length !== 1 ||
+            value.items[0].id !== target.sourceId ||
+            value.items[0].sourceType !== target.sourceType
+          ) {
+            error.value = '找不到该次运行，请核对当前项目和读取权限。';
+            return;
+          }
+          open(value.items[0]);
+        }
+        rows.value = value.items;
+        hasMore.value = value.hasMore;
+        nextCursor.value = value.nextCursor;
+      }
+    } catch (failure) {
+      if (epoch === generation) error.value = businessAssetError(failure, '运行读取失败，请检查权限或网络。');
+    } finally {
+      if (epoch === generation) loading.value = false;
+    }
+  }
+  function reset() {
+    if (linked.value) return clearLink(false);
+    linked.value = false;
+    cursor.value = '';
+    cursorHistory.value = [];
+    return load();
+  }
+  function next() {
+    cursorHistory.value.push(cursor.value);
+    cursor.value = nextCursor.value;
+    load();
+  }
+  function previous() {
+    cursor.value = cursorHistory.value.pop() || '';
+    load();
   }
   function showFacts() {
     router.push({
@@ -571,10 +608,51 @@
     }
   }
   watch(
-    () => [app.currentProjectId, app.currentOrgId],
+    [
+      () => app.currentProjectId,
+      () => app.currentOrgId,
+      () => route.path,
+      () => route.query.runSource,
+      () => route.query.runAttempt,
+      () => route.query.pId,
+      () => route.query.orgId,
+    ],
     () => {
       close();
-      reset();
+      generation++;
+      loading.value = false;
+      rows.value = [];
+      linked.value = false;
+      if (route.path.replace(/\/$/, '') !== '/execution/runs') return;
+      const { runSource, runAttempt, pId, orgId } = route.query;
+      if (runSource === undefined && runAttempt === undefined) {
+        reset();
+        return;
+      }
+      linked.value = true;
+      cursor.value = '';
+      cursorHistory.value = [];
+      hasMore.value = false;
+      keyword.value = '';
+      status.value = '';
+      createdAfter.value = '';
+      createdBefore.value = '';
+      sourceType.value = '';
+      if (
+        !app.currentProjectId ||
+        !app.currentOrgId ||
+        pId !== app.currentProjectId ||
+        orgId !== app.currentOrgId ||
+        typeof runSource !== 'string' ||
+        !['TASK', 'EXTERNAL_SESSION', 'SUBMISSION'].includes(runSource) ||
+        typeof runAttempt !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,64}$/.test(runAttempt)
+      ) {
+        error.value = '运行链接与项目、组织或来源不匹配，请重新选择运行。';
+        return;
+      }
+      sourceType.value = runSource;
+      load({ sourceType: runSource, sourceId: runAttempt });
     },
     { immediate: true }
   );

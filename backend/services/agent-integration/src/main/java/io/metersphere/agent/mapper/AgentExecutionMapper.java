@@ -80,6 +80,8 @@ public interface AgentExecutionMapper {
                                          @Param("runnerId") String runnerId);
 
     List<AgentExecutionTaskDTO> selectQueuedTasksForAgent(@Param("projectId") String projectId,
+                                                          @Param("owner") String owner,
+                                                          @Param("taskId") String taskId,
                                                           @Param("agentType") String agentType,
                                                           @Param("limit") int limit);
 

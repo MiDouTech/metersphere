@@ -7,6 +7,8 @@ import { managedExecutionTools } from "./tools/managedExecution.js";
 import { caseAssetTools } from "./tools/caseAssets.js";
 import { businessAssetTools } from "./tools/businessAssets.js";
 import { dataAssetTools } from "./tools/dataAssets.js";
+import { findPreparationTool, rememberPreparationTool } from "./tools/preparationRecipe.js";
+import { prepareDataTool } from "./tools/prepareData.js";
 import { executionPackageTools } from "./tools/executionPackages.js";
 import { executionFlowTools } from "./tools/executionFlow.js";
 import { sharedConfigurationTools } from "./tools/sharedConfigurations.js";
@@ -50,6 +52,10 @@ import {
 import { createBugTool, getBugTool, getExecLogTool, relateBugCaseTool, searchBugsTool, updateBugTool, batchUpdateBugsTool } from "./tools/bugWrite.js";
 import { readBugImageTool } from "./tools/bugImages.js";
 
+import {testContextTool} from "./tools/testContext.js";
+import {testKnowledgeTools} from "./tools/testKnowledge.js";
+import {testResultTools} from "./tools/testResults.js";
+
 type ToolDef = {
   name: string;
   description: string;
@@ -61,6 +67,12 @@ type ToolDef = {
 };
 
 const tools: ToolDef[] = [
+  testContextTool,
+  ...testKnowledgeTools,
+  ...testResultTools,
+  findPreparationTool,
+  rememberPreparationTool,
+  prepareDataTool,
   ...dataAssetTools,
   ...executionPackageTools,
   ...executionFlowTools,
@@ -116,7 +128,16 @@ async function main() {
     version: JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version,
   });
 
-  for (const tool of tools) {
+  // Tool discovery only. Authorization is enforced independently on every server call.
+  const planNames = new Set([
+    testContextTool.name, ...testKnowledgeTools.map(t=>t.name), ...testResultTools.map(t=>t.name),
+    searchProjectsTool.name, searchTestPlansTool.name, "metersphere.functional.execution.evidence.upload",
+    "metersphere.functional.execution.contract_v2", "metersphere.functional.execution.get",
+    "metersphere.operation.get", "metersphere.executor.run", "metersphere.executor.evidence",
+    "metersphere.case_asset.manage",
+  ]);
+  const visible = process.argv.slice(2).includes("--plan-tools") ? tools.filter(t=>planNames.has(t.name)) : tools;
+  for (const tool of visible) {
     server.tool(tool.name, tool.description, tool.inputSchema, async (args) => {
       try {
         return await tool.handler(client, args as Record<string, unknown>);

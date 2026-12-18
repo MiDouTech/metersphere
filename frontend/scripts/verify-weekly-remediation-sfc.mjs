@@ -40,5 +40,5 @@ files.forEach((file) => {
         getNewLine: () => '\n',
       })
     );
-  console.log(`SFC syntax/template OK: ${file}`);
+  process.stdout.write(`SFC syntax/template OK: ${file}\n`);
 });

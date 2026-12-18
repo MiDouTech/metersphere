@@ -34,6 +34,7 @@ class GlobalDataExecutionMySqlTests {
       Path root = Path.of("").toAbsolutePath();
       while (!Files.exists(root.resolve("backend/framework/domain"))) root = root.getParent();
       Path ddl = root.resolve("backend/framework/domain/src/main/resources/migration/3.7.2/ddl");
+      QualitySchemaFixture.addDataReferences(jdbc);
       for (String statement :
           Files.readString(ddl.resolve("V3.7.2_160__data_assets.sql")).split(";"))
         if (!statement.isBlank()) jdbc.execute(statement);

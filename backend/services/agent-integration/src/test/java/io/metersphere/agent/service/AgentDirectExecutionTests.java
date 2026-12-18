@@ -12,6 +12,29 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AgentDirectExecutionTests {
+    @org.junit.jupiter.api.Test
+    void directPreparationRequiresEvidenceAndStopsOnStaleBindings() {
+        var ready=new PlanRequirementService.Requirement("c","case",1L,1L,"a","asset","v","v",3,"REUSABLE");
+        var stale=new PlanRequirementService.Requirement("c","case",1L,1L,"a","asset","v","new",3,"STALE_VERSION");
+        var page=new PlanRequirementService.Page(List.of(ready),false);
+        assertEquals("CLARIFY_CASE",AgentDirectExecutionService.dataPreparation(false,page).get("next"));
+        assertEquals("READ_PREREQUISITE",AgentDirectExecutionService.dataPreparation(true,null).get("next"));
+        assertEquals("CHECK_REMAINING_REQUIREMENTS",AgentDirectExecutionService.dataPreparation(true,
+            new PlanRequirementService.Page(List.of(ready),true)).get("next"));
+        assertEquals("REVIEW_DATA_BINDING",AgentDirectExecutionService.dataPreparation(true,
+            new PlanRequirementService.Page(List.of(ready,stale),false)).get("next"));
+        var guide=AgentDirectExecutionService.dataPreparation(true,page);
+        assertEquals("CHECK_LIVE_STOCK",guide.get("next"));
+        assertEquals(false,guide.get("dataVerified"));
+        assertEquals(false,guide.get("requiresTask"));
+        assertEquals("CHECK_LIVE_STOCK",AgentDirectExecutionService.checkStock(guide,page,Map.of("environmentId","lab")).get("next"));
+        assertEquals(2,AgentDirectExecutionService.checkStock(guide,page,Map.of("environmentId","lab","reserved",1)).get("missing"));
+        assertEquals(0,AgentDirectExecutionService.checkStock(guide,page,Map.of("environmentId","lab","reserved",4)).get("missing"));
+        assertEquals("REVIEW_DATA_BINDING",AgentDirectExecutionService.checkStock(guide,page,Map.of("environmentId","lab","required",1)).get("next"));
+        org.junit.jupiter.api.Assertions.assertThrows(io.metersphere.sdk.exception.MSException.class,
+            ()->AgentDirectExecutionService.checkStock(guide,page,Map.of("environmentId","lab","reserved",-1)));
+    }
+
     @Test void ordinaryCaseCopyMaterializesApprovedEvidenceForExistingStorageConsumers() throws Exception {
         var service=new io.metersphere.functional.service.FunctionalCaseAttachmentService();
         var store=org.mockito.Mockito.mock(io.metersphere.functional.service.FunctionalCaseEvidenceStore.class);
@@ -108,6 +131,16 @@ class AgentDirectExecutionTests {
         var first=service.contract(args);assertEquals(true,first.get("supported"));
         assertEquals(false,((Map<?,?>)first.get("effectiveEvidencePolicy")).get("stepEvidenceRequired"));
         org.mockito.Mockito.when(projects.resolveProjectId("Project Name")).thenReturn("p");
+        assertEquals(false,service.contractV2(args).containsKey("preparation"));
+        var requirements=org.mockito.Mockito.mock(PlanRequirementService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"planRequirements",requirements);
+        var row=new PlanRequirementService.Requirement("c","definition",1L,null,null,null,null,null,null,"UNDECLARED");
+        org.mockito.Mockito.when(requirements.forCase("p","plan","c")).thenReturn(new PlanRequirementService.Page(List.of(row),false));
+        var prepared=service.contractV2(Map.of("projectId","Project Name","caseId","c","planId","plan"));
+        assertEquals(first.get("contentHash"),prepared.get("contentHash"));
+        assertEquals(Map.of("planId","plan","requirements",List.of(row),"hasMore",false,"dataVerified",false),prepared.get("preparation"));
+        var schema=new io.metersphere.agent.tool.functional.AgentDirectExecutionTools().intentExecutionContract(service).inputSchema();
+        assertEquals(false,((List<?>)schema.get("required")).contains("planId"));
         org.mockito.Mockito.when(projects.resolveProjectId("100001")).thenReturn("p");
         assertEquals(first.get("contentHash"),service.contract(Map.of("projectId","Project Name","caseId","c")).get("contentHash"));
         assertEquals(first.get("contentHash"),service.contract(Map.of("projectId","100001","caseId","c")).get("contentHash"));

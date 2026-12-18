@@ -6,7 +6,7 @@
     :footer="false"
     @cancel="emit('update:visible', false)"
   >
-    <a-alert>仅填写稳定业务规则；秘密使用配置引用，真实运行数据放入复用记录。</a-alert>
+    <a-alert>记录可复用的业务规则和操作方法。请用配置引用代替密钥，真实运行数据保存在复用记录中。</a-alert>
     <a-alert v-if="error" type="error" role="alert">{{ error }}</a-alert>
     <a-alert v-if="restoring" role="status">正在恢复草稿，请稍候。</a-alert>
     <a-alert v-if="shapeError" type="error"
@@ -17,38 +17,43 @@
       <a-alert v-if="legacyOriginal">旧版原文已保留供对照，请人工填写新版章节后发布。</a-alert>
       <a-form-item label="标题"><a-input v-model="knowledge.title" /></a-form-item>
       <details
-        ><summary>可选资产分类元数据</summary>
+        ><summary>系统、模块与流程分类（可选）</summary>
         <a-form-item
           v-for="(label, key) in { systemKey: '系统', moduleKey: '模块', flowKey: '流程' }"
           :key="key"
           :label="label"
           ><a-input :model-value="String(scope?.[key] ?? '')" @update:model-value="updateScope(key, $event)"
         /></a-form-item>
-        <a-form-item label="页面（每行一项）"
-          ><a-textarea
-            :model-value="Array.isArray(scope?.pageKeys) ? scope.pageKeys.join('\n') : ''"
-            @update:model-value="updateScope('pageKeys', $event)"
-        /></a-form-item>
       </details>
+      <a-form-item label="页面导航（每行一个页面）"
+        ><a-textarea
+          :model-value="Array.isArray(scope?.pageKeys) ? scope.pageKeys.join('\n') : ''"
+          @update:model-value="updateScope('pageKeys', $event)"
+      /></a-form-item>
       <a-form-item label="变更说明"><a-textarea v-model="changeSummary" /></a-form-item>
       <a-form-item v-for="(label, key) in documentFields" :key="key" :label="label"
         ><a-textarea v-model="knowledge[key]"
       /></a-form-item>
-      <a-form-item label="前置条件（每行一项）"
+      <a-form-item label="数据知识 · 前置条件（每行一项）"
         ><a-textarea
           :model-value="knowledge.preconditions.join('\n')"
           @update:model-value="knowledge.preconditions = lines($event)"
       /></a-form-item>
       <section v-for="(operation, index) in knowledge.operations" :key="operation.operationKey">
-        <h3>操作分支 {{ index + 1 }}</h3>
-        <a-form-item label="操作标识"><a-input v-model="operation.operationKey" /></a-form-item>
+        <h3>操作方法 {{ index + 1 }}</h3>
+        <details
+          ><summary>操作标识</summary
+          ><a-form-item label="操作标识"><a-input v-model="operation.operationKey" /></a-form-item
+        ></details>
         <a-form-item label="操作标题"><a-input v-model="operation.title" /></a-form-item>
         <a-form-item label="操作说明"><a-textarea v-model="operation.description" /></a-form-item>
         <div v-for="(step, i) in operation.steps" :key="step.stepKey">
-          <a-form-item label="步骤标识"><a-input v-model="step.stepKey" /></a-form-item>
+          <details
+            ><summary>步骤标识</summary><a-form-item label="步骤标识"><a-input v-model="step.stepKey" /></a-form-item
+          ></details>
           <a-form-item label="步骤标题"><a-input v-model="step.title" /></a-form-item>
           <a-form-item label="步骤内容"><a-textarea v-model="step.content" /></a-form-item>
-          <a-form-item label="检查点（可选）"><a-textarea v-model="step.expectedCheckpoint" /></a-form-item>
+          <a-form-item label="验证方法 · 检查点（可选）"><a-textarea v-model="step.expectedCheckpoint" /></a-form-item>
           <a-button @click="operation.steps.splice(i, 1)">删除步骤</a-button>
         </div>
         <a-button @click="operation.steps.push(newStep())">新增步骤</a-button>
@@ -57,7 +62,7 @@
       <a-button @click="knowledge.operations.push(newOperation())">新增操作</a-button>
       <h3>关联流程</h3>
       <div v-for="(relation, i) in knowledge.relatedProcesses" :key="i">
-        <a-form-item label="关联资产 ID"
+        <a-form-item label="关联业务知识"
           ><a-select v-model="relation.assetId" :options="relatedOptions" allow-search
         /></a-form-item>
         <a-form-item label="版本 ID（可选）"><a-input v-model="relation.versionId" /></a-form-item>
@@ -65,7 +70,9 @@
         <a-button @click="knowledge.relatedProcesses.splice(i, 1)">删除关联</a-button>
       </div>
       <a-button @click="knowledge.relatedProcesses.push({ assetId: '' })">新增关联</a-button>
-      <a-form-item label="业务规则（每行一项）"
+      <a-form-item
+        label="业务规则与异常经验（每行一项）"
+        extra="异常经验请以【异常经验】开头，例如【异常经验】库存不足时应保留原购物车。"
         ><a-textarea
           :model-value="knowledge.businessRules.join('\n')"
           @update:model-value="knowledge.businessRules = lines($event)"
@@ -96,7 +103,9 @@
           ></a-list-item
         ></a-list
       >
-      <pre v-if="comparison">{{ comparison }}</pre>
+      <details v-if="comparison"
+        ><summary>最新版本详情</summary><pre>{{ comparison }}</pre>
+      </details>
     </a-form>
   </a-modal>
 </template>
@@ -196,6 +205,10 @@
     busy.value = true;
     error.value = '';
     try {
+      if (mode === 'publish' && knowledge.value.businessRules.some((item) => item.trim() === '【异常经验】')) {
+        error.value = '请填写异常经验的具体内容，或删除空白条目。';
+        return;
+      }
       const result = await validateKnowledge(knowledge.value);
       if (!active()) return;
       validation.value = result;

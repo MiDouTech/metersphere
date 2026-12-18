@@ -11,90 +11,43 @@
         v-if="systemDirectoryVisible"
         :to="{ name: TestAssetRouteEnum.TEST_ASSET_CASES_SYSTEM, query: route.query }"
         :aria-current="systemView ? 'page' : undefined"
-        >系统目录</router-link
+        >跨项目用例库（系统目录）</router-link
       >
     </nav>
     <SystemCaseAssets v-if="systemView" />
     <MsCard v-else auto-width simple :min-width="0">
-      <div class="mb-4">
-        <div class="text-base font-medium">用例资产</div>
-        <div class="mt-1 text-sm text-[var(--color-text-3)]">用例项目仅是资产分类目录，不会创建可进入的业务项目。</div>
-      </div>
-      <div class="case-toolbar mb-4">
-        <a-space class="asset-toolbar-actions">
-          <a-button
-            v-if="canAdd"
-            v-visible-permission="{
-              code: 'CASE_ASSET_ADD_BUTTON',
-              permissions: ['CASE_ASSET:READ+ADD'],
-              typeList: ['ORGANIZATION'],
-            }"
-            v-operable-permission="{
-              code: 'CASE_ASSET_ADD_BUTTON',
-              permissions: ['CASE_ASSET:READ+ADD'],
-              typeList: ['ORGANIZATION'],
-            }"
-            type="primary"
-            @click="openCatalogCreate"
-            >新建用例项目</a-button
-          >
-          <a-button
-            v-if="canAdd"
-            v-visible-permission="{
-              code: 'CASE_ASSET_ADD_BUTTON',
-              permissions: ['CASE_ASSET:READ+ADD'],
-              typeList: ['ORGANIZATION'],
-            }"
-            v-operable-permission="{
-              code: 'CASE_ASSET_ADD_BUTTON',
-              permissions: ['CASE_ASSET:READ+ADD'],
-              typeList: ['ORGANIZATION'],
-            }"
-            :loading="backfillLoading"
-            @click="backfillCatalogs"
-            >同步历史项目及用例</a-button
-          >
-        </a-space>
-        <a-input-search
-          v-model="catalogQuery.keyword"
-          class="catalog-search"
-          allow-clear
-          placeholder="搜索目录名称或 ID"
-          @search="searchCatalogs"
-          @clear="searchCatalogs"
-        />
-      </div>
-      <a-alert v-if="historySyncJob" class="mt-3" :type="historySyncJob.failed ? 'warning' : 'info'">
-        <div>
-          历史同步 {{ historySyncJob.status }}：项目成功 {{ historySyncJob.success || 0 }}/{{
-            historySyncJob.total || 0
-          }}， 用例新增 {{ historySyncJob.caseCreated || 0 }}、更新 {{ historySyncJob.caseUpdated || 0 }}、跳过
-          {{ historySyncJob.caseSkipped || 0 }}
-          <a-button
-            v-if="canAdd && ['FAILED', 'PARTIAL_SUCCESS'].includes(historySyncJob.status)"
-            v-operable-permission="{
-              code: 'CASE_ASSET_ADD_BUTTON',
-              permissions: ['CASE_ASSET:READ+ADD'],
-              typeList: ['ORGANIZATION'],
-            }"
-            class="ml-2"
-            size="mini"
-            @click="retryHistorySync"
-            >重试失败项</a-button
-          >
-        </div>
-        <details v-if="failedHistoryItems.length" class="history-sync-failures">
-          <summary>查看 {{ failedHistoryItems.length }} 个失败项目及原因</summary>
-          <div v-for="item in failedHistoryItems" :key="item.projectId" class="history-sync-failure-item">
-            <strong>{{ item.projectName || item.projectId }}</strong>
-            <span v-if="item.projectName" class="ml-1 text-[var(--color-text-3)]">({{ item.projectId }})</span>
-            <div>{{ item.failureReason || '同步失败，请根据项目 ID 查看服务日志' }}</div>
-          </div>
-        </details>
-      </a-alert>
-
       <div class="asset-layout">
         <aside class="catalog-panel">
+          <div class="catalog-heading">
+            <h2
+              >目录 <span>{{ catalogTotal }}</span></h2
+            >
+            <a-button
+              v-if="canAdd"
+              v-visible-permission="{
+                code: 'CASE_ASSET_ADD_BUTTON',
+                permissions: ['CASE_ASSET:READ+ADD'],
+                typeList: ['ORGANIZATION'],
+              }"
+              v-operable-permission="{
+                code: 'CASE_ASSET_ADD_BUTTON',
+                permissions: ['CASE_ASSET:READ+ADD'],
+                typeList: ['ORGANIZATION'],
+              }"
+              type="text"
+              size="small"
+              @click="openCatalogCreate"
+              >新建用例项目</a-button
+            >
+          </div>
+          <a-input-search
+            v-model="catalogQuery.keyword"
+            class="catalog-search"
+            allow-clear
+            placeholder="搜索目录名称或 ID"
+            @search="searchCatalogs"
+            @clear="searchCatalogs"
+          />
           <a-spin :loading="catalogLoading" class="mt-3 block">
             <a-empty v-if="!catalogs.length" description="暂无用例项目" />
             <div
@@ -102,14 +55,18 @@
               :key="item.id"
               class="catalog-item"
               :class="{ selected: item.id === selectedCatalogId }"
-              @click="selectCatalog(item.id)"
             >
-              <div class="min-w-0 flex-1">
-                <div class="catalog-name">{{ item.pinned ? '📌 ' : '' }}{{ item.name }}</div>
-                <div class="catalog-id">ID: {{ item.id }}</div>
-              </div>
+              <button
+                type="button"
+                class="catalog-name"
+                :title="item.name + ' · ID ' + item.id"
+                :aria-current="item.id === selectedCatalogId ? 'true' : undefined"
+                @click="selectCatalog(item.id)"
+              >
+                <icon-pushpin v-if="item.pinned" aria-label="已置顶" /> {{ item.name }}
+              </button>
               <a-dropdown v-if="canUpdate || canDelete" trigger="click" @click.stop>
-                <a-button type="text" size="mini"><icon-more /></a-button>
+                <a-button type="text" size="mini" :aria-label="item.name + '的目录操作'"><icon-more /></a-button>
                 <template #content>
                   <a-doption v-if="canUpdate" @click="toggleCatalogPin(item)">{{
                     item.pinned ? '取消置顶' : '置顶（组织）'
@@ -150,7 +107,13 @@
         </aside>
 
         <main class="min-w-0 flex-1">
-          <div class="mb-3 font-medium">{{ selectedCatalog?.name || '请选择用例项目' }}</div>
+          <div class="case-heading">
+            <h2
+              >{{ selectedCatalog?.name || '请选择目录' }}
+              <span v-if="selectedCatalogId">{{ caseTotal }} 条用例</span></h2
+            >
+            <CaseAssetSync :catalog-id="selectedCatalogId" @changed="loadCatalogs" />
+          </div>
           <div class="case-toolbar mb-4">
             <div class="asset-toolbar-actions flex gap-2">
               <a-button
@@ -189,71 +152,48 @@
             <div class="case-toolbar-search">
               <a-input-search
                 v-model="caseQuery.keyword"
-                class="w-[260px]"
+                class="w-[218px]"
                 allow-clear
                 placeholder="搜索用例 ID 或名称"
                 @search="searchCases"
                 @clear="searchCases"
               />
-              <a-select
-                v-model="caseQuery.creationSources"
-                multiple
-                allow-clear
-                class="w-[200px]"
-                placeholder="建立方式"
-                @change="searchCases"
+              <a-button
+                :type="showFilters || hasFilters ? 'outline' : 'secondary'"
+                :aria-expanded="showFilters"
+                @click="showFilters = !showFilters"
               >
-                <a-option v-for="item in sourceOptions" :key="item.value" :value="item.value">{{
-                  item.label
-                }}</a-option>
-              </a-select>
-              <a-tree-select
-                v-model="caseQuery.assetCategoryId"
-                allow-clear
-                allow-search
-                class="w-[200px]"
-                :data="assetCategories"
-                :field-names="{ key: 'id', title: 'name', children: 'children' }"
-                placeholder="资产分类"
-                @change="searchCases"
-              />
-              <a-checkbox v-model="caseQuery.includeAssetCategoryDescendants" @change="searchCases"
-                >含子分类</a-checkbox
-              >
+                <icon-filter />{{ hasFilters ? '已筛选' : '筛选' }}
+              </a-button>
+              <a-checkbox v-model="expandedColumns">更多列</a-checkbox>
             </div>
           </div>
-          <a-alert
-            v-if="syncStatus && syncStatus.state !== 'NOT_BOUND'"
-            class="mb-3"
-            :type="['DISABLED', 'FAILED', 'NOT_SCHEDULED'].includes(syncStatus.state) ? 'warning' : 'info'"
-          >
-            {{ syncStatus.message }} · 源用例 {{ syncStatus.sourceCount }} · 未收敛 {{ syncStatus.missingCount }} ·
-            待处理 {{ syncStatus.pending }} · 失败 {{ syncStatus.failed }}
-            <a-button
-              v-if="canUpdate && syncStatus.enabled && syncStatus.missingCount > 0"
-              :loading="syncRetryBusy"
-              @click="reconcileSync"
-              >分批补偿同步（最多100条）</a-button
+          <div v-if="showFilters" class="filters">
+            <a-select
+              v-model="caseQuery.creationSources"
+              multiple
+              allow-clear
+              class="w-[200px]"
+              placeholder="建立方式"
+              @change="searchCases"
             >
-          </a-alert>
-          <a-alert v-if="syncFailures.length" type="warning" class="mb-3">
-            <details
-              ><summary>持续同步存在 {{ syncFailures.length }} 条未完成记录（最多显示最近 100 条）</summary>
-              <div v-for="failure in syncFailures" :key="failure.id" class="my-2">
-                用例 {{ failure.caseId }} · {{ failure.state }} ·
-                {{ failure.message || (failure.attempts ? `同步未完成，排查编号 ${failure.id}` : '等待首次处理') }}
-                <a-button
-                  v-if="canUpdate && failure.state === 'FAILED'"
-                  size="mini"
-                  :disabled="syncRetryBusy"
-                  @click="retrySync(failure)"
-                  >重试</a-button
-                >
-              </div>
-            </details>
-          </a-alert>
-          <a-space class="mb-3" wrap>
-            <span>已选择 {{ selectedAssetIds.length }} 条（当前页）</span>
+              <a-option v-for="item in sourceOptions" :key="item.value" :value="item.value">{{ item.label }}</a-option>
+            </a-select>
+            <a-tree-select
+              v-model="caseQuery.assetCategoryId"
+              allow-clear
+              allow-search
+              class="w-[200px]"
+              :data="assetCategories"
+              :field-names="{ key: 'id', title: 'name', children: 'children' }"
+              placeholder="资产分类"
+              @change="searchCases"
+            />
+            <a-checkbox v-model="caseQuery.includeAssetCategoryDescendants" @change="searchCases">含子分类</a-checkbox>
+            <a-button type="text" @click="resetFilters">重置筛选</a-button>
+          </div>
+          <a-space class="batch-actions" wrap>
+            <span v-if="selectedAssetIds.length">已选择 {{ selectedAssetIds.length }} 条（当前页）</span>
             <CaseAssetBatchActions
               :catalog-id="selectedCatalogId"
               :ids="selectedAssetIds"
@@ -261,7 +201,7 @@
               @changed="loadCases"
             />
             <a-button
-              v-if="canExport"
+              v-if="canExport && selectedAssetIds.length"
               v-operable-permission="{
                 code: 'CASE_ASSET_EXPORT_BUTTON',
                 permissions: ['CASE_ASSET:READ+EXPORT'],
@@ -277,9 +217,18 @@
               >导出任务：{{ exportTask.state }} {{ exportTask.message || '' }} {{ exportTask.traceId || '' }}</span
             >
           </a-space>
+          <a-alert v-if="caseFailed" type="error">
+            用例读取失败，请检查网络和目录权限。<a-link @click="loadCases">重试</a-link>
+          </a-alert>
           <a-empty
-            v-if="!caseLoading && !cases.length"
-            :description="selectedCatalogId ? '当前目录暂无资产用例' : '请先选择用例项目'"
+            v-else-if="!caseLoading && !cases.length"
+            :description="
+              !selectedCatalogId
+                ? '请选择目录'
+                : hasFilters || caseQuery.keyword
+                ? '没有符合条件的用例'
+                : '当前目录暂无用例'
+            "
             class="py-12"
           />
           <AssetTable
@@ -287,7 +236,7 @@
             v-model:selected-keys="selectedAssetIds"
             table-key="cases-1"
             :row-selection="{ type: 'checkbox', showCheckedAll: true }"
-            :scroll="{ x: 1400 }"
+            class="case-list"
             :data="cases"
             :loading="caseLoading"
             :pagination="casePagination"
@@ -299,27 +248,29 @@
               ><a-empty :description="selectedCatalogId ? '当前目录暂无资产用例' : '请先选择用例项目'"
             /></template>
             <template #columns>
-              <a-table-column title="用例 ID" data-index="id" :width="205" ellipsis tooltip>
+              <a-table-column v-if="expandedColumns" title="用例 ID" data-index="id" :width="205" ellipsis tooltip>
                 <template #cell="{ record }"
                   ><a-link @click="viewCase(record)">{{ record.id }}</a-link></template
                 >
               </a-table-column>
-              <a-table-column title="用例名称" data-index="name" :width="250" ellipsis tooltip>
+              <a-table-column title="用例名称" data-index="name" :width="300">
                 <template #cell="{ record }"
-                  ><a-link @click="viewCase(record)">{{ record.name }}</a-link></template
+                  ><button type="button" class="case-title" :title="record.name" @click="viewCase(record)">{{
+                    record.name
+                  }}</button></template
                 >
               </a-table-column>
-              <a-table-column title="用例等级" :width="100"
+              <a-table-column title="等级" data-index="priority" :width="80"
                 ><template #cell="{ record }">{{ getPriority(record) }}</template></a-table-column
               >
-              <a-table-column title="标签" :width="180"
+              <a-table-column v-if="expandedColumns" title="标签" data-index="tags" :width="160"
                 ><template #cell="{ record }"
                   ><a-space wrap
                     ><a-tag v-for="tag in record.tags || []" :key="tag">{{ tag }}</a-tag></a-space
                   ></template
                 ></a-table-column
               >
-              <a-table-column title="建立方式" :width="120">
+              <a-table-column v-if="expandedColumns" title="建立方式" data-index="creationSource" :width="120">
                 <template #cell="{ record }">
                   <a-tooltip v-if="record.creationSource === 'UNKNOWN'" content="历史来源信息不足，待治理">
                     <a-tag :color="sourceMeta(record.creationSource).color">{{
@@ -331,12 +282,13 @@
                   }}</a-tag>
                 </template>
               </a-table-column>
-              <a-table-column title="资产分类" :width="220">
+              <a-table-column title="资产分类" data-index="assetCategoryPath" :width="160">
                 <template #cell="{ record }">
                   <a-tree-select
                     v-if="canAssignAssetCategory"
                     v-model="record.assetCategoryId"
                     class="asset-category-select w-full"
+                    placeholder="未分类"
                     allow-clear
                     allow-search
                     :data="assetCategories"
@@ -355,21 +307,23 @@
                   </a-tooltip>
                 </template>
               </a-table-column>
-              <a-table-column title="已引用项目" :width="190">
+              <a-table-column title="引用项目" data-index="referencedProjectCount" :width="110">
                 <template #cell="{ record }">
-                  <a-tooltip
-                    :content="(record.referencedProjects || []).map((p: any) => p.name).join('、') || '尚未进入测试计划'"
+                  <a-link v-if="record.referencedProjectCount" @click="openReferencedProjects(record)"
+                    >{{ record.referencedProjectCount }} 个项目</a-link
                   >
-                    <a-link v-if="record.referencedProjectCount" @click="openReferencedProjects(record)">{{
-                      (record.referencedProjects || []).map((p: any) => p.name).join('、')
-                    }}</a-link>
-                    <span v-else>-</span>
-                    <span v-if="record.referencedProjectCount > 3"> 等 {{ record.referencedProjectCount }} 个</span>
-                  </a-tooltip>
+                  <span v-else>—</span>
                 </template>
               </a-table-column>
-              <a-table-column title="更新人" data-index="updateUserName" :width="110" />
-              <a-table-column title="更新时间" :width="165"
+              <a-table-column
+                v-if="expandedColumns"
+                title="更新人"
+                data-index="updateUserName"
+                :width="110"
+                ellipsis
+                tooltip
+              />
+              <a-table-column v-if="expandedColumns" data-index="updateTime" title="更新时间" :width="165"
                 ><template #cell="{ record }">{{ formatTime(record.updateTime) }}</template></a-table-column
               >
               <a-table-column v-if="canDelete" title="操作" :width="90" fixed="right"
@@ -402,7 +356,7 @@
         ><a-form-item label="目录名称" required
           ><a-input v-model="catalogName" :max-length="255" show-word-limit /></a-form-item
       ></a-form>
-      <a-alert v-if="!editingCatalog">此操作只在用例资产中新建分类目录，不会新增业务项目。</a-alert>
+      <a-alert v-if="!editingCatalog">用例项目仅是资产分类目录，不会创建业务项目。</a-alert>
     </a-modal>
     <a-modal v-model:visible="caseModalVisible" title="新建资产用例" @ok="saveCase">
       <a-form :model="caseForm" layout="vertical">
@@ -455,6 +409,7 @@
   import MsCard from '@/components/pure/ms-card/index.vue';
   import CaseAssetBatchActions from './components/CaseAssetBatchActions.vue';
   import CaseAssetFileImport from './components/CaseAssetFileImport.vue';
+  import CaseAssetSync from './components/CaseAssetSync.vue';
   import SystemCaseAssets from './components/SystemCaseAssets.vue';
   import TestAssetCategoryDrawer from './components/TestAssetCategoryDrawer.vue';
 
@@ -466,11 +421,7 @@
   } from '@/api/modules/ai-execution';
   import {
     type AssetExportTask,
-    type AssetSyncFailure,
-    type AssetSyncStatus,
-    backfillCaseAssetCatalogs,
     type CaseAssetCatalog,
-    type CaseAssetHistorySyncJob,
     createCaseAsset,
     createCaseAssetCatalog,
     deleteCaseAsset,
@@ -478,16 +429,9 @@
     downloadAssetExport,
     getAssetExportColumns,
     getAssetExportTask,
-    getAssetSyncFailures,
-    getAssetSyncStatus,
-    getCaseAssetHistorySyncJob,
     getCaseAssetList,
     getCaseAssetReferencedProjects,
-    getLatestCaseAssetHistorySyncJob,
     pageCaseAssetCatalogs,
-    reconcileAssetSync,
-    retryAssetSyncFailure,
-    retryCaseAssetHistorySyncJob,
     setCaseAssetCatalogPinned,
     startAssetExport,
     updateCaseAssetCatalog,
@@ -513,9 +457,6 @@
   const selectedAssetIds = ref<string[]>([]);
   const exportTask = ref<AssetExportTask>();
   const exportBusy = ref(false);
-  const syncFailures = ref<AssetSyncFailure[]>([]);
-  const syncStatus = ref<AssetSyncStatus>();
-  const syncRetryBusy = ref(false);
   let exportTimer: ReturnType<typeof setTimeout> | undefined;
   const canUpdate = hasAnyPermission(['CASE_ASSET:READ+UPDATE']);
   const canDelete = hasAnyPermission(['CASE_ASSET:READ+DELETE']);
@@ -523,11 +464,8 @@
   const canAssignAssetCategory = hasAnyPermission(['TEST_ASSET_CATEGORY:ASSIGN']);
   const categoryDrawerVisible = ref(false);
   const catalogLoading = ref(false);
-  const backfillLoading = ref(false);
-  const historySyncJob = ref<CaseAssetHistorySyncJob>();
-  const failedHistoryItems = computed(() =>
-    (historySyncJob.value?.items || []).filter((item) => item.status === 'FAILED')
-  );
+  const expandedColumns = ref(false);
+  const showFilters = ref(false);
   const caseLoading = ref(false);
   const catalogs = ref<CaseAssetCatalog[]>([]);
   const catalogTotal = ref(0);
@@ -590,62 +528,39 @@
     record.customFields?.find((field: any) => field.internalFieldKey === 'functional_priority')?.value ||
     record.customFields?.find((field: any) => field.internalFieldKey === 'functional_priority')?.defaultValue ||
     '-';
-  async function reconcileSync() {
-    if (syncRetryBusy.value) return;
-    syncRetryBusy.value = true;
-    try {
-      const result = await reconcileAssetSync(selectedCatalogId.value);
-      syncStatus.value = result.status;
-      Message.success(`已分批排队 ${result.queued} 条；剩余未完成项请查看同步状态`);
-      syncFailures.value = await getAssetSyncFailures(selectedCatalogId.value);
-    } finally {
-      syncRetryBusy.value = false;
-    }
-  }
   let projectActive = true;
+  const caseFailed = ref(false);
   let caseLoadSequence = 0;
   async function loadCases() {
     if (systemView.value || !projectActive) return;
     const sequence = ++caseLoadSequence;
     const catalogId = selectedCatalogId.value;
-    syncStatus.value = undefined;
-    syncFailures.value = [];
+    caseFailed.value = false;
+    selectedAssetIds.value = [];
     if (!selectedCatalogId.value) {
       cases.value = [];
       caseTotal.value = 0;
       return;
     }
-    selectedAssetIds.value = [];
     caseLoading.value = true;
     try {
       const result = await getCaseAssetList({
         catalogId,
         ...caseQuery,
         keyword: caseQuery.keyword.trim() || undefined,
-      } as any);
+      });
       if (!projectActive || systemView.value || sequence !== caseLoadSequence || catalogId !== selectedCatalogId.value)
         return;
       cases.value = result.list || [];
       caseTotal.value = result.total || 0;
-      const failures = await getAssetSyncFailures(catalogId);
-      const status = await getAssetSyncStatus(catalogId);
+    } catch {
       if (!projectActive || systemView.value || sequence !== caseLoadSequence || catalogId !== selectedCatalogId.value)
         return;
-      syncFailures.value = failures;
-      syncStatus.value = status;
+      cases.value = [];
+      caseTotal.value = 0;
+      caseFailed.value = true;
     } finally {
       if (sequence === caseLoadSequence) caseLoading.value = false;
-    }
-  }
-  async function retrySync(failure: AssetSyncFailure) {
-    if (syncRetryBusy.value) return;
-    syncRetryBusy.value = true;
-    try {
-      await retryAssetSyncFailure(selectedCatalogId.value, failure.id);
-      await loadCases();
-      Message.success('已重新排队，请稍后刷新查看同步结果');
-    } finally {
-      syncRetryBusy.value = false;
     }
   }
   async function pollAssetExport() {
@@ -717,8 +632,10 @@
       if (!projectActive || systemView.value || token !== catalogSequence) return;
       catalogs.value = result.list || [];
       catalogTotal.value = result.total || 0;
-      if (!catalogs.value.some((item) => item.id === selectedCatalogId.value))
+      if (!catalogs.value.some((item) => item.id === selectedCatalogId.value)) {
         selectedCatalogId.value = catalogs.value[0]?.id || '';
+        caseQuery.current = 1;
+      }
       await loadCases();
     } finally {
       if (token === catalogSequence) catalogLoading.value = false;
@@ -752,6 +669,13 @@
     caseQuery.current = 1;
     loadCases();
   }
+  const hasFilters = computed(() => Boolean(caseQuery.assetCategoryId || caseQuery.creationSources?.length));
+  function resetFilters() {
+    caseQuery.creationSources = [];
+    caseQuery.assetCategoryId = undefined;
+    caseQuery.includeAssetCategoryDescendants = true;
+    searchCases();
+  }
   function changeCasePage(current: number) {
     caseQuery.current = current;
     loadCases();
@@ -765,56 +689,6 @@
     editingCatalog.value = undefined;
     catalogName.value = '';
     catalogModalVisible.value = true;
-  }
-  const waitHistorySync = async (jobId: string, deadline = Date.now() + 10 * 60 * 1000): Promise<void> => {
-    historySyncJob.value = await getCaseAssetHistorySyncJob(jobId);
-    if (['SUCCESS', 'FAILED', 'PARTIAL_SUCCESS'].includes(historySyncJob.value.status)) {
-      if (historySyncJob.value.failed) Message.warning('历史同步部分失败，可点击“重试失败项”继续');
-      else Message.success('历史项目及用例同步完成');
-      await loadCatalogs();
-      return;
-    }
-    if (Date.now() >= deadline) {
-      Message.warning('历史同步仍在后台执行，请稍后刷新查看');
-      return;
-    }
-    await new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 1000);
-    });
-    await waitHistorySync(jobId, deadline);
-  };
-  async function backfillCatalogs() {
-    backfillLoading.value = true;
-    try {
-      const result = await backfillCaseAssetCatalogs();
-      Message.success(`历史同步任务已提交，共 ${result.total} 个项目`);
-      await waitHistorySync(result.jobId);
-    } finally {
-      backfillLoading.value = false;
-    }
-  }
-  async function retryHistorySync() {
-    if (!historySyncJob.value) return;
-    await retryCaseAssetHistorySyncJob(historySyncJob.value.jobId);
-    backfillLoading.value = true;
-    try {
-      await waitHistorySync(historySyncJob.value.jobId);
-    } finally {
-      backfillLoading.value = false;
-    }
-  }
-
-  async function restoreLatestHistorySync() {
-    const latest = await getLatestCaseAssetHistorySyncJob();
-    historySyncJob.value = 'jobId' in latest ? latest : undefined;
-    if (historySyncJob.value?.status === 'RUNNING' || historySyncJob.value?.status === 'PENDING') {
-      backfillLoading.value = true;
-      try {
-        await waitHistorySync(historySyncJob.value.jobId);
-      } finally {
-        backfillLoading.value = false;
-      }
-    }
   }
   function openCatalogEdit(item: CaseAssetCatalog) {
     editingCatalog.value = item;
@@ -921,8 +795,6 @@
       if (!projectActive || token !== projectGeneration || systemView.value) return;
       assetCategories.value = categories;
       await loadCatalogs();
-      if (!projectActive || token !== projectGeneration || systemView.value) return;
-      await restoreLatestHistorySync();
     },
     { immediate: true }
   );
@@ -966,90 +838,151 @@
     min-width: 0;
     max-width: 100%;
   }
+  .asset-page {
+    container-type: inline-size;
+  }
   .asset-layout {
     display: flex;
-    gap: 16px;
+    gap: 24px;
   }
+  .catalog-panel {
+    padding-right: 20px;
+    width: clamp(222px, 19vw, 270px);
+    border-right: 1px solid var(--color-neutral-3);
+    flex: none;
+  }
+  .catalog-heading,
+  .case-heading,
   .case-toolbar,
-  .case-toolbar-search {
+  .case-toolbar-search,
+  .filters,
+  .asset-toolbar-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
-  .case-toolbar-search,
-  .catalog-search {
-    margin-inline-start: auto;
+  .catalog-heading,
+  .case-heading,
+  .case-toolbar {
+    justify-content: space-between;
+    margin-bottom: 16px;
   }
-  .case-toolbar-search {
-    justify-content: flex-end;
+  .catalog-heading,
+  .case-heading {
+    min-height: 32px;
   }
-  .catalog-search {
-    width: min(100%, 280px);
+  h2 {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
   }
-  .asset-toolbar-actions {
-    flex-wrap: wrap;
-  }
-  @media (max-width: 1200px) {
-    .asset-toolbar-actions {
-      margin-right: 0;
-      flex-wrap: wrap;
-    }
-  }
-  @media (max-width: 900px) {
-    .asset-layout {
-      flex-direction: column;
-    }
-    .asset-layout .catalog-panel {
-      overflow: auto;
-      width: 100%;
-      max-height: 280px;
-      border-right: none;
-    }
-  }
-  .catalog-panel {
-    padding-right: 16px;
-    width: 310px;
-    border-right: 1px solid var(--color-neutral-3);
-    flex: none;
+  h2 span {
+    margin-left: 6px;
+    font-size: 13px;
+    font-weight: 400;
+    white-space: nowrap;
+    color: var(--color-text-3);
   }
   .catalog-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 8px;
-    padding: 10px 8px;
+    margin-bottom: 4px;
+    padding-right: 4px;
     border-radius: 6px;
-    cursor: pointer;
+    gap: 4px;
   }
-  .catalog-item:hover,
+  .catalog-item:hover {
+    background: var(--color-fill-2);
+  }
   .catalog-item.selected {
+    color: rgb(var(--primary-6));
     background: rgb(var(--primary-1));
   }
-  .catalog-name {
-    font-weight: 700;
-    overflow-wrap: anywhere;
+  .catalog-item.selected .catalog-name {
+    font-weight: 600;
+  }
+  .catalog-name,
+  .case-title {
+    border: none;
+    text-align: left;
     white-space: normal;
-    color: #722ed1;
-  }
-  .catalog-id {
-    overflow: hidden;
-    margin-top: 3px;
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--color-text-3);
-  }
-  .history-sync-failures {
-    margin-top: 8px;
-  }
-  .history-sync-failures summary {
+    color: inherit;
+    background: transparent;
     cursor: pointer;
-    font-weight: 500;
-  }
-  .history-sync-failure-item {
-    margin-top: 8px;
-    padding-left: 12px;
+    line-height: 1.6;
     overflow-wrap: anywhere;
+  }
+  .catalog-name {
+    padding: 10px 12px;
+    min-width: 0;
+    font-size: 14px;
+    flex: 1;
+  }
+  .case-title {
+    display: block;
+    overflow: hidden;
+    padding: 0;
+    max-height: 3.2em;
+    font-size: 14px;
+  }
+  .case-title:hover {
+    text-decoration: underline;
+    color: rgb(var(--primary-6));
+  }
+  .case-toolbar-search :deep(.arco-input-wrapper) {
+    max-width: 100%;
+  }
+  .filters {
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: 6px;
+    background: var(--color-fill-1);
+  }
+  .batch-actions :deep(.arco-btn) {
+    margin-bottom: 12px;
+  }
+  .case-list :deep(.arco-select-view-single) {
+    border-color: transparent;
+    background: transparent;
+  }
+  .case-list :deep(.arco-table-th) {
+    background: var(--color-fill-1);
+  }
+  .batch-actions:not(:has(button, span)) {
+    display: none;
+  }
+  .case-list :deep(.arco-select-view-single:hover) {
+    background: var(--color-fill-2);
+  }
+  @container (max-width: 910px) {
+    .asset-layout {
+      flex-direction: column;
+      gap: 16px;
+    }
+    .catalog-panel {
+      overflow: auto;
+      padding-right: 0;
+      width: 100%;
+      max-height: 240px;
+      border-right: none;
+    }
+    .case-toolbar-search {
+      width: 100%;
+    }
+  }
+  @media (max-width: 1100px) {
+    .asset-layout {
+      flex-direction: column;
+      gap: 16px;
+    }
+    .catalog-panel {
+      overflow: auto;
+      padding-right: 0;
+      width: 100%;
+      max-height: 240px;
+      border-right: none;
+    }
   }
 </style>

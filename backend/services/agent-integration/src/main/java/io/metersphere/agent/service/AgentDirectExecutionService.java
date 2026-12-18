@@ -32,6 +32,8 @@ public class AgentDirectExecutionService {
     @Resource private io.metersphere.agent.mapper.AgentCaseSchemaMapper schemaMapper;
     @Resource private AgentOperationExecutor operations;
     @Resource private GlobalQualityGate gate;
+    @Resource private PlanRequirementService planRequirements;
+    @Resource private SharedConfigurationService sharedConfigurations;
     @Resource private AgentFactCipher cipher;
     @Resource private AgentRunLifecycleService runs;
     @Resource private AgentExecutionReuseAccess reuseAccess;
@@ -173,11 +175,106 @@ public class AgentDirectExecutionService {
         return submitInternal(input,false);
     }
 
+    static Map<String,Object> dataPreparation(boolean supported, PlanRequirementService.Page demand) {
+        String next;
+        if (!supported) next="CLARIFY_CASE";
+        else if (demand==null) next="READ_PREREQUISITE";
+        else if (demand.hasMore()) next="CHECK_REMAINING_REQUIREMENTS";
+        else if (demand.items().stream().anyMatch(row -> !"REUSABLE".equals(row.status()) && !"UNDECLARED".equals(row.status())))
+            next="REVIEW_DATA_BINDING";
+        else if (demand.items().isEmpty() || demand.items().stream().anyMatch(row -> "UNDECLARED".equals(row.status())))
+            next="READ_PREREQUISITE";
+        else next="CHECK_LIVE_STOCK";
+        return Map.of(
+            "next",next, "dataVerified",false, "requiresTask",false,
+            "beforeCreate",List.of("Check the target test environment, tenant, user permissions and required state.",
+                "Count only distinct eligible records reserved for this run. Create only the shortfall. Unknown stock is not zero."),
+            "routes",Map.of(
+                "AI_UI_DB","Use authorized browser actions or an approved business database operation. Preview affected rows and confirm writes. Never use MSP storage as the business database.",
+                "BATCH_API","Use a matching approved scenario for repeated records. Confirm environment and count, use one stable request ID and reconcile partial or unknown results before any other action."),
+            "afterCreate","Read back unique IDs, state, ownership and quantity. Retain redacted evidence and cleanup instructions. Stop if tools, permission or verification are missing.");
+    }
+
+    static Map<String,Object> checkStock(Map<String,Object> guide, PlanRequirementService.Page demand, Object value) {
+        if (!(value instanceof Map<?,?> raw) || !Set.of("environmentId","required","reserved","recipeKey","availableRoutes").containsAll(raw.keySet()))
+            throw new MSException("AGENT_VALIDATION_ERROR");
+        Map<String,Object> check=new HashMap<>();
+        raw.forEach((k,v)->check.put(k.toString(),v));
+        String environment=string(check,"environmentId");
+        if (!environment.matches("[A-Za-z0-9_][A-Za-z0-9_-]{0,63}") || environment.startsWith("msat_"))
+            fail("AGENT_VALIDATION_ERROR");
+        Integer required=check.containsKey("required") ? number(check,"required") : null;
+        Integer reserved=check.containsKey("reserved") ? number(check,"reserved") : null;
+        if ((required!=null && (required<1 || required>100000)) || (reserved!=null && (reserved<0 || reserved>100000)))
+            fail("AGENT_VALIDATION_ERROR");
+        var result=new LinkedHashMap<>(guide);
+        result.put("environmentId",environment);
+        result.put("stockSource","AGENT_REPORTED");
+        if (!Set.of("READ_PREREQUISITE","CHECK_LIVE_STOCK").contains(guide.get("next"))) return result;
+        if (demand!=null && demand.items().size()>1) {
+            result.put("next","REVIEW_EACH_REQUIREMENT");
+            return result;
+        }
+        if ("CHECK_LIVE_STOCK".equals(guide.get("next"))) {
+            var bound=demand.items().getFirst().quantity();
+            if (bound==null || bound<1 || (required!=null && !required.equals(bound))) {
+                result.put("next","REVIEW_DATA_BINDING");
+                return result;
+            }
+            required=bound;
+        }
+        if (required==null) return result;
+        result.put("required",required);
+        result.put("next","CHECK_LIVE_STOCK");
+        if (reserved!=null) {
+            int missing=Math.max(0,required-reserved);
+            result.put("reserved",reserved);
+            result.put("missing",missing);
+            result.put("next",missing==0?"VERIFY_RESERVED_DATA":"PREPARE_SHORTFALL");
+        }
+        return result;
+    }
+
+    @Transactional
     public Map<String,Object> contractV2(Map<String,Object> input){
         var result=new LinkedHashMap<String,Object>(contract(input));
+        PlanRequirementService.Page demand=null;
+        if(input.containsKey("planId")) {
+            var source=(AgentCaseDTO)result.get("case");
+            String plan=string(input,"planId");
+            demand=planRequirements.forCase(source.getProjectId(),plan,source.getCaseId());
+            result.put("preparation",Map.of("planId",plan,"requirements",demand.items(),
+                "hasMore",demand.hasMore(),"dataVerified",false));
+        }
+        String hash=(String)result.get("contentHash");
+        var intent=DirectCaseIntent.describe((AgentCaseDTO)result.get("case"),hash,Boolean.TRUE.equals(result.get("supported")));
+        result.put("intentGuide",intent);
+        if (input.containsKey("stepCheck")) {
+            if (!(input.get("stepCheck") instanceof Map<?,?> check)) fail("AGENT_VALIDATION_ERROR");
+            result.put("stepReview",Map.of("next",DirectCaseIntent.check((Map<?,?>)input.get("stepCheck"),
+                intent,hash,(String)result.get("policyHash")),"outcomeVerified",false));
+        }
+        var guide=dataPreparation(!"CLARIFY_CASE".equals(intent.get("next")),demand);
+        var stock=input.containsKey("dataCheck")?checkStock(guide,demand,input.get("dataCheck")):guide;
+        if (input.get("dataCheck") instanceof Map<?,?> check &&
+            (check.containsKey("recipeKey") || check.containsKey("availableRoutes"))) {
+            if (!(check.get("recipeKey") instanceof String key) || !(check.get("availableRoutes") instanceof List<?> routes))
+                throw PreparationRecipe.invalid();
+            if ("PREPARE_SHORTFALL".equals(stock.get("next"))) {
+                String project=((AgentCaseDTO)result.get("case")).getProjectId();
+                stock.put("reuse",sharedConfigurations.preparationRoutes(project,key,(String)stock.get("environmentId"),
+                    routes,(int)stock.get("missing")));
+            }
+        }
+        result.put("dataPreparation",stock);
+        result.put("workflow",List.of(
+            Map.of("tool","metersphere.functional.execution.evidence.upload","output","evidenceId"),
+            Map.of("tool","metersphere.functional.execution.submit_v2","output","submissionId"),
+            Map.of("tool","metersphere.functional.execution.get","input","submissionId")));
+        result.put("clientHashesRequired",true);
         result.put("validationMode","INTENT_COVERAGE_V2");
         result.put("assertionStatuses",List.of("PASS","FAIL","BLOCKED","NOT_EXECUTED","NOT_APPLICABLE"));
-        result.put("instructions","Freeze contentHash and policyHash. Preserve purpose and hard conditions; equivalent paths are allowed. Map each assertion to originalStepNums and provide current evidence. Unverified assertions cannot pass.");
+        result.put("instructions","Freeze contentHash and policyHash. Preserve purpose and hard conditions; equivalent paths are allowed. Map each assertion to originalStepNums and provide current evidence. Unverified assertions cannot pass. Verify prerequisites and live data first. Missing declarations do not mean no data is needed. Review all requirements when hasMore is true.");
         return result;
     }
 
@@ -203,6 +300,7 @@ public class AgentDirectExecutionService {
                         if(!sourceHash.equals(args.get("contentHash")) || !gate.currentForSubmission().contentHash().equals(args.get("policyHash")))fail("VERSION_CONFLICT");
                         if(!(args.get("assertionResults") instanceof List<?>))fail("QUALITY_FINAL_FACTS_INCOMPLETE");
                         assertionResults=(List<Map<String,Object>>)args.get("assertionResults");
+                        DirectCaseIntent.validateReferences(source,sourceHash,assertionResults);
                         if(!(args.get("intent") instanceof Map<?,?> intent) || !(intent.get("goal") instanceof String goal) || goal.isBlank())fail("QUALITY_ASSERTION_INVALID");
                     }
                     JsonNode steps=MAPPER.valueToTree(intentMode?AgentExecutionReuseContract.mappedSteps(assertionResults,source.getSteps().size()):args.get("steps"));

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { compileFunction } from 'node:vm';
 
 // Execute the component's actual setup/functions, following the existing modal-contract harness.
 // This exercises request and asynchronous boundaries; it is not browser acceptance.
@@ -15,13 +16,28 @@ const source = readFileSync(
 );
 const script = source.match(/<script setup lang="ts">([\s\S]*?)<\/script>/)[1].replace(/^\s*import[\s\S]*?;/gm, '');
 const code = ts.transpileModule(script, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-const tick = () => new Promise((resolve) => setImmediate(resolve));
+const tick = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 function deferred() {
   let resolve;
   const promise = new Promise((done) => {
     resolve = done;
   });
   return { promise, resolve };
+}
+function recoveryPreview() {
+  return {
+    previewId: 'recovery-preview',
+    operationId: 'original-operation',
+    requestKey: 'original-key',
+    projectId: 'project-a',
+    planId: 'plan-a',
+    expiresAt: Date.now() + 600000,
+    difference: { added: ['case'] },
+    settingsSummary: { name: 'Original review', reviewPassRule: 'SINGLE', reviewerCount: 1 },
+  };
 }
 function harness(overrides = {}) {
   const store = { currentProjectId: 'project-a' };
@@ -46,20 +62,22 @@ function harness(overrides = {}) {
       calls.push({ kind, args: structuredClone(args) });
       return (overrides[kind] || defaults[kind])(...args);
     };
-  const create = new Function(
-    'ref',
-    'defineProps',
-    'watch',
-    'onBeforeUnmount',
-    'useAppStore',
-    'getNewReviewPlanCandidates',
-    'previewNewLinkedReview',
-    'getPlanReviewPreviewItems',
-    'confirmNewLinkedReview',
-    'recoverNewLinkedReviewPreview',
-    'defineExpose',
-    'crypto',
-    `${code};return {open,openRecovery,refreshPreview,submit,search,loadItems,visible,busy,failed,selected,preview,acknowledged,candidates,items,itemsReady};`
+  const create = compileFunction(
+    `${code};return {open,openRecovery,refreshPreview,submit,search,loadItems,visible,busy,failed,selected,preview,acknowledged,candidates,items,itemsReady};`,
+    [
+      'ref',
+      'defineProps',
+      'watch',
+      'onBeforeUnmount',
+      'useAppStore',
+      'getNewReviewPlanCandidates',
+      'previewNewLinkedReview',
+      'getPlanReviewPreviewItems',
+      'confirmNewLinkedReview',
+      'recoverNewLinkedReviewPreview',
+      'defineExpose',
+      'crypto',
+    ]
   );
   const api = create(
     ref,
@@ -72,7 +90,7 @@ function harness(overrides = {}) {
     request('items'),
     request('confirm'),
     request('recover'),
-    () => {},
+    () => undefined,
     webcrypto
   );
   return {
@@ -83,33 +101,23 @@ function harness(overrides = {}) {
       watchers[0].callback();
     },
     unmount() {
-      for (const callback of unmounts) callback();
+      unmounts.forEach((callback) => {
+        callback();
+      });
     },
   };
 }
-async function ready(h, created = () => {}) {
+async function ready(h, created = () => undefined) {
   h.api.open({ projectId: 'project-a', name: 'review' }, created);
   await tick();
   h.api.selected.value = 'plan-a';
   assert.equal(await h.api.submit(), false); // preview never creates a review
   h.api.acknowledged.value = true;
 }
-function recoveryPreview() {
-  return {
-    previewId: 'recovery-preview',
-    operationId: 'original-operation',
-    requestKey: 'original-key',
-    projectId: 'project-a',
-    planId: 'plan-a',
-    expiresAt: Date.now() + 600000,
-    difference: { added: ['case'] },
-    settingsSummary: { name: 'Original review', reviewPassRule: 'SINGLE', reviewerCount: 1 },
-  };
-}
 test('guard rejection clears recovery preview, member items and acknowledgment before any write', async () => {
   let allowed = true;
   const h = harness({ beforeAction: async () => allowed });
-  h.api.openRecovery(recoveryPreview(), () => {});
+  h.api.openRecovery(recoveryPreview(), () => undefined);
   await tick();
   h.api.acknowledged.value = true;
   allowed = false;
@@ -137,7 +145,7 @@ test('recovery opens the original preview and waits for explicit confirmation wi
 });
 test('refreshing recovery calls the original-operation endpoint instead of creating a new request', async () => {
   const h = harness();
-  h.api.openRecovery(recoveryPreview(), () => {});
+  h.api.openRecovery(recoveryPreview(), () => undefined);
   await tick();
   await h.api.refreshPreview();
   const calls = h.calls.filter((call) => call.kind === 'recover');
@@ -190,7 +198,7 @@ test('failed difference loading blocks confirmation even if a checkbox is manual
 test('switching project invalidates an in-flight candidate response', async () => {
   const pending = deferred();
   const h = harness({ candidates: () => pending.promise });
-  h.api.open({ projectId: 'project-a' }, () => {});
+  h.api.open({ projectId: 'project-a' }, () => undefined);
   h.switchProject();
   pending.resolve({ items: [{ id: 'old-project-plan' }], total: 1 });
   await tick();
