@@ -12,6 +12,7 @@ public class DataAssetMcpTools {
     if(encoded.length()>MAX_BASE64)throw new io.metersphere.sdk.exception.MSException("测试数据工具参数无效");
     return Base64.getDecoder().decode(encoded);
   }
+  @jakarta.annotation.Resource private PlanRequirementService planRequirements;
   @jakarta.annotation.Resource private DataAssetRecordService records;
   @jakarta.annotation.Resource private DataAssetSourceGovernanceService sourceGovernance;
   @jakarta.annotation.Resource private DataAssetLegacyAutoService legacyAuto;
@@ -24,12 +25,13 @@ public class DataAssetMcpTools {
       DataAssetParseJobService parseJobs,
       DataAssetLegacyService legacy) {
     var fields = new LinkedHashMap<String, Object>();
+    fields.put("planId", AgentMcpToolSchemas.string(1, 64));
     fields.put("sourceProjectId", AgentMcpToolSchemas.string(1, 64));
     fields.put(
         "action",
         AgentMcpToolSchemas.enumString(
             List.of(
-                "list",
+                "plan_requirements", "list",
                 "detail",
                 "content",
                 "versions",
@@ -81,7 +83,7 @@ public class DataAssetMcpTools {
       public String description() {
         return "Manage organization-global test data using linked user organization role"
             + " permissions. sourceProjectId selects Token-whitelisted organization context,"
-            + " never filters global contents. update/delete require expectedRevision."
+            + " does not filter global contents. Before preparing test data, call read-only plan_requirements with sourceProjectId owning planId and page (1-100000, 30 rows each). Follow hasMore, compare revisions, versionId/currentVersionId, quantity and status. Treat non-REUSABLE as gaps. Never infer stock or reservation from eligibility. update/delete require expectedRevision."
             + " All mutation actions require a stable requestId (or HTTP Idempotency-Key); read actions do not. Full content editing is bounded to"
             + " 30MiB source files / 100000 rows (63MiB safe expanded content); use immutable versionId when reading historical data. No additional"
             + " Token scopes. list defaults to REUSABLE; explicitly select PENDING_CONFIRMATION or ALL for governance. reuse_preview with ids is read-only. create/update data.reuse carries purpose, usageInstructions, environmentRef, reuseConditions, cleanupStatus and optional status/validUntil. Read back detail and fixed-version content. Parse READY and archive DONE do not prove reuse eligibility; DECLARED never means independently verified.";
@@ -123,6 +125,17 @@ public class DataAssetMcpTools {
         String project = (String) args.get("sourceProjectId"),
             id = (String) args.get("id"),
             action = (String) args.get("action");
+        if ("plan_requirements".equals(action)) {
+          Number page = (Number) args.getOrDefault("page", 1);
+          if (!Set.of("sourceProjectId", "action", "planId", "page").containsAll(args.keySet())
+              || !(args.get("planId") instanceof String plan)
+              || page.doubleValue() > 100000) {
+            throw new BusinessGovernanceException("PLAN_REQUIREMENT_INVALID", "请核对项目、计划及页码");
+          }
+          return planRequirements.list(project, plan, page.intValue());
+        }
+        if (args.containsKey("planId"))
+          throw new io.metersphere.sdk.exception.MSException("测试数据工具参数无效");
         if (!Set.of("list", "create", "batch", "upload", "legacy_inventory", "limits", "categories", "preview_upload", "reuse_preview", "legacy_auto_status", "legacy_auto_run", "system_items").contains(action)
             && (id == null || id.isBlank()))
           throw new io.metersphere.sdk.exception.MSException("请选择数据资产");

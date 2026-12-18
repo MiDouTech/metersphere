@@ -153,8 +153,8 @@ requireText(
 );
 
 if (failures.length) {
-  console.error(`API contract verification failed:\n- ${failures.join('\n- ')}`);
+  process.stderr.write(`API contract verification failed:\n- ${failures.join('\n- ')}\n`);
   process.exit(1);
 }
 
-console.log('API contract verification passed.');
+process.stdout.write('API contract verification passed.\n');

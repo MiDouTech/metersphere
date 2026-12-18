@@ -36,6 +36,7 @@
     const current = ++sequence;
     progress.value = undefined;
     error.value = '';
+    loading.value = false;
     if (!props.projectId || !props.sourceId || !['TASK', 'EXTERNAL_SESSION'].includes(props.sourceType)) return;
     loading.value = true;
     try {
@@ -43,10 +44,13 @@
         revision: number;
         state: Record<string, unknown>;
         requiresReconciliation: string[];
-      }>({
-        url: `/ai/execution-progress/${encodeURIComponent(props.sourceType)}/${encodeURIComponent(props.sourceId)}`,
-        params: { projectId: props.projectId },
-      });
+      }>(
+        {
+          url: `/ai/execution-progress/${encodeURIComponent(props.sourceType)}/${encodeURIComponent(props.sourceId)}`,
+          params: { projectId: props.projectId },
+        },
+        { handleForbiddenLocally: true, ignoreCancelToken: true }
+      );
       if (current === sequence) progress.value = result;
     } catch (failure) {
       if (current === sequence)

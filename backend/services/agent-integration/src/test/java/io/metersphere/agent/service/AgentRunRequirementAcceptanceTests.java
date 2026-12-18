@@ -611,6 +611,28 @@ class AgentRunRequirementAcceptanceTests {
     assertEquals(3, pages);
     assertEquals(0, ((List<?>) runs.list("p", Map.of("createdAfter", 101)).get("items")).size());
     assertEquals(2, ((List<?>) runs.list("p", Map.of("status", "FAILED")).get("items")).size());
+    var exact = Map.<String,Object>of("sourceType", "TASK", "sourceId", "attempt-b");
+    var targeted = (List<?>) runs.list("p", exact).get("items");
+    assertEquals(1, targeted.size());
+    assertEquals("attempt-b", ((Map<?, ?>) targeted.getFirst()).get("id"));
+    fixture.service.event("p", id, "diagnostic", "OBSERVATION", "CHECK", "NONE", "RUNNING", "核查", null);
+    fixture.jdbc.update(
+        "UPDATE external_executor_event SET error_category='NETWORK' WHERE session_id=? AND request_key='diagnostic'",
+        id);
+    fixture.jdbc.update(
+        "INSERT INTO ai_execution_attempt VALUES(?,'task-a','SUCCESS',100,101,'e')", id);
+    for (var type : List.of("TASK", "EXTERNAL_SESSION")) {
+      var sameId = (List<?>) runs.list("p", Map.of("sourceType", type, "sourceId", id)).get("items");
+      assertEquals(1, sameId.size());
+      var health = (Map<?, ?>) ((Map<?, ?>) sameId.getFirst()).get("executionHealth");
+      assertEquals(type.equals("TASK") ? "NO_REPORTED_ERROR" : "REPORTED_ISSUE", health.get("state"));
+    }
+    fixture.jdbc.update("INSERT INTO ai_execution_task VALUES('foreign-task','other','其他')");
+    fixture.jdbc.update("INSERT INTO ai_execution_attempt VALUES('outside','foreign-task','FAILED',100,101,'e')");
+    for (String missing : List.of("outside", "submit-a", "attempt"))
+      assertTrue(((List<?>) runs.list("p", Map.of("sourceType", "TASK", "sourceId", missing)).get("items")).isEmpty());
+    assertThrows(RuntimeException.class, () -> runs.list("p", Map.of("sourceId", "attempt-b")));
+    assertThrows(RuntimeException.class, () -> runs.list("p", Map.of("sourceType", "TASK", "sourceId", "../id")));
     assertThrows(
         RuntimeException.class, () -> runs.list("p", Map.of("cursor", "not-a-valid-cursor")));
   }

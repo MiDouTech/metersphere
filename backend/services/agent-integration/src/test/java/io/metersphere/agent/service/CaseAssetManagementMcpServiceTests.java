@@ -68,4 +68,46 @@ class CaseAssetManagementMcpServiceTests {
   assertDoesNotThrow(()->service.execute(Map.of("sourceProjectId","p","action","systems")));
  }
 
+
+ private void directories() {
+  var modules=List.of(Map.of("id","a","name","Orders","parentId","NONE"),
+      Map.of("id","m","name","Returns","parentId","a"),
+      Map.of("id","n","name","Returns","parentId","NONE"));
+  when(systems.list()).thenReturn(Map.of("systems",List.of(Map.of("id","s","name","Shop","modules",modules))));
+ }
+ @Test void reuseSearchUsesExactPathAndReturnsOnlySourceSummary() {
+  directories();
+  var row=new io.metersphere.functional.dto.FunctionalCasePageDTO();
+  row.setId("i");row.setName("Refund");row.setAssetCatalogId("c");row.setAssetCatalogName("Prior");
+  when(assets.pageCases(any())).thenReturn(new io.metersphere.system.utils.Pager<>(List.of(row),11,10,2));
+  var result=service.execute(Map.of("sourceProjectId","p","action","reuse_search","page",2,
+      "data",Map.of("platform","Shop","modulePath",List.of("Orders","Returns"),"keyword","Refund")));
+  verify(assets).pageCases(argThat(q->"SYSTEM".equals(q.getDimension()) && "s".equals(q.getSystemId())
+      && "m".equals(q.getSystemModuleId()) && "Refund".equals(q.getKeyword()) && q.getCurrent()==2 && q.getPageSize()==10));
+  assertEquals(Map.of("page",2,"pageSize",10,"total",11L,"list",List.of(Map.of("id","i","name","Refund","catalogId","c","catalogName","Prior"))),result);
+  verify(access,atLeastOnce()).authorize("p","CASE_ASSET:READ");
+  verifyNoInteractions(operations);
+ }
+ @Test void reuseNeverBroadensMissingAmbiguousOrInvalidFilters() {
+  directories();
+  for(var data:List.of(Map.of("platform","Sho"),Map.of("platform","Shop","module","Returns"),
+      Map.of("platform","Shop","modulePath",List.of()),Map.of("platform","Shop","systemId","foreign"))) {
+   assertThrows(io.metersphere.sdk.exception.MSException.class,()->service.execute(Map.of("sourceProjectId","p","action","reuse_search","data",data)));
+  }
+  assertThrows(io.metersphere.sdk.exception.MSException.class,()->service.execute(Map.of("sourceProjectId","p","action","reuse_search","pageSize",101,"data",Map.of("platform","Shop"))));
+  verifyNoInteractions(assets,operations);
+ }
+ @Test void ambiguityHasSafeNativeErrorAndTrace() {
+  directories();
+  var handler=new CaseAssetManagementMcpTools().caseAssetManage(service);
+  var error=assertThrows(DataAssetFailure.class,()->handler.execute(Map.of("sourceProjectId","p","action","reuse_search","data",Map.of("platform","Shop","module","Returns"))));
+  assertEquals("CASE_ASSET_DIRECTORY_CONFLICT",error.code());
+  assertFalse(error.traceId().isBlank());
+  verifyNoInteractions(assets,operations);
+ }
+ @Test void reuseDeniedBeforeDirectoryLookup() {
+  when(access.authorize("p","CASE_ASSET:READ")).thenThrow(AgentBusinessAccess.denied());
+  assertThrows(Exception.class,()->service.execute(Map.of("sourceProjectId","p","action","reuse_search","data",Map.of("platform","Shop"))));
+  verifyNoInteractions(assets,systems,operations);
+ }
 }

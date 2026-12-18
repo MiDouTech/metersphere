@@ -13,17 +13,27 @@ const client = new Client({ name: 'case-export-acceptance', version: '1.0.0' });
 const transport = new StdioClientTransport({ command: process.execPath, args: [installed.resolve('@midoo/metersphere-mcp')],
   stderr: 'pipe', env: Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== undefined)) });
 let stage = 'initialize';
+let failure = 'unexpected';
 try {
   assert.equal(process.env.MS_BASE_URL, 'http://127.0.0.1:15175');
   await client.connect(transport);
   const call = async (action, args) => {
-    stage = action;
+    stage = `${action}.call`;
     const result = await client.callTool({ name: `metersphere.functional.export.${action}`,
       arguments: { projectId: process.env.MS_PROJECT_ID, ...args } });
-    assert.notEqual(result.isError, true);
-    return JSON.parse(result.content.find(item => item.type === 'text').text);
+    stage = `${action}.decode`;
+    const payload = JSON.parse(result.content.find(item => item.type === 'text').text);
+    if (result.isError) {
+      stage = `${action}.tool`;
+      const code = payload?.data?.code;
+      failure = typeof code === 'string' && /^[A-Z][A-Z_]{2,63}$/.test(code) ? code : 'TOOL_ERROR';
+      throw new Error('Export tool rejected the request');
+    }
+    stage = `${action}.verify`;
+    return payload;
   };
   const task = await call('start', JSON.parse(process.env.CASE_EXPORT_REQUEST_JSON));
+  stage = 'start.replay-id';
   assert.equal(task.taskId, process.env.CASE_EXPORT_TASK_ID);
   assert.equal((await call('status', { taskId: task.taskId })).state, 'SUCCEEDED');
   const chunks = [];
@@ -59,8 +69,9 @@ try {
   assert.equal((await call('retry', retryArgs)).taskId, retry.taskId);
   await waitEmpty(retry.taskId);
   console.log('PASS: installed MCP export replay, status, authorized byte-identical download, stop and linked idempotent retry.');
-} catch {
-  console.error(`FAIL: installed MCP export stage ${stage}; inspect isolated service logs.`);
+} catch (error) {
+  if (error?.code === 'ERR_ASSERTION') failure = 'ASSERTION_FAILED';
+  console.error(`FAIL: installed MCP export stage=${stage} category=${failure}`);
   process.exitCode = 1;
 } finally {
   await client.close();

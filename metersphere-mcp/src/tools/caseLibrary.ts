@@ -17,7 +17,12 @@ const tool = (name: string, description: string, inputSchema: z.ZodRawShape) => 
   handler: (client: MeterSphereClient, args: Record<string, unknown>) => client.callNativeTool(name, args),
 });
 
+const associationIds=z.array(z.string().regex(/^[A-Za-z0-9_.:-]{1,64}$/)).min(1).max(50).refine(values=>new Set(values).size===values.length);
+const association={projectId:z.string().min(1).max(64),targetType:z.enum(["PLAN","REVIEW"]),targetId:z.string().min(1).max(64),caseIds:associationIds,reviewers:associationIds.optional()};
 export const caseLibraryTools = [
+  tool("metersphere.case_association.preview","Preview links for one PLAN or REVIEW. Supply reviewers only for REVIEW.",association),
+  tool("metersphere.case_association.batch","Submit confirmed preview with identical arguments and stable requestId. Each item commits separately. Read receipt before retrying.",{...association,revision:z.string().regex(/^[a-f0-9]{64}$/),requestId,confirm:z.literal(true)}),
+  tool("metersphere.case_association.receipt","Read original per-case outcomes and current links using the same token. Retry identical batch only for PENDING items.",{projectId:association.projectId,requestId}),
   tool("metersphere.test_plan.finish","Verify calculated completion and generate a closing report. Does not archive or force completion.",{projectId:id,testPlanId:id,requestId,confirm:z.literal(true)}),
   tool("metersphere.asset.dependency.graph","Read one hop of authorized asset dependencies. Follow hasMore for more edges.",{projectId:id,assetType:id,assetId:id,page:z.number().int().min(1).max(100).optional()}),
   tool("metersphere.asset.duplicate.search","Scan a page of published assets for identical hashes or names. Follow hasMore even for empty pages.",{projectId:id,assetType:id,assetId:id,page:z.number().int().min(1).max(100).optional()}),
@@ -26,6 +31,11 @@ export const caseLibraryTools = [
   tool("metersphere.test_plan.assignee.batch","Assign selected plan functional case relation IDs to one project member.",{projectId:id,requestId:id,testPlanId:id,userId:id,confirm:z.literal(true),testPlanCaseIds:z.array(id).min(1).max(100)}),
   tool("metersphere.test_plan.report.generate","Generate the current plan report with default layout.",{projectId:id,requestId:id,testPlanId:id,confirm:z.literal(true)}),
   tool("metersphere.test_plan.start","Start serial plan execution and return report ID. This can run linked tests.",{projectId:id,requestId:id,testPlanId:id,confirm:z.literal(true)}),
+  tool("metersphere.organization.members.lookup","Exact organization member name lookup. For AMBIGUOUS ask the user to choose, then recheck selectedUserId. Restricted tokens require sourceProjectId.",{
+    organizationId:z.string().min(1).max(64),name:z.string().min(1).max(128).refine(value=>value===value.trim()&&!/[\p{Cc}]/u.test(value)),
+    sourceProjectId:z.string().min(1).max(64).optional(), selectedUserId:z.string().min(1).max(64).optional(),
+    page:z.number().int().min(1).max(10000).optional()
+  }),
   tool("metersphere.project.members.list","List project members without contact details.",{projectId:id,page:z.number().int().min(1).max(10000).optional()}),
   tool("metersphere.project.version.list","List project versions.",{projectId:id,page:z.number().int().min(1).max(10000).optional()}),
   tool("metersphere.project.permissions.get","Inspect current user permissions for cases, reviews, plans, members and versions.",{projectId:id}),

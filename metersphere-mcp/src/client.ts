@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -93,6 +94,7 @@ export function loadConfig(): MsConfig {
 
 export class MeterSphereClient {
   constructor(private readonly config: MsConfig) {}
+  get serviceUrl() { return this.config.baseUrl; }
   get defaultProjectId() { return this.config.projectId; }
 
   async readBugImage(args: Record<string, unknown>) {
@@ -104,7 +106,7 @@ export class MeterSphereClient {
       const response = await this.request<{
         result?: { content: Array<{ type: "text"; text: string } | { type: "image"; data: string; mimeType: string }>; isError?: boolean };
         error?: { code?: number; message?: string; data?: { code?: string; message?: string; traceId?: string; retryable?: boolean; details?: { retryable?: boolean } } };
-      }>("POST", "/api/mcp", { jsonrpc: "2.0", id: crypto.randomUUID(), method: "tools/call",
+      }>("POST", "/api/mcp", { jsonrpc: "2.0", id: randomUUID(), method: "tools/call",
         params: { name: "metersphere.bug.image.read", arguments: args } });
       if (response.error) {
         const error = response.error.data;
@@ -122,7 +124,7 @@ export class MeterSphereClient {
     }
   }
 
-  async callNativeTool(name: string, args: Record<string, unknown>): Promise<{
+  async callNativeTool(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<{
     content: Array<{ type: "text"; text: string } | { type: "image"; data: string; mimeType: string }>;
     isError?: boolean;
   }> {
@@ -131,8 +133,8 @@ export class MeterSphereClient {
         result?: { content: Array<{ type: "text"; text: string } | { type: "image"; data: string; mimeType: string }>; isError?: boolean };
         error?: { code: number; message: string; data?: unknown };
       }>("POST", "/api/mcp", {
-        jsonrpc: "2.0", id: crypto.randomUUID(), method: "tools/call", params: { name, arguments: args },
-      });
+        jsonrpc: "2.0", id: randomUUID(), method: "tools/call", params: { name, arguments: args },
+      }, signal);
       if (response.error) {
         const safe = new MsApiError(400, JSON.stringify(response.error.data ?? {}));
         return { isError: true, content: [{ type: "text", text: JSON.stringify({
@@ -164,12 +166,13 @@ export class MeterSphereClient {
     };
   }
 
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  private async request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
     const url = `${this.config.baseUrl}${path}`;
     const response = await fetch(url, {
+      redirect: 'error',
       method,
       headers: this.headers(),
-      signal: AbortSignal.timeout(30_000),
+      signal: signal ?? AbortSignal.timeout(30_000),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 

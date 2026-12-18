@@ -28,11 +28,11 @@ check(singleLogoLayout.includes('height: calc(100vh - 56px);'), 'single-logo pag
 check(singleLogoLayout.includes('overflow: auto;'), 'single-logo pages must scroll on both axes');
 
 if (failures.length) {
-  console.error('Layout overflow acceptance failed:');
-  failures.forEach((failure) => console.error(`- ${failure}`));
+  process.stderr.write('Layout overflow acceptance failed:\n');
+  failures.forEach((failure) => process.stderr.write(`- ${failure}\n`));
   process.exit(1);
 }
 
-console.log(
-  'Layout overflow acceptance passed: standard, shared, full-page and single-logo layouts preserve overflow.'
+process.stdout.write(
+  'Layout overflow acceptance passed: standard, shared, full-page and single-logo layouts preserve overflow.\n'
 );

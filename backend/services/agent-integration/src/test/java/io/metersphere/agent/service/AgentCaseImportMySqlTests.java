@@ -26,9 +26,11 @@ class AgentCaseImportMySqlTests {
     private AgentCaseImportService service;
     private FunctionalCaseService cases;
     @BeforeEach void setup() throws Exception {
-        String server="jdbc:mysql://127.0.0.1:13326/",options="?useSSL=false&allowPublicKeyRetrieval=true";
-        admin=new JdbcTemplate(new DriverManagerDataSource(server+options,"root","quality-test-only"));admin.execute("CREATE DATABASE "+schema+" CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
-        var source=new DriverManagerDataSource(server+schema+options,"root","quality-test-only");jdbc=new JdbcTemplate(source);
+        int port=Integer.parseInt(System.getenv().getOrDefault("MS_QUALITY_TEST_PORT","13326"));
+        String password=System.getenv().getOrDefault("MS_QUALITY_TEST_PASSWORD","quality-test-only");
+        String server="jdbc:mysql://127.0.0.1:"+port+"/",options="?useSSL=false&allowPublicKeyRetrieval=true";
+        admin=new JdbcTemplate(new DriverManagerDataSource(server+options,"root",password));admin.execute("CREATE DATABASE "+schema+" CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
+        var source=new DriverManagerDataSource(server+schema+options,"root",password);jdbc=new JdbcTemplate(source);
         var manager=new DataSourceTransactionManager(source);tx=new TransactionTemplate(manager);
         try(var connection=source.getConnection()) {
             for(String migration:List.of("112__functional_import_job", "123__functional_import_followup", "130__asset_import_followup_adapter", "135__import_commit_stage", "138__plan_review_followup_v2"))

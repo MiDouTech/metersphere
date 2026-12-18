@@ -24,6 +24,7 @@ public class AgentRunLifecycleController {
       @RequestParam(defaultValue = "20") int size,
       @RequestParam(required = false) String cursor,
       @RequestParam(required = false) String sourceType,
+      @RequestParam(required = false) String sourceId,
       @RequestParam(required = false) String keyword,
       @RequestParam(required = false) String status,
       @RequestParam(required = false) Long createdAfter,
@@ -32,6 +33,7 @@ public class AgentRunLifecycleController {
     args.put("size", size);
     args.put("cursor", cursor);
     args.put("sourceType", sourceType);
+    if (sourceId != null) args.put("sourceId", sourceId);
     args.put("keyword", keyword);
     args.put("status", status);
     if (createdAfter != null) args.put("createdAfter", createdAfter);

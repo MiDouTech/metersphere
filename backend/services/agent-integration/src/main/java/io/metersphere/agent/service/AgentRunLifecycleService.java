@@ -546,6 +546,13 @@ public class AgentRunLifecycleService {
     }
     if (selects.isEmpty()) throw AgentBusinessAccess.denied();
     String where = " WHERE 1=1";
+    if (args.containsKey("sourceId")) {
+      if (requested.isEmpty() || !(args.get("sourceId") instanceof String sourceId)
+          || !sourceId.matches("[A-Za-z0-9_-]{1,64}"))
+        throw invalid("RUN_SOURCE_INVALID", "请指定有效的运行来源和编号");
+      where += " AND runs.id=?";
+      parameters.add(sourceId);
+    }
     if (Boolean.TRUE.equals(args.get("knowledgeJobsOnly")))
       where +=
           " AND source_type='EXTERNAL_SESSION' AND EXISTS(SELECT 1 FROM agent_run_knowledge_job j"
@@ -724,7 +731,7 @@ public class AgentRunLifecycleService {
       item.put("summaryUnit", type.equals("SUBMISSION") ? "CASE" : "CHECKPOINT");
       item.put(
           "executionHealth",
-          reportedIssues.containsKey(runId)
+          type.equals("EXTERNAL_SESSION") && reportedIssues.containsKey(runId)
               ? Map.of("state", "REPORTED_ISSUE", "categories", reportedIssues.get(runId))
               : Map.of("state", "NO_REPORTED_ERROR"));
       item.put("knowledgeState", ((Map<?, ?>) knowledgeState).get("state"));

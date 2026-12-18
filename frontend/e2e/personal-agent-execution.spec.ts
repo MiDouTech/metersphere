@@ -96,11 +96,19 @@ test('personal token publishes reported verdicts with complete coverage and reta
     moduleId = (await module.json()).data.id;
     const created = await page.request.post('/api/agent/v1/functional/case/create', {
       headers: agentHeaders,
-      data: { projectId, moduleId, name: key, steps: [{ num: 1, desc: '打开测试用例列表', expected: '测试用例' }] },
+      data: {
+        requestId: `${key}-create`,
+        projectId,
+        moduleId,
+        name: key,
+        steps: [{ num: 1, desc: '打开测试用例列表', expected: '测试用例' }],
+      },
     });
+    expect(created.status()).toBe(200);
     const createdBody = await created.json();
     expect(createdBody.code).toBe(100200);
     caseId = createdBody.data.caseId;
+    expect(caseId).toBeTruthy();
     const limited = await page.request.patch(`/api/personal/agent-tokens/${tokenId}`, {
       headers,
       data: {
@@ -127,7 +135,7 @@ test('personal token publishes reported verdicts with complete coverage and reta
       contentType: 'image/png',
       base64: tiny.toString('base64'),
     });
-    expect(invalidImage.error?.data?.code).toBe('QUALITY_EVIDENCE_INVALID');
+    expect(invalidImage.error?.data?.code).toBe('QUALITY_CASE_EVIDENCE_INVALID');
     let png = await page.screenshot();
     const evidenceRule = contract.policy.rules.find((rule: { ruleId: string }) => rule.ruleId === 'Q-EVIDENCE-01');
     if (png.length > evidenceRule.parameters.maxArtifactBytes) {
@@ -170,12 +178,13 @@ test('personal token publishes reported verdicts with complete coverage and reta
       steps: [extra, extra],
     });
     expect(missing.error?.data?.code).toBe('QUALITY_FINAL_FACTS_INCOMPLETE');
-    const crossStep = await call('execution.submit', {
+    // Evidence is case-scoped. An unissued ID must not authorize a submission.
+    const unknownEvidence = await call('execution.submit', {
       ...submission,
       requestId: `${key}-cross`,
-      steps: [{ ...original, evidenceIds: extraEvidence }],
+      steps: [{ ...original, evidenceIds: ['00000000-0000-0000-0000-000000000000'] }],
     });
-    expect(crossStep.error?.data?.code).toBe('QUALITY_EVIDENCE_INVALID');
+    expect(unknownEvidence.error?.data?.code).toBe('QUALITY_CASE_EVIDENCE_INVALID');
     expect((await call('attachments.list', { projectId, caseId })).result.structuredContent.result).toHaveLength(0);
     const accepted = await call('execution.submit', submission);
     expect(accepted.error).toBeUndefined();

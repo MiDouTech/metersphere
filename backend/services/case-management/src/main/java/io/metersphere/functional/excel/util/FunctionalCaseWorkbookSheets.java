@@ -16,13 +16,27 @@ public final class FunctionalCaseWorkbookSheets {
     private FunctionalCaseWorkbookSheets() { }
 
     public static List<Integer> select(MultipartFile file, long deadline) throws IOException {
-        List<Integer> sheets;
+        return inspect(file,deadline).cases();
+    }
+
+    public record Selection(List<Integer> cases, List<Integer> requirements) {}
+
+    public static Selection inspect(MultipartFile file, long deadline) throws IOException {
+        List<com.alibaba.excel.read.metadata.ReadSheet> sheets;
         try (var reader = EasyExcel.read(file.getInputStream()).build()) {
-            sheets = reader.excelExecutor().sheetList().stream().map(sheet -> sheet.getSheetNo()).toList();
+            sheets = List.copyOf(reader.excelExecutor().sheetList());
         }
         if (sheets.size() > 100) throw new MSException("IMPORT_WORKSHEET_LIMIT");
         var selected = new ArrayList<Integer>();
-        for (int sheet : sheets) {
+        var requirements = new ArrayList<Integer>();
+        for (var descriptor : sheets) {
+            int sheet = descriptor.getSheetNo();
+            // A declaration may itself have a case-name column. Sheet identity takes precedence.
+            String name = java.util.Objects.toString(descriptor.getSheetName(),"").strip();
+            if ("测试数据需求".equals(name)) {
+                requirements.add(sheet);
+                continue;
+            }
             if (System.nanoTime() > deadline) throw new MSException("IMPORT_PARSE_LIMIT");
             var header = new HeaderProbe();
             try (var input = file.getInputStream()) {
@@ -31,7 +45,7 @@ public final class FunctionalCaseWorkbookSheets {
             if (header.caseSheet) selected.add(sheet);
         }
         if (selected.isEmpty()) throw new MSException("IMPORT_CASE_SHEET_NOT_FOUND");
-        return selected;
+        return new Selection(List.copyOf(selected),List.copyOf(requirements));
     }
 
     private static final class HeaderProbe extends AnalysisEventListener<Map<Integer,String>> {

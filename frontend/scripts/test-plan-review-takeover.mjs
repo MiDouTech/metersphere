@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { compileFunction } from 'node:vm';
 
 const source = readFileSync(
   new URL('../src/components/business/plan-review/takeoverPanel.vue', import.meta.url),
@@ -43,22 +44,24 @@ function harness(overrides = {}, manager = false) {
       calls.push({ kind, args: structuredClone(args) });
       return (overrides[kind] || defaults[kind])(...args);
     };
-  const create = new Function(
-    'ref',
-    'watch',
-    'onBeforeUnmount',
-    'defineProps',
-    'defineEmits',
-    'getProjectOptions',
-    'getOperationTakeovers',
-    'getPlanReviewOperations',
-    'previewOperationTakeover',
-    'approveOperationTakeover',
-    'confirmOperationTakeover',
-    'hasAnyPermission',
-    'defineExpose',
-    'crypto',
-    `${code};return {open,refresh,requestPreview,approve,confirm,visible,busy,error,newActor,operation,items,users};`
+  const create = compileFunction(
+    `${code};return {open,refresh,requestPreview,approve,confirm,visible,busy,error,newActor,operation,items,users};`,
+    [
+      'ref',
+      'watch',
+      'onBeforeUnmount',
+      'defineProps',
+      'defineEmits',
+      'getProjectOptions',
+      'getOperationTakeovers',
+      'getPlanReviewOperations',
+      'previewOperationTakeover',
+      'approveOperationTakeover',
+      'confirmOperationTakeover',
+      'hasAnyPermission',
+      'defineExpose',
+      'crypto',
+    ]
   );
   const api = create(
     ref,
@@ -73,7 +76,7 @@ function harness(overrides = {}, manager = false) {
     request('approve'),
     request('confirm'),
     () => manager,
-    () => {},
+    () => undefined,
     webcrypto
   );
   return {
@@ -89,7 +92,10 @@ function harness(overrides = {}, manager = false) {
     },
   };
 }
-const tick = () => new Promise((resolve) => setImmediate(resolve));
+const tick = () =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
 const operation = { operationId: 'operation', revision: 0, stage: 'VALIDATED', state: 'PENDING' };
 const approval = { previewId: 'preview', operationId: 'operation', revision: 0, newActor: 'new' };
 test('guard rejection discards pending takeover records and approval actions', async () => {

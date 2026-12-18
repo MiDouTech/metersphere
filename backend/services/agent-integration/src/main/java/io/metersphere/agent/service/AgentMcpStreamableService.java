@@ -141,6 +141,11 @@ public class AgentMcpStreamableService {
     }
 
     private static boolean bypassesGenericIdempotency(String name) {
+        // PersonalHandoffService atomically redeems a scoped, single-use reference.
+        // Do not advertise a second requestId or cache the returned lease.
+        if ("metersphere.handoff.claim".equals(name)) return true;
+        // Committed manifest and per-item receipts are owned by AgentCaseAssociationService.
+        if ("metersphere.case_association.batch".equals(name)) return true;
         if (java.util.Set.of("metersphere.test_plan.start","metersphere.test_plan.finish","metersphere.test_plan.report.generate",
                 "metersphere.test_plan.assignee.batch","metersphere.case_review.submit").contains(name)) return true;
         if (name.startsWith("metersphere.functional.case.status.")) return true;

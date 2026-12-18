@@ -1,7 +1,6 @@
 import type { JsonSchema } from '@/components/pure/ms-json-schema/types';
 
 import MSR from '@/api/http/index';
-import useDocShareCheckStore from '@/store/modules/api/docShareCheck';
 import {
   AddCaseUrl,
   AddDefinitionScheduleUrl,
@@ -123,6 +122,7 @@ import {
   UploadTempFileUrl,
   UploadTempMockFileUrl,
 } from '@/api/requrls/api-test/management';
+import useDocShareCheckStore from '@/store/modules/api/docShareCheck';
 
 import type {
   ApiAiChatConfig,

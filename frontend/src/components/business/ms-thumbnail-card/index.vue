@@ -72,7 +72,7 @@
   import type { ActionsItem } from '@/components/pure/ms-table-more-action/types';
   import { FileIconMap, getFileEnum } from '@/components/pure/ms-upload/iconMap';
   import MsUpload from '@/components/pure/ms-upload/index.vue';
-  import { MsFileItem } from '@/components/pure/ms-upload/types';
+  import type { MsFileItem, ThumbnailLoader } from '@/components/pure/ms-upload/types';
 
   import { UploadStatus } from '@/enums/uploadEnum';
 
@@ -81,7 +81,7 @@
       mode?: 'default' | 'hover'; // 默认模式和hover模式，hover 模式时会在 hover 卡片时显示 footer；default 则是一直显示 footer
       type: string;
       url?: string;
-      urlLoader?: (id: string) => Promise<BlobPart>;
+      urlLoader?: ThumbnailLoader;
       urlLoaderId?: string;
       footerText?: string;
       moreActions?: ActionsItem[];

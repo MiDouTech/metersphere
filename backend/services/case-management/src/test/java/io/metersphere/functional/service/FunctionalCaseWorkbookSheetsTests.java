@@ -39,6 +39,9 @@ class FunctionalCaseWorkbookSheetsTests {
         var parser=org.mockito.Mockito.mock(io.metersphere.functional.excel.listener.FunctionalCaseImportEventListener.class,org.mockito.Mockito.CALLS_REAL_METHODS);
         org.springframework.test.util.ReflectionTestUtils.setField(parser,"excelDataClass",io.metersphere.functional.excel.domain.FunctionalCaseExcelDataCn.class);
         org.springframework.test.util.ReflectionTestUtils.setField(parser,"excelHeadToFieldNameDic",new java.util.HashMap<>());
+        // CALLS_REAL_METHODS bypasses the parser constructor and its field initializers.
+        org.springframework.test.util.ReflectionTestUtils.setField(parser,"customFieldsMap",new java.util.HashMap<>());
+        parser.setStepMetadata(java.util.Map.of());
         try(var translator=org.mockito.Mockito.mockStatic(io.metersphere.sdk.util.Translator.class)) {
             translator.when(()->io.metersphere.sdk.util.Translator.get("case_import_table_header_missing")).thenReturn("missing case-name header");
             var failure=assertThrows(Exception.class,()->EasyExcel.read(workbook("项目/覆盖项").getInputStream(),parser).sheet(0).doRead());

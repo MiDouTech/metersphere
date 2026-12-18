@@ -1,4 +1,6 @@
 package io.metersphere.agent.tool;
+import io.metersphere.agent.service.AgentCaseAssociationService;
+import io.metersphere.agent.service.ExecutionFlowDiagnostics;
 
 import io.metersphere.agent.constants.AgentTokenScope;
 import io.metersphere.agent.dto.AgentBugCreateRequest;
@@ -434,6 +436,14 @@ public class BuiltinAgentMcpToolConfig {
                 AgentTokenScope.TASK_READ, true,
                 objectSchema(Map.of("taskId", stringSchema()), List.of("taskId")),
                 args -> service.getPersonalTask(requiredString(args, "taskId")));
+    }
+
+    @Bean
+    public AgentMcpToolHandler handoffClaimTool(io.metersphere.agent.service.PersonalHandoffService service) {
+        return tool("metersphere.handoff.claim", "Redeem your short-lived handoff once and claim its frozen personal task.",
+                AgentTokenScope.TASK_CLAIM, false,
+                objectSchema(Map.of("reference", stringSchema(), "capabilities", Map.of("type", "array", "items", stringSchema(), "maxItems", 100)), List.of("reference")),
+                args -> service.claim(requiredString(args, "reference"), convert(Map.of("capabilities", args.getOrDefault("capabilities", List.of())), AgentTaskClaimRequest.class).getCapabilities()));
     }
 
     @Bean
@@ -877,6 +887,41 @@ public class BuiltinAgentMcpToolConfig {
                 });
     }
 
+    private static Map<String,Object> associationSchema(boolean submit) {
+        Map<String,Object> properties=new LinkedHashMap<>();
+        var ids=Map.of("type","array","minItems",1,"maxItems",50,"uniqueItems",true,"items",AgentMcpToolSchemas.string(1,64));
+        properties.put("projectId",AgentMcpToolSchemas.string(1,64));
+        properties.put("targetType",Map.of("type","string","enum",List.of("PLAN","REVIEW")));
+        properties.put("targetId",AgentMcpToolSchemas.string(1,64));
+        properties.put("caseIds",ids);
+        if(submit) {
+            properties.put("requestId",AgentMcpToolSchemas.string(1,128));
+            properties.put("revision",AgentMcpToolSchemas.string(64,64));
+            properties.put("confirm",Map.of("type","boolean","enum",List.of(true)));
+        }
+        var required=List.copyOf(properties.keySet());
+        properties.put("reviewers",ids);
+        return objectSchema(properties,required);
+    }
+
+    @Bean public AgentMcpToolHandler caseAssociationPreview(AgentCaseAssociationService service) {
+        return tool("metersphere.case_association.preview","Preview 1–50 case links for one PLAN or REVIEW. Reviewers only for REVIEW.",
+                AgentTokenScope.FUNCTIONAL_READ,true,associationSchema(false),
+                args->ExecutionFlowDiagnostics.invoke(args,"ASSOCIATION_PREVIEW",()->service.preview(args)));
+    }
+
+    @Bean public AgentMcpToolHandler caseAssociationBatch(AgentCaseAssociationService service) {
+        return tool("metersphere.case_association.batch","Confirm preview using identical inputs, revision and stable requestId. Per-item commits. Read receipt before retrying interrupted submissions.",
+                AgentTokenScope.FUNCTIONAL_READ,false,associationSchema(true),
+                args->ExecutionFlowDiagnostics.invoke(args,"ASSOCIATION_BATCH",()->service.submit(args)));
+    }
+
+    @Bean public AgentMcpToolHandler caseAssociationReceipt(AgentCaseAssociationService service) {
+        return tool("metersphere.case_association.receipt","Read original item outcomes and current links by projectId and requestId with the same token. PENDING means retry identical batch.",
+                AgentTokenScope.FUNCTIONAL_READ,true,
+                objectSchema(Map.of("projectId",AgentMcpToolSchemas.string(1,64),"requestId",AgentMcpToolSchemas.string(1,128)),List.of("projectId","requestId")),
+                args->ExecutionFlowDiagnostics.invoke(args,"ASSOCIATION_RECEIPT",()->service.receipt(args)));
+    }
     private static Map<String, Object> objectSchema(Map<String, Object> properties, List<String> required) {
         return Map.of("type", "object", "properties", properties, "required", required, "additionalProperties", false);
     }
@@ -999,6 +1044,17 @@ public class BuiltinAgentMcpToolConfig {
             return defaultValue;
         }
         return BooleanUtils.toBoolean(String.valueOf(value));
+    }
+    @Bean
+    public AgentMcpToolHandler organizationMemberLookup(io.metersphere.agent.service.AgentOrganizationMemberService service) {
+        return tool("metersphere.organization.members.lookup",
+                "Exact organization member name lookup. For AMBIGUOUS ask the user to choose, then recheck selectedUserId. Restricted tokens require sourceProjectId.",
+                AgentTokenScope.PROJECT_READ,true,
+                objectSchema(Map.of("organizationId",AgentMcpToolSchemas.string(1,64),
+                        "name",AgentMcpToolSchemas.string(1,128),"sourceProjectId",AgentMcpToolSchemas.string(1,64),
+                        "selectedUserId",AgentMcpToolSchemas.string(1,64),
+                        "page",Map.of("type","integer","minimum",1,"maximum",10000)),List.of("organizationId","name")),
+                service::lookup);
     }
     @Bean public AgentMcpToolHandler inspectproject_members_list(io.metersphere.agent.service.AgentProjectInspectionService service) {
         return tool("metersphere.project.members.list","List project members without contact details.",AgentTokenScope.PROJECT_READ,true,

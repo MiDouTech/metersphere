@@ -76,6 +76,12 @@ test.beforeAll(async ({ browser, baseURL }) => {
 test.beforeEach(async ({ page, baseURL }, info) => {
   expect(baseURL).toBe('http://127.0.0.1:15173');
   const role = info.title.startsWith('role:') ? info.title.split(':')[1] : undefined;
+  const organizationRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('/system/organization/option/all')) {
+      organizationRequests.push(request.method());
+    }
+  });
   await page.goto('/#/login/admin');
   await page
     .getByRole('textbox', { name: '请输入用户名' })
@@ -87,6 +93,7 @@ test.beforeEach(async ({ page, baseURL }, info) => {
   await expect(page).not.toHaveURL(/login\/admin/);
   await page.goto('/#/execution/quality-policy');
   await expect(page.getByRole('heading', { name: '门禁策略', exact: true })).toBeVisible();
+  expect(organizationRequests).toEqual([]);
   if (!role) await expect(page.getByRole('button', { name: '新建草稿', exact: true })).toBeEnabled();
 });
 

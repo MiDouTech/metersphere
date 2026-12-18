@@ -155,10 +155,6 @@ export const ApiScenarioReportDetailUrl = '/test-plan/api/scenario/report/get';
 // 计划详情-接口场景列表-步骤详情
 export const ApiScenarioReportDetailStepUrl = '/test-plan/api/scenario/report/get/detail';
 
-// 测试规划脑图
-export const GetPlanMinderUrl = '/test-plan/mind/data';
-// 修改测试规划脑图
-export const EditPlanMinderUrl = '/test-plan/mind/data/edit';
 // 获取测试计划-关联用例-接口模块数量
 export const TestPlanAssociationUrl = '/test-plan/association/api/case/module/count';
 // 获取执行人下拉选项

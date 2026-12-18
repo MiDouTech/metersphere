@@ -28,3 +28,10 @@ test('catalog templates use native type and preserve explicit size failure',asyn
  const failure={isError:true,content:[{type:'text',text:JSON.stringify({code:'CASE_ASSET_TEMPLATE_LIMIT',message:'模板超过工具返回预算，请在页面下载'})}]};
  assert.deepEqual(await tool.handler({callNativeTool:async()=>failure},{sourceProjectId:'p',action:'template',catalogId:'c',type:'Excel'}),failure);
 });
+
+test('reuse_search forwards exact hierarchy and pagination without write confirmation',async()=>{
+ const args={sourceProjectId:'p',action:'reuse_search',page:2,pageSize:10,data:{platform:'Shop',modulePath:['Orders','Returns'],keyword:'Refund'}};
+ const client={callNativeTool:async(name,value)=>{assert.equal(name,tool.name);return value;}};
+ assert.deepEqual(await tool.handler(client,z.object(tool.inputSchema).strict().parse(args)),args);
+ assert.match(tool.description,/reuse_search/);
+});

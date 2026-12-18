@@ -325,10 +325,10 @@ includesAll(
 });
 
 if (failures.length) {
-  console.error('Information architecture acceptance failed:');
-  failures.forEach((failure) => console.error(`- ${failure}`));
+  process.stderr.write('Information architecture acceptance failed:\n');
+  failures.forEach((failure) => process.stderr.write(`- ${failure}\n`));
   process.exit(1);
 }
-console.log(
-  'Information architecture acceptance passed: routes, entries, permission intersections, scope validation and button gates are aligned.'
+process.stdout.write(
+  'Information architecture acceptance passed: routes, entries, permission intersections, scope validation and button gates are aligned.\n'
 );

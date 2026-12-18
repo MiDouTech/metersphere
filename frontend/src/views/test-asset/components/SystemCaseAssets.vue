@@ -1,9 +1,9 @@
 <template>
   <MsCard auto-width simple :min-width="0">
     <div class="mb-4">
-      <h2 class="text-base font-medium">系统目录</h2>
+      <h2 class="text-base font-medium">跨项目用例库 · 系统目录</h2>
       <p class="mt-1 text-sm text-[var(--color-text-3)]"
-        >按业务系统和模块整理同一份用例资产；分类不会复制用例或改变项目目录。</p
+        >按平台（业务系统）和模块归类，保留来源项目目录。新项目可在「测试用例 → 导入 → 从用例资产导入」中按平台复用。</p
       >
     </div>
     <a-alert v-if="failed" type="error" class="mb-3">读取失败，请点击刷新重试。</a-alert>
@@ -132,6 +132,7 @@
   import { Message, Modal } from '@arco-design/web-vue';
 
   import MsCard from '@/components/pure/ms-card/index.vue';
+  import assetDirectory from '@/components/business/case-asset-selector/directory';
 
   import MSR from '@/api/http/index';
   import {
@@ -158,11 +159,6 @@
     assetCatalogId: string;
     assetCatalogName: string;
   }
-  interface DirectoryNode {
-    key: string;
-    title: string;
-    children?: DirectoryNode[];
-  }
   const app = useAppStore();
   const router = useRouter();
   const route = useRoute();
@@ -174,7 +170,12 @@
   const selectedKey = ref('__all__');
   const rows = ref<AssetRow[]>([]);
   const selectedIds = ref<string[]>([]);
-  const keyword = ref('');
+  const lookupState = router.options?.history.state;
+  const keyword = ref(
+    lookupState?.knowledgeOrg === app.currentOrgId && typeof lookupState?.knowledgeSearch === 'string'
+      ? lookupState.knowledgeSearch.slice(0, 100)
+      : ''
+  );
   const current = ref(1);
   const total = ref(0);
   const loading = ref(false);
@@ -198,29 +199,7 @@
       (selectedKey.value === '__unclassified__' ? '待人工分类' : '全部系统用例')
   );
   const pagination = computed(() => ({ current: current.value, pageSize: 20, total: total.value }));
-  const tree = computed<DirectoryNode[]>(() => {
-    const systemNodes = systems.value.map((system) => {
-      const nodes = new Map(
-        system.modules.map((module) => [
-          module.id,
-          { key: module.id, title: `${module.name} (${module.caseCount})`, children: [] as DirectoryNode[] },
-        ])
-      );
-      const roots: DirectoryNode[] = [];
-      system.modules.forEach((module) => {
-        const node = nodes.get(module.id)!;
-        const parent = nodes.get(module.parentId);
-        if (parent) parent.children.push(node);
-        else roots.push(node);
-      });
-      return { key: system.id, title: `${system.name} (${system.caseCount})`, children: roots };
-    });
-    return [
-      { key: '__all__', title: '全部用例' },
-      { key: '__unclassified__', title: `待人工分类 (${unclassifiedCount.value})` },
-      ...systemNodes,
-    ];
-  });
+  const tree = computed(() => assetDirectory(systems.value, unclassifiedCount.value));
   const editorVisible = ref(false);
   const editor = reactive({ kind: 'system' as 'system' | 'module', id: '', name: '', systemId: '', parentId: 'NONE' });
   const editorTitle = computed(() => `${editor.id ? '重命名' : '新建'}${editor.kind === 'system' ? '系统' : '模块'}`);
@@ -383,7 +362,8 @@
   }
   watch(
     () => app.currentOrgId,
-    () => {
+    (_, previousOrg) => {
+      if (previousOrg) keyword.value = '';
       sequence++;
       treeSequence++;
       systems.value = [];

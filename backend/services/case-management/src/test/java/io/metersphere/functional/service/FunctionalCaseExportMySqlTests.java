@@ -69,6 +69,31 @@ class FunctionalCaseExportMySqlTests {
         return request;
     }
 
+    @org.junit.jupiter.api.Test
+    void localizedColumnTitlesReplayOnlyTheSameExport() {
+        var first = request("localized");
+        var name = new io.metersphere.functional.excel.domain.FunctionalCaseHeader();
+        name.setId("name");
+        name.setName("用例名称");
+        var priority = new io.metersphere.functional.excel.domain.FunctionalCaseHeader();
+        priority.setId("priority");
+        priority.setName("优先级");
+        first.setSystemFields(List.of(name, priority));
+        String id = service.start(first, "u1", "xlsx", task -> new FunctionalCaseExportTaskService.Result("xlsx",1));
+        name.setName("Case name");
+        assertEquals(id, service.start(first, "u1", "xlsx", task -> { fail("duplicate export"); return null; }));
+        assertThrows(io.metersphere.sdk.exception.MSException.class, () -> service.start(first,"u1","xmind",task -> null));
+        first.setSystemFields(List.of(priority, name));
+        assertThrows(io.metersphere.sdk.exception.MSException.class, () -> service.start(first,"u1","xlsx",task -> null));
+        first.setSystemFields(List.of(name, priority));
+        first.setSelectIds(List.of("c2"));
+        assertThrows(io.metersphere.sdk.exception.MSException.class, () -> service.start(first,"u1","xlsx",task -> null));
+        first.setSelectIds(List.of("c1"));
+        name.setId("module");
+        assertThrows(io.metersphere.sdk.exception.MSException.class, () -> service.start(first,"u1","xlsx",task -> null));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM export_task", Integer.class));
+    }
+
     void awaitState(String id, String expected) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (!expected.equals(service.get(id, "u1").getState()) && System.nanoTime() < deadline) Thread.sleep(10);

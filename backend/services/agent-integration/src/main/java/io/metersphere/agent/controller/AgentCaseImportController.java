@@ -26,6 +26,12 @@ public class AgentCaseImportController {
         result.put("followup",followups.status(id,SessionUtils.getUserId()));
         return result;
     }
+    @PostMapping("/{id}/requirements")
+    public Object bind(@PathVariable String id,
+            @RequestBody io.metersphere.agent.service.CaseImportRequirementPreview.Choice choice) {
+        return service.bind(id,SessionUtils.getUserId(),choice);
+    }
+
     @GetMapping("/followup-options")
     public Map<String,Object> projectOptions(@RequestParam String projectId){return followups.optionsForProject(projectId,SessionUtils.getUserId());}
     @GetMapping("/{id}/followup")

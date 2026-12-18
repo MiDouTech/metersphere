@@ -140,6 +140,8 @@ function harness(overrides = {}, side = 'plan') {
       if (name === '@/store/modules/app') return { default: () => app };
       if (name === '@/utils/permission') return { hasAnyPermission: () => true };
       if (name === '@/enums/routeEnum') return { TestPlanRouteEnum: {} };
+      if (name === '@/components/business/hifox-handoff/card.vue')
+        return { default: { name: 'HandoffCard', props: ['side', 'objectId'], render: () => null } };
       if (name.startsWith('./')) return { default: { render: () => null } };
       throw new Error(`Unexpected dependency ${name}`);
     },

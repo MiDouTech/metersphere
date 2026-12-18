@@ -284,9 +284,9 @@
 
 <style scoped lang="less">
   .bug-tags-field {
+    margin-bottom: 16px;
     width: 100%;
     min-width: 0;
-    margin-bottom: 16px;
     :deep(.arco-form-item-content-wrapper),
     :deep(.arco-form-item-content),
     :deep(.arco-input-tag) {

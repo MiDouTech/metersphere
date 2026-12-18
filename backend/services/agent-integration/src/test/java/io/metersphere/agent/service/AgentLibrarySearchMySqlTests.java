@@ -23,6 +23,7 @@ class AgentLibrarySearchMySqlTests {
         var ds = new SingleConnectionDataSource("jdbc:mysql://127.0.0.1:13326/"+schema+"?useSSL=false&allowPublicKeyRetrieval=true", "root", "quality-test-only", true);
         try {
             var jdbc = new JdbcTemplate(ds);
+            QualitySchemaFixture.addTable(jdbc, "V3.7.2_176__manual_status_history.sql", "agent_manual_status_current");
             jdbc.execute("""
                 CREATE TABLE functional_case(id VARCHAR(64), num BIGINT, name VARCHAR(255), module_id VARCHAR(64),
                 version_id VARCHAR(64), case_edit_type VARCHAR(32), create_user VARCHAR(64), create_time BIGINT,

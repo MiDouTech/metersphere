@@ -1,9 +1,12 @@
-import assert from 'node:assert/strict';
 import axios from 'axios';
+
+import ts from 'typescript';
+
+import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import ts from 'typescript';
+
 const cancelSource = await readFile(new URL('../src/api/http/axiosCancel.ts', import.meta.url), 'utf8');
 const apiSource = await readFile(new URL('../src/api/modules/business-assets.ts', import.meta.url), 'utf8');
 function javascript(source) {
@@ -14,7 +17,7 @@ function javascript(source) {
     .join('\n');
   return ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 }
-const { AxiosCanceler } = runInNewContext(javascript(cancelSource) + ';({AxiosCanceler});', {
+const { AxiosCanceler } = runInNewContext(`${javascript(cancelSource)};({AxiosCanceler});`, {
   axios,
   isFunction: (value) => typeof value === 'function',
 });
@@ -43,7 +46,7 @@ test('real Axios cancellation does not drop active or archived business director
       return response.data;
     },
   };
-  const { listBusinessAssets } = runInNewContext(javascript(apiSource) + ';({listBusinessAssets});', { MSR });
+  const { listBusinessAssets } = runInNewContext(`${javascript(apiSource)};({listBusinessAssets});`, { MSR });
   const [active, archived] = await Promise.all([
     listBusinessAssets('fixture'),
     listBusinessAssets('fixture', '', true),

@@ -1750,7 +1750,13 @@ test('legacy base-key outbox coexists with request entries and marking removes o
 test('upload retries preserve identity while category change and successful reselect rotate identity', async () => {
   const requests = [];
   let reject = true;
-  const h = setup({ uploadDataAsset: async (...args) => { requests.push(args); if (reject) throw new Error('network'); return { id: 'uploaded' }; } });
+  const h = setup({
+    uploadDataAsset: async (...args) => {
+      requests.push(args);
+      if (reject) throw new Error('network');
+      return { id: 'uploaded' };
+    },
+  });
   await flushPromises();
   const file = { name: 'same.csv', size: 12, lastModified: 17 };
   h.state.upload({ target: { files: [file], value: 'selected' } });
@@ -1771,7 +1777,12 @@ test('upload retries preserve identity while category change and successful rese
 
 test('organization switch clears upload busy and obsolete finally cannot clear a newer upload', async () => {
   const pending = [];
-  const h = setup({ uploadDataAsset: (...args) => new Promise((resolve) => pending.push({ args, resolve })) });
+  const h = setup({
+    uploadDataAsset: (...args) =>
+      new Promise((resolve) => {
+        pending.push({ args, resolve });
+      }),
+  });
   await flushPromises();
   const file = { name: 'same.csv', size: 12, lastModified: 17 };
   h.state.upload({ target: { files: [file], value: 'selected' } });
@@ -1784,9 +1795,11 @@ test('organization switch clears upload busy and obsolete finally cannot clear a
   const current = h.state.confirmUpload('NONE');
   assert.equal(h.state.busy, true);
   assert.notEqual(pending[0].args[2], pending[1].args[2]);
-  pending[0].resolve({ id: 'old' }); await old;
+  pending[0].resolve({ id: 'old' });
+  await old;
   assert.equal(h.state.busy, true);
-  pending[1].resolve({ id: 'current' }); await current;
+  pending[1].resolve({ id: 'current' });
+  await current;
   assert.equal(h.state.busy, false);
   h.wrapper.unmount();
 });

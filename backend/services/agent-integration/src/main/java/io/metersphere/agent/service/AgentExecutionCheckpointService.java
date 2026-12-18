@@ -51,7 +51,7 @@ public class AgentExecutionCheckpointService {
         Integer version=jdbcTemplate.queryForObject("SELECT COALESCE(MAX(checkpoint_version),0)+1 FROM ai_execution_checkpoint WHERE task_id=?",Integer.class,taskId);
         String token=token();String id=IDGenerator.nextStr();String stateHash=sha(request.getStateSnapshot());
         jdbcTemplate.update("INSERT INTO ai_execution_checkpoint(id,task_id,execution_id,request_id,checkpoint_version,state_snapshot,state_hash,reason,resume_token_hash,status,created_at) VALUES (?,?,?,?,?,?,?,?,?, 'ACTIVE',?)",id,taskId,request.getExecutionId(),requestId,version,request.getStateSnapshot(),stateHash,request.getReason(),sha(token),now);
-        jdbcTemplate.update("UPDATE ai_execution_human_request SET checkpoint_id=? WHERE task_id=? AND status='PENDING'",id,taskId);
+        jdbcTemplate.update("UPDATE ai_execution_human_request SET checkpoint_id=? WHERE task_id=? AND status='PENDING' AND request_type<>'MINI_ASSIST'",id,taskId);
         int leaseChanged=jdbcTemplate.update("UPDATE ai_runner_lease SET status='RELEASED',released_reason='HUMAN_WAIT',closed_at=?,update_time=?,version=version+1 WHERE id=? AND task_id=? AND execution_id=? AND status='ACTIVE'",now,now,leaseId,taskId,request.getExecutionId());
         int taskChanged=jdbcTemplate.update("UPDATE ai_execution_task SET status='WAITING_HUMAN',runner_id=NULL,runner_lease_id=NULL,update_time=?,version=version+1 WHERE id=? AND runner_lease_id=? AND current_execution_id=? AND status=?",now,taskId,leaseId,request.getExecutionId(),task.get("status"));
         if(leaseChanged!=1||taskChanged!=1)throw new MSException("CHECKPOINT_CREATE_CONFLICT");

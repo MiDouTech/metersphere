@@ -121,6 +121,7 @@ class DataAssetMigrationMySqlTests {
               root.resolve(
                   "backend/framework/domain/src/main/resources/migration/3.7.2/ddl/V3.7.2_160__data_assets.sql"));
       for (String statement : sql.split(";")) if (!statement.isBlank()) jdbc.execute(statement);
+      QualitySchemaFixture.addDataReferences(jdbc);
       jdbc.execute(
           "CREATE TABLE test_asset_relation(source_asset_type varchar(32),target_asset_type"
               + " varchar(32),source_asset_id varchar(64),target_asset_id varchar(64))");

@@ -1,39 +1,41 @@
 <template>
   <a-space wrap>
-    <a-button
-      v-if="canDelete"
-      v-operable-permission="{
-        code: 'CASE_ASSET_DELETE_BUTTON',
-        permissions: ['CASE_ASSET:READ+DELETE'],
-        typeList: ['ORGANIZATION'],
-      }"
-      :disabled="disabled"
-      @click="open('DELETE')"
-      >批量删除</a-button
-    >
-    <a-button v-if="canCategory" :disabled="disabled" @click="open('CATEGORY')">批量修改资产分类</a-button>
-    <a-button
-      v-if="canUpdate"
-      v-operable-permission="{
-        code: 'CASE_ASSET_UPDATE_BUTTON',
-        permissions: ['CASE_ASSET:READ+UPDATE'],
-        typeList: ['ORGANIZATION'],
-      }"
-      :disabled="disabled"
-      @click="open('PRIORITY')"
-      >批量修改用例等级</a-button
-    >
-    <a-button
-      v-if="canUpdate"
-      v-operable-permission="{
-        code: 'CASE_ASSET_UPDATE_BUTTON',
-        permissions: ['CASE_ASSET:READ+UPDATE'],
-        typeList: ['ORGANIZATION'],
-      }"
-      :disabled="disabled"
-      @click="open('TAGS')"
-      >批量修改标签</a-button
-    >
+    <template v-if="ids.length">
+      <a-button
+        v-if="canDelete"
+        v-operable-permission="{
+          code: 'CASE_ASSET_DELETE_BUTTON',
+          permissions: ['CASE_ASSET:READ+DELETE'],
+          typeList: ['ORGANIZATION'],
+        }"
+        :disabled="disabled"
+        @click="open('DELETE')"
+        >批量删除</a-button
+      >
+      <a-button v-if="canCategory" :disabled="disabled" @click="open('CATEGORY')">批量修改资产分类</a-button>
+      <a-button
+        v-if="canUpdate"
+        v-operable-permission="{
+          code: 'CASE_ASSET_UPDATE_BUTTON',
+          permissions: ['CASE_ASSET:READ+UPDATE'],
+          typeList: ['ORGANIZATION'],
+        }"
+        :disabled="disabled"
+        @click="open('PRIORITY')"
+        >批量修改用例等级</a-button
+      >
+      <a-button
+        v-if="canUpdate"
+        v-operable-permission="{
+          code: 'CASE_ASSET_UPDATE_BUTTON',
+          permissions: ['CASE_ASSET:READ+UPDATE'],
+          typeList: ['ORGANIZATION'],
+        }"
+        :disabled="disabled"
+        @click="open('TAGS')"
+        >批量修改标签</a-button
+      >
+    </template>
     <a-button v-if="task?.state === 'PENDING'" :loading="running" @click="resume">继续批量任务</a-button>
     <a-button v-if="task?.state === 'PARTIAL_SUCCESS'" :disabled="running" @click="retryFailed">重试失败项</a-button>
     <a-button v-if="task" @click="resultVisible = true">批量处理结果</a-button>

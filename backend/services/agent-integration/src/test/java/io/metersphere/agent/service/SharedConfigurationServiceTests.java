@@ -81,6 +81,36 @@ class SharedConfigurationServiceTests {
   }
 
   @Test
+  void preparationRankingIsScopedAndDoesNotAuthorizeExecution() {
+    String key="mall.order.refund", system=PreparationRecipe.system(key);
+    var routes=List.of("UI","DATABASE","BATCH_API");
+    String ui="""
+        {"route":"UI","conditions":"订单未退款","operation":"进入订单管理","verification":"核对订单状态",
+        "cleanup":"关闭测试订单","setupSeconds":1,"secondsPerRecord":8,"maxQuantity":20,
+        "validUntil":4102444800000,"enabled":true,"readbackConfirmed":true}
+        """;
+    String api=ui.replace("\"UI\"","\"BATCH_API\",\"scenarioId\":\"order\"")
+        .replace(":1,",":20,").replace(":8,",":1,");
+    service.save("p",null,system,"qa","UI","PLAIN",ui,"",0);
+    var batch=service.save("p",null,system,"qa","BATCH_API","PLAIN",api,"",0);
+    var result=service.preparationRoutes("p2",key,"qa",routes,1);
+    assertEquals(false,result.get("executionAuthorized"));
+    assertEquals("UI",result.get("suggestedRoute"));
+    assertEquals("BATCH_API",service.preparationRoutes("p2",key,"qa",routes,10).get("suggestedRoute"));
+    assertEquals("NO_MATCH",service.preparationRoutes("p2",key,"qa",routes,21).get("suggestedRoute"));
+    assertEquals("UI",service.preparationRoutes("p2",key,"qa",List.of("UI"),10).get("suggestedRoute"));
+    assertEquals("NO_MATCH",service.preparationRoutes("other",key,"qa",routes,10).get("suggestedRoute"));
+    assertEquals("NO_MATCH",service.preparationRoutes("p2",key,"QA",routes,10).get("suggestedRoute"));
+    service.save("p",(String)batch.get("id"),system,"qa","BATCH_API","PLAIN",
+        api.replace("\"enabled\":true","\"enabled\":false"),"",1);
+    assertEquals("UI",service.preparationRoutes("p2",key,"qa",routes,10).get("suggestedRoute"));
+    for (String invalid:List.of(ui.replace("进入订单管理","SELECT * FROM orders"),
+        ui.replace("进入订单管理","https://invalid"),ui.replace("4102444800000","10"),
+        ui.replace("订单未退款","密码"),ui.replace("\"readbackConfirmed\":true","\"readbackConfirmed\":false")))
+      assertThrows(BusinessGovernanceException.class,()->service.save("p",null,system,"dev","UI","PLAIN",invalid,"",0));
+  }
+
+  @Test
   void organizationSharedEditsPreserveOriginalEncryptionIdentityAndRejectOtherOrganization() {
     var created =
         service.save(

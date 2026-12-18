@@ -13,6 +13,58 @@
     <a-alert v-if="error" type="error" class="mb-3">{{ error }}</a-alert>
     <template v-if="job">
       <p>{{ job.fileName }} · {{ labels[job.state] || job.state }} · 共 {{ job.total }} 条</p>
+      <details v-if="job.dataRequirements?.length" open class="mb-3">
+        <summary>测试数据需求 · {{ job.dataRequirements.length }} 行</summary>
+        <a-alert class="my-2" type="warning">
+          请核对用例条目编号，导入成功后逐行勾选并确认关联。未勾选的需求不会自动关联，关联不会占用实例。不按同名或别名匹配。
+        </a-alert>
+        <a-table :data="job.dataRequirements" :pagination="{ pageSize: 5 }" size="small">
+          <template #columns>
+            <a-table-column title="表 / 行" :width="80">
+              <template #cell="{ record }">{{ record.declaration.sheet }} / {{ record.declaration.row }}</template>
+            </a-table-column>
+            <a-table-column title="用例条目" :width="90">
+              <template #cell="{ record }"
+                >{{ record.declaration.position || '—' }} <div class="break-all">{{ record.caseId }}</div></template
+              >
+            </a-table-column>
+            <a-table-column title="数据集 / 版本">
+              <template #cell="{ record }">
+                <span class="break-all"
+                  >{{ record.declaration.assetId || '—' }} / {{ record.declaration.versionId || '—' }}</span
+                >
+              </template>
+            </a-table-column>
+            <a-table-column title="数量" :width="65">
+              <template #cell="{ record }">{{ record.declaration.quantity || '—' }}</template>
+            </a-table-column>
+            <a-table-column title="预检结果" :width="180">
+              <template #cell="{ record }">
+                <div v-if="record.bound">已关联 · 修订 {{ record.caseRevision }}</div>
+                <div v-if="record.issue">{{ record.issue }}</div>
+                <div v-else-if="!record.bound">版本匹配，未关联</div>
+                <div v-if="record.selectable">
+                  <a-checkbox
+                    :model-value="chosen === choiceKey(record)"
+                    :disabled="saving || loading"
+                    @change="chosen = $event ? choiceKey(record) : ''"
+                    >选择该行</a-checkbox
+                  >
+                  <a-popconfirm
+                    content="确认将当前行的数据集版本和数量关联至该用例修订？"
+                    @ok="bindRequirement(record)"
+                  >
+                    <a-button type="text" :disabled="chosen !== choiceKey(record) || loading || saving || queryFailed"
+                      >确认关联</a-button
+                    >
+                  </a-popconfirm>
+                </div>
+              </template>
+            </a-table-column>
+          </template>
+        </a-table>
+      </details>
+      <p v-else>测试数据需求 · 未声明</p>
       <div
         v-if="job.state === 'PRECHECKED' && followupOptions"
         class="mb-4 rounded border border-solid border-[var(--color-border-2)] p-4"
@@ -176,12 +228,25 @@
 
   const props = defineProps<{ jobId: string; visible: boolean }>();
   const emit = defineEmits<{ (event: 'update:visible', value: boolean): void; (event: 'changed'): void }>();
+  interface Requirement {
+    declaration: { sheet: number; row: number; position: number; assetId: string; versionId: string; quantity: number };
+    issue: string;
+    caseId?: string;
+    caseRevision?: number;
+    bound: boolean;
+    selectable: boolean;
+  }
+  const chosen = ref('');
+  function choiceKey(record: Requirement) {
+    return [record.declaration.sheet, record.declaration.row, record.caseId, record.caseRevision].join(':');
+  }
   interface Job {
     jobId: string;
     state: string;
     fileName: string;
     total: number;
     counts: { state: string; total: number }[];
+    dataRequirements?: Requirement[];
     items: { position: number; action: string; state: string; message?: string }[];
     followup?: {
       state: string;
@@ -409,6 +474,37 @@
       if (context === generation) saving.value = false;
     }
   }
+  async function bindRequirement(record: Requirement) {
+    if (!record.selectable || chosen.value !== choiceKey(record) || saving.value || loading.value || queryFailed.value)
+      return;
+    const context = generation;
+    saving.value = true;
+    error.value = '';
+    try {
+      await MSR.post({
+        url: `/ai/case-imports/${encodeURIComponent(props.jobId)}/requirements`,
+        data: {
+          sheet: record.declaration.sheet,
+          row: record.declaration.row,
+          caseId: record.caseId,
+          caseRevision: record.caseRevision,
+          confirmed: true,
+        },
+      });
+      if (context === generation) {
+        chosen.value = '';
+        await load();
+      }
+    } catch (failure) {
+      if (context === generation) {
+        await load();
+        if (context === generation)
+          error.value = formatAppErrorMessage(ensureAppError(failure, '关联结果待核实，请刷新后核对原任务。'));
+      }
+    } finally {
+      if (context === generation) saving.value = false;
+    }
+  }
   async function retryFollowup() {
     if (saving.value || loading.value || queryFailed.value || job.value?.followup?.state !== 'FAILED') return;
     const id = props.jobId;
@@ -447,6 +543,7 @@
       reviewersPromise = undefined;
       reviewerOptions.value = [];
       clearTimer();
+      chosen.value = '';
       job.value = undefined;
       followupOptions.value = undefined;
       policy.value = '';

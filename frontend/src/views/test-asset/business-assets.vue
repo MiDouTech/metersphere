@@ -104,7 +104,21 @@
         <a-alert v-if="detail.restricted"
           >此文档沿用历史创建者可见范围。如需项目共享，可合并到项目公共业务文档，原版本保留。</a-alert
         >
-        <h3>{{ documentKnowledge?.title || current?.snapshot.title }}</h3>
+        <template v-if="documentKnowledge"
+          ><h1>{{ documentKnowledge.title }}</h1></template
+        >
+        <h3 v-else>{{ current?.snapshot.title }}</h3>
+        <div v-if="current && destinations.length" class="lookup">
+          <a-input v-model="lookup" allow-clear placeholder="按业务名称查找相关资产" :max-length="100" />
+          <a-button
+            v-for="item in destinations"
+            :key="item.path"
+            :disabled="!lookup.trim()"
+            @click="findAssets(item.path)"
+          >
+            {{ item.label }}
+          </a-button>
+        </div>
         <a-tabs v-model:active-key="detailTab">
           <a-tab-pane key="understanding" title="业务知识">
             <template v-if="legacySnapshot">
@@ -123,38 +137,67 @@
             <a-alert v-else-if="!knowledgeSnapshot?.knowledge" type="warning"
               >此版本暂无可展示内容，请刷新后重试。</a-alert
             >
-            <article v-else-if="documentKnowledge" class="whitespace-pre-wrap break-words">
-              <h1>{{ documentKnowledge.title }}</h1>
-              <h2>流程</h2><p>{{ documentKnowledge.process }}</p> <h2>业务范围</h2
-              ><p>{{ documentKnowledge.businessScope }}</p> <h2>业务目标</h2
-              ><p>{{ documentKnowledge.businessGoal }}</p> <h2>前置条件</h2
-              ><ul
-                ><li v-for="(item, index) in documentKnowledge.preconditions" :key="index">{{ item }}</li></ul
-              >
-              <h2>操作分支</h2
-              ><section v-for="operation in documentKnowledge.operations" :key="operation.operationKey">
-                <h3>{{ operation.title }}</h3
-                ><p>{{ operation.description }}</p>
-                <section v-for="(step, index) in operation.steps" :key="step.stepKey"
-                  ><h4>step {{ index + 1 }} {{ step.title }}</h4
-                  ><p>{{ step.content }}</p
-                  ><p v-if="step.expectedCheckpoint">{{ step.expectedCheckpoint }}</p></section
-                >
-              </section>
-              <h2>关联流程</h2
-              ><div
-                v-for="(relation, relationIndex) in knowledgeSnapshot?.relatedProcessLinks || []"
-                :key="`${relation.assetId}:${relation.versionId || ''}`"
-                ><a-link v-if="relation.available" @click="openReferencedVersion(relation)">{{ relation.title }}</a-link
-                ><span v-else>关联流程不可访问</span
-                ><p v-if="documentKnowledge.relatedProcesses[relationIndex]?.description">{{
-                  documentKnowledge.relatedProcesses[relationIndex].description
-                }}</p></div
-              >
-              <h2>业务规则</h2
-              ><ul
-                ><li v-for="(item, index) in documentKnowledge.businessRules" :key="index">{{ item }}</li></ul
-              >
+            <article v-else-if="documentKnowledge" class="knowledge">
+              <a-tabs :key="current?.id" type="capsule">
+                <a-tab-pane key="rules" title="业务规则">
+                  <h2>业务规则与适用范围</h2><p>{{ documentKnowledge.businessScope }}</p> <h3>业务目标</h3
+                  ><p>{{ documentKnowledge.businessGoal }}</p>
+                  <ul
+                    ><li v-for="(item, index) in rules" :key="index">{{ item }}</li></ul
+                  >
+                </a-tab-pane>
+                <a-tab-pane key="pages" title="页面导航">
+                  <p>{{ documentKnowledge.process }}</p>
+                  <ol
+                    ><li v-for="(page, i) in knowledgeSnapshot?.scope?.pageKeys" :key="i">{{ page }}</li></ol
+                  >
+                  <h4 v-if="knowledgeSnapshot?.relatedProcessLinks?.length">关联流程</h4>
+                  <div
+                    v-for="(relation, relationIndex) in knowledgeSnapshot?.relatedProcessLinks || []"
+                    :key="`${relation.assetId}:${relation.versionId || ''}`"
+                  >
+                    <a-link v-if="relation.available" @click="openReferencedVersion(relation)">{{
+                      relation.title
+                    }}</a-link>
+                    <span v-else>关联流程不可访问</span>
+                    <p v-if="documentKnowledge.relatedProcesses[relationIndex]?.description">{{
+                      documentKnowledge.relatedProcesses[relationIndex].description
+                    }}</p>
+                  </div>
+                </a-tab-pane>
+                <a-tab-pane key="actions" title="操作方法">
+                  <section v-for="operation in documentKnowledge.operations" :key="operation.operationKey">
+                    <h3>{{ operation.title }}</h3>
+                    <p>{{ operation.description }}</p>
+                    <section v-for="(step, index) in operation.steps" :key="step.stepKey">
+                      <h4>step {{ index + 1 }} · {{ step.title }}</h4>
+                      <p>{{ step.content }}</p>
+                      <p v-if="step.expectedCheckpoint">验证方法 · {{ step.expectedCheckpoint }}</p>
+                    </section>
+                  </section>
+                  <a-empty v-if="!documentKnowledge.operations.length" description="尚未记录操作方法" />
+                </a-tab-pane>
+                <a-tab-pane key="data" title="数据知识">
+                  <h4>前置条件</h4>
+                  <ul
+                    ><li v-for="(item, index) in documentKnowledge.preconditions" :key="index">{{ item }}</li></ul
+                  >
+                  <a-empty v-if="!documentKnowledge.preconditions.length" description="尚未记录前置条件" />
+                </a-tab-pane>
+                <a-tab-pane key="checks" title="验证方法">
+                  <section v-for="check in checks" :key="check.key">
+                    <h4>{{ check.label }}</h4
+                    ><p>{{ check.expected }}</p>
+                  </section>
+                  <a-empty v-if="!checks.length" description="操作步骤中尚未填写检查点" />
+                </a-tab-pane>
+                <a-tab-pane key="exceptions" title="异常经验">
+                  <ul
+                    ><li v-for="(item, index) in exceptions" :key="index">{{ item }}</li></ul
+                  >
+                  <a-empty v-if="!exceptions.length" description="尚未记录异常经验" />
+                </a-tab-pane>
+              </a-tabs>
             </article>
             <pre v-else class="whitespace-pre-wrap break-words">{{
               knowledgeSnapshot.renderedMarkdown || JSON.stringify(knowledgeSnapshot.knowledge, null, 2)
@@ -290,6 +333,7 @@
     listBusinessAssets,
     submitBusinessAsset,
   } from '@/api/modules/business-assets';
+  import usePermission from '@/hooks/usePermission';
   import useAppStore from '@/store/modules/app';
   import { type KnowledgeImport, readBusinessImport } from '@/utils/assetImportTemplates';
   import businessAssetError from '@/utils/businessAssetError';
@@ -384,6 +428,50 @@
     const knowledge = knowledgeSnapshot.value?.knowledge;
     return knowledge && 'operations' in knowledge ? knowledge : undefined;
   });
+  const { accessRouter } = usePermission();
+  function canOpen(path: string) {
+    const { matched } = router.resolve(path);
+    return Boolean(matched.length) && matched.every((record) => accessRouter(record));
+  }
+  const destinations = computed(() =>
+    [
+      { label: '查找用例', path: '/test-assets/cases/system' },
+      { label: '查找数据', path: '/test-assets/datasets' },
+    ].filter(({ path }) => canOpen(path) && (!path.startsWith('/test-assets/cases/') || canOpen('/test-assets/cases')))
+  );
+  const lookup = ref('');
+  watch(current, (version) => {
+    lookup.value = (documentKnowledge.value?.title || version?.snapshot.title || '').slice(0, 100);
+  });
+  function findAssets(path: string) {
+    if (!lookup.value.trim() || !destinations.value.some((item) => item.path === path)) return;
+    router.push({
+      path,
+      query: { orgId: app.currentOrgId, pId: app.currentProjectId },
+      state: { knowledgeSearch: lookup.value.trim(), knowledgeOrg: app.currentOrgId },
+    });
+  }
+  const rules = computed(
+    () => documentKnowledge.value?.businessRules.filter((item) => !item.startsWith('【异常经验】')) ?? []
+  );
+  const exceptions = computed(
+    () =>
+      documentKnowledge.value?.businessRules
+        .filter((item) => item.startsWith('【异常经验】'))
+        .map((item) => item.slice('【异常经验】'.length)) ?? []
+  );
+  const checks = computed(
+    () =>
+      documentKnowledge.value?.operations.flatMap((op) =>
+        op.steps
+          .filter((step) => step.expectedCheckpoint)
+          .map((step) => ({
+            key: `${op.operationKey}:${step.stepKey}`,
+            label: `${op.title} · ${step.title}`,
+            expected: step.expectedCheckpoint,
+          }))
+      ) ?? []
+  );
   const legacySnapshot = computed(() => {
     const snapshot = current.value?.snapshot;
     return snapshot?.schemaVersion === '1.0' && snapshot.document && Array.isArray(snapshot.branches)
@@ -451,6 +539,7 @@
     const project = app.currentProjectId;
     detail.value = undefined;
     detailError.value = '';
+    detailTab.value = 'understanding';
     detailVisible.value = true;
     detailLoading.value = true;
     try {
@@ -664,6 +753,30 @@
 </script>
 
 <style scoped>
+  .lookup {
+    display: flex;
+    margin: 12px 0;
+    gap: 8px;
+  }
+  .knowledge {
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+  }
+  .knowledge p,
+  .knowledge li {
+    white-space: pre-wrap;
+  }
+  .knowledge h2,
+  .knowledge h3,
+  .knowledge h4 {
+    margin: 12px 0 4px;
+    font-size: 15px;
+  }
+  .knowledge ul,
+  .knowledge ol {
+    padding-left: 20px;
+    list-style: revert;
+  }
   .asset-page-bounded {
     overflow-x: auto;
     min-width: 0;

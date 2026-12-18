@@ -3,7 +3,14 @@ import { expect, type Page, test } from '@playwright/test';
 const projectId = 'asset-ui-fixture';
 const catalog = { id: 'ui-catalog', name: '验收目录' };
 const dataset = { id: 'data-fixture', assetType: 'DATASET', assetName: '测试数据', creationSource: 'UNKNOWN' };
-const version = { ...dataset, id: 'version-fixture', assetId: dataset.id, versionNo: 1, status: 'PUBLISHED' };
+const version = {
+  ...dataset,
+  projectId,
+  id: 'version-fixture',
+  assetId: dataset.id,
+  versionNo: 1,
+  status: 'PUBLISHED',
+};
 
 async function open(page: Page, path: string) {
   await page.goto(`/#/test-assets/${path}${path.includes('?') ? '&' : '?'}orgId=100001&pId=${projectId}`);
@@ -40,14 +47,113 @@ test.beforeEach(async ({ page, baseURL }) => {
     const endpoint = url.pathname.replace(/^\/(api|front)/, '');
     let data: unknown = [];
     if (endpoint.endsWith('/default-locale')) data = 'zh-CN';
-    else if (endpoint === '/case-asset/catalog/page') data = { list: [catalog], total: 1 };
+    else if (endpoint === '/is-login' || endpoint === `/project/context/${projectId}`) {
+      const user = JSON.parse(await page.evaluate(() => localStorage.getItem('user') || '{}'));
+      data =
+        endpoint === '/is-login'
+          ? { ...user, sessionId: 'ui-fixture', csrfToken: 'ui-fixture' }
+          : {
+              ...user,
+              status: 'READY',
+              projectId,
+              orgId: '100001',
+              moduleIds: [],
+              uiPermissions: { project: {}, organization: {}, system: {} },
+            };
+    } else if (endpoint === '/case-asset/catalog/page') data = { list: [catalog], total: 1 };
     else if (endpoint === '/case-asset/case/detail-fixture') data = { name: '详情数据', caseEditType: 'STEP' };
-    else if (endpoint === '/test-assets/versions') data = { list: [version], total: 1 };
-    else if (endpoint === '/test-assets/catalog') data = { list: [dataset], total: 1 };
+    else if (endpoint === '/test-assets/global/versions') data = { list: [version], total: 1 };
+    else if (endpoint === '/test-assets/global/catalog')
+      data = { list: [{ ...dataset, projectId, assetType: 'EVIDENCE', assetName: '测试证据' }], total: 1 };
     else if (endpoint.endsWith('/page')) data = { list: [], total: 0 };
     else if (endpoint.includes('license')) data = false;
     await route.fulfill({ json: { code: 100200, data } });
   });
+});
+test('同一版业务知识可按六类阅读，并从标题或手输关键词查找候选用例及数据', async ({ page }) => {
+  const title = '会员退款';
+  const item = { id: 'knowledge-1', title, versionNo: 2, status: 'CURRENT', branchCount: 1 };
+  const snapshot = {
+    schemaVersion: '3.0',
+    title,
+    scope: { pageKeys: ['订单详情'] },
+    knowledge: {
+      title,
+      businessScope: '会员订单',
+      businessGoal: '核实退款',
+      process: '订单列表进入详情',
+      operations: [
+        {
+          operationKey: 'refund',
+          title: '申请售后',
+          steps: [{ stepKey: 'submit', title: '提交', content: '选择退款原因', expectedCheckpoint: '状态变为审核中' }],
+        },
+      ],
+      preconditions: ['准备一笔可退款订单'],
+      businessRules: ['仅已支付订单可退款', '【异常经验】超时先核对申请状态'],
+      relatedProcesses: [],
+    },
+  };
+  await page.route('**/business-assets?*', (r) => r.fulfill({ json: { code: 100200, data: [item] } }));
+  await page.route('**/business-assets/knowledge-1?*', (r) =>
+    r.fulfill({
+      json: {
+        code: 100200,
+        data: {
+          ...item,
+          currentVersionId: 'v2',
+          versions: [{ id: 'v2', snapshot }],
+          audit: [],
+          relations: [],
+        },
+      },
+    })
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/case-asset/systems'),
+    (r) => r.fulfill({ json: { code: 100200, data: { systems: [], unclassifiedCount: 0 } } })
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/test-data-assets'),
+    (r) => r.fulfill({ json: { code: 100200, data: { items: [], total: 0 } } })
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/test-data-assets/limits'),
+    (r) => r.fulfill({ json: { code: 100200, data: { formats: ['JSON'], maxBytes: 31457280, maxRows: 100000 } } })
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/test-data-assets/legacy/auto/status'),
+    (r) => r.fulfill({ json: { code: 100200, data: { counts: { done: 0, running: 0, pending: 0, failed: 0 } } } })
+  );
+  await open(page, 'business');
+  await page.getByRole('button', { name: title }).click();
+  const drawer = page.locator('.arco-drawer:visible');
+  const tabs = {
+    业务规则: '仅已支付订单可退款',
+    页面导航: '订单详情',
+    操作方法: '选择退款原因',
+    数据知识: '准备一笔可退款订单',
+    验证方法: '状态变为审核中',
+    异常经验: '超时先核对申请状态',
+  };
+  await Object.entries(tabs).reduce(async (previous, [tab, expected]) => {
+    await previous;
+    await drawer.getByText(tab, { exact: true }).click();
+    await expect(drawer.getByText(expected, { exact: true }).last()).toBeVisible();
+  }, Promise.resolve());
+  const cases = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith('/case-asset/case/page'));
+  await drawer.getByRole('button', { name: '查找用例' }).click();
+  expect((await cases).postDataJSON()).toMatchObject({ dimension: 'SYSTEM', keyword: title });
+  await expect(page.getByLabel('搜索系统目录用例')).toHaveValue(title);
+  expect(decodeURIComponent(page.url())).not.toContain(title);
+  await open(page, 'business');
+  await page.getByRole('button', { name: title }).click();
+  await drawer.getByPlaceholder('按业务名称查找相关资产').fill('可退款订单');
+  const data = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith('/test-data-assets'));
+  await drawer.getByRole('button', { name: '查找数据' }).click();
+  expect(new URL((await data).url()).searchParams.get('keyword')).toBe('可退款订单');
+  await expect(page.getByPlaceholder('搜索测试数据')).toHaveValue('可退款订单');
+  expect(decodeURIComponent(page.url())).not.toContain('可退款订单');
 });
 test('blank catalog stays open for correction; failed save preserves input', async ({ page }) => {
   await open(page, 'cases');
@@ -80,7 +186,7 @@ test('blank catalog stays open for correction; failed save preserves input', asy
   expect(writes).toEqual(['本轮目录', '本轮目录']);
 });
 test('source governance requires evidence before closing', async ({ page }) => {
-  await open(page, 'datasets');
+  await open(page, 'evidence');
   await page.getByText('治理来源', { exact: true }).click();
   const modal = page.locator('.arco-modal:visible');
   const confirm = modal.getByRole('button', { name: '确定' });
@@ -263,7 +369,7 @@ test('MSP38 project/system navigation and classification keep the same case iden
     await route.fulfill({ json: { code: 100200, data } });
   });
   await open(page, 'cases/project');
-  await page.getByRole('link', { name: '系统目录', exact: true }).click();
+  await page.getByRole('link', { name: '跨项目用例库（系统目录）', exact: true }).click();
   await expect(page).toHaveURL(/cases\/system/);
   await expect(page.getByText('同一用例', { exact: true })).toBeVisible();
   await page.getByText('分类 / 移动', { exact: true }).click();
@@ -329,4 +435,79 @@ test('MSP38 directory editor retains failed draft and creates real system/module
   await dialog.getByRole('button', { name: '确定', exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(writes).toEqual([{ name: 'MSP38系统' }, { name: 'MSP38模块', parentId: 'NONE' }]);
+});
+
+test('历史失败只在抽屉展开，按本次任务清除提醒并保留重试', async ({ page }) => {
+  test.setTimeout(90000);
+  const problem = '部分用例的同步未能完成';
+  let revision = 1;
+  let retries = 0;
+  let statusRequests = 0;
+  await page.route('**/case-asset/catalog/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/sync-status')) {
+      statusRequests += 1;
+      return route.fulfill({ json: { code: 100200, data: { state: 'NOT_BOUND' } } });
+    }
+    if (!path.includes('/backfill/')) return route.fallback();
+    if (path.endsWith('/retry')) retries += 1;
+    const data = {
+      jobId: 'sync-1',
+      finishTime: revision,
+      status: retries ? 'SUCCESS' : 'PARTIAL_SUCCESS',
+      total: 48,
+      success: retries ? 48 : 46,
+      failed: retries ? 0 : 2,
+      items: retries
+        ? []
+        : [{ projectId: 'a', projectName: '会员中心', status: 'FAILED', failureReason: problem.repeat(50) }],
+    };
+    return route.fulfill({ json: { code: 100200, data } });
+  });
+  await open(page, 'cases/project');
+  const record = page.getByRole('button', { name: /同步记录/ });
+  await expect(record).toContainText('有失败项');
+  await expect(page.getByText(problem, { exact: false })).toHaveCount(0);
+  expect(statusRequests).toBe(0);
+  await record.click();
+  await expect(page.getByText(problem, { exact: false })).toBeHidden();
+  await page.locator('summary').filter({ hasText: '会员中心' }).click();
+  await expect(page.getByText(problem, { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: '清除失败提醒' }).click();
+  await expect(record).not.toContainText('有失败项');
+  await page.reload();
+  await record.click();
+  await expect(page.getByText('本次提醒已清除')).toBeVisible();
+  await expect(page.getByRole('button', { name: '重试失败项' })).toBeEnabled();
+  revision += 1;
+  await page.reload();
+  await expect(record).toContainText('有失败项');
+  await record.click();
+  await page.getByRole('button', { name: '重试失败项' }).click();
+  await expect(page.locator('.arco-drawer').getByText('同步成功', { exact: true })).toBeVisible();
+  expect(retries).toBe(1);
+  await expect(record).not.toContainText('有失败项');
+});
+test('目录不常驻长编号和批量操作，筛选与列可按需展开', async ({ page }) => {
+  await page.route('**/case-asset/case/page', (route) =>
+    route.fulfill({
+      json: {
+        code: 100200,
+        data: {
+          list: [{ id: 'only-case-00000000001', name: '积分不足时保留账户余额', tags: [], priority: 'P1' }],
+          total: 1,
+        },
+      },
+    })
+  );
+  await open(page, 'cases/project');
+  await expect(page.getByText('积分不足时保留账户余额')).toBeVisible();
+  await expect(page.getByText('only-case-00000000001')).toBeHidden();
+  await expect(page.getByText('批量删除', { exact: true })).toBeHidden();
+  await page.getByText('更多列', { exact: true }).click();
+  await expect(page.getByText('only-case-00000000001')).toBeVisible();
+  await page.getByRole('button', { name: '筛选', exact: true }).click();
+  await expect(page.getByText('重置筛选', { exact: true })).toBeVisible();
+  await page.locator('.case-list tbody .arco-checkbox').first().click();
+  await expect(page.getByText('批量删除', { exact: true })).toBeVisible();
 });

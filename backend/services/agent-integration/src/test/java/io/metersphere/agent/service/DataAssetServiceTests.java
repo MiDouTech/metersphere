@@ -241,6 +241,10 @@ class DataAssetServiceTests {
     var access = mock(GlobalAssetAccess.class);
     when(access.authorize(isNull(), anyString()))
         .thenReturn(new GlobalAssetAccess.Scope("org", "user"));
+    var migrations = java.nio.file.Path.of("../../framework/domain/src/main/resources/migration/3.7.2/ddl");
+    jdbc.execute(java.nio.file.Files.readString(migrations.resolve("V3.7.2_191__business_instance_reservation.sql")));
+    jdbc.execute(java.nio.file.Files.readString(migrations.resolve("V3.7.2_192__case_import_data_requirement.sql")));
+    jdbc.execute("CREATE TABLE functional_case(id VARCHAR(64),project_id VARCHAR(64),deleted INT,update_time BIGINT)");
     service = new DataAssetService(jdbc, access);
   }
 
