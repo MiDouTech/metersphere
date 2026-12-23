@@ -68,7 +68,7 @@ public class TestContextService {
                     || row.getVersionId()!=null && !row.getVersionId().equals(source.getVersionId())) throw invalid();
             var definition = new TreeMap<String,Object>();
             for (String key : List.of("case","contentHash","policyHash","policy","intentGuide","supported",
-                    "unsupportedReason","effectiveEvidencePolicy","assertionStatuses","limitations","writesEnabled")) {
+                    "instructions","unsupportedReason","effectiveEvidencePolicy","assertionStatuses","limitations","writesEnabled")) {
                 if (contract.containsKey(key)) definition.put(key,contract.get(key));
             }
             String revision = DigestUtils.sha256Hex(JSON.toJSONString(List.of(page.getProjectId(),

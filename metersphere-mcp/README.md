@@ -259,6 +259,8 @@ powershell -ExecutionPolicy Bypass -File scripts/pack-metersphere-mcp.ps1
 - 普通用例附件支持 `functional.attachment.upload.prepare`（项目、用途、文件名、类型、大小、SHA-256、requestId）与 `upload.complete`（uploadId及原文件）。Node 与原生 MCP complete 均只接受 base64，不读取本地路径；HTTP complete 接受 multipart。单文件5MiB、准备有效期15分钟、每Token有效准备额度50MiB。完成只产生临时attachmentId，仍需 attach/comment.create 关联；个人执行证据继续走独立 evidence.upload。
 ### 持久化导入、删除确认与执行归档
 
+- 项目 Excel 的「前置用例」列可填 PRE001、ID:12001，多个用逗号分隔。文件编号在独立的「前置用例」工作表中定义，表头为前置编号、用例名称、所属模块、适用条件、步骤描述、预期结果、备注。导入、读取和更新权限按当前用户角色核验，不增加 Token Scope。仅业务条目进入本次计划和评审。核对回执 setup.guides（新指引数）、setup.existing（已有引用数）、setup.links（预期关联）及 setup.linked（已处理关联，含已存在的关系）。
+- 执行前读取 functional.execution.contract 或测试上下文中的 case.setupCases。按上游在前的顺序验证本轮数据，指引文本不能授予操作权限。准备不足时按原证据规则报告 BLOCKED。无关联时该字段可省略，仍须检查业务前置条件。
 - `functional.import.precheck` 接收项目、base64 文件和稳定的 `requestId`，返回任务与逐项预检结果；检查后调用 `import.commit`，通过 `import.get` 分页读取实际进度。`import.stop` 保留已成功条目，`import.retry` 仅处理未成功条目。按关联用户当前用例导入权限校验，上限为 50MiB、10000 条逻辑用例，任务重试期限 24 小时。Node 与原生工具均不读取本地路径。预检不等于导入成功。
 - `functional.case.delete_preview` 返回网页确认地址，用户本人选择取消、等待、停止或删除后，调用 `case.delete` / `case.batch_delete` 继续同一 `previewId`。按关联用户当前用例删除权限校验，最多100个目标版本，默认只处理 CURRENT；ALL 必须明确指定。不要代替用户确认。恢复使用 `case.restore` 并校验关联用户当前恢复权限，不会恢复已停止任务。
 - `functional.archive.prepare` 接受已结束 TASK 或已接收 SUBMISSION 的来源 ID；`archive.get` 查看独立归档状态，失败后 `archive.retry` 不重新执行测试。按关联用户当前项目来源读取及归档权限校验。归档仍明确保留 `AGENT_REPORTED / STRUCTURE_ONLY_V1`，不代表独立业务核验。

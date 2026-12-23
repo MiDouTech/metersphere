@@ -448,6 +448,38 @@ public class FunctionalCaseService {
         return item;
     }
 
+    /** Only project-local, live PRE targets; no execution metadata is consumed by the caller. */
+    public List<FunctionalCaseDetailDTO> getAgentSetupCases(String project, String source) {
+        try {
+            var ordered = new LinkedHashSet<String>();
+            visitSetup(project, source, new HashSet<>(), ordered);
+            ordered.remove(source);
+            if (ordered.isEmpty()) return List.of();
+            var details = getAgentCaseDetails(new ArrayList<>(ordered), project, true);
+            if (!details.keySet().containsAll(ordered)) throw new MSException("前置用例不可用，请检查关联");
+            return ordered.stream().map(details::get).toList();
+        } catch (RuntimeException failure) {
+            String trace = java.util.UUID.randomUUID().toString();
+            io.metersphere.functional.asset.service.CaseAssetOperationDiagnostics.record("CASE_SETUP_READ",trace,failure);
+            throw new MSException("无法读取完整前置指引，请检查权限、关联和层级。追踪号 " + trace);
+        }
+    }
+
+    private void visitSetup(String project, String source, Set<String> path, LinkedHashSet<String> ordered) {
+        if (ordered.contains(source)) return;
+        if (path.size() > 8 || !path.add(source) || path.size()+ordered.size()>51)
+            throw new MSException("前置用例存在循环或超出读取限制");
+        var parents = caseLifecycleJdbc.queryForList("""
+                SELECT fc.id FROM functional_case_relationship_edge edge
+                LEFT JOIN functional_case fc ON fc.id=edge.target_id AND fc.project_id=? AND fc.deleted=0
+                WHERE edge.source_id=? ORDER BY edge.target_id LIMIT 51
+                """, String.class, project, source);
+        if (parents.size()>50 || parents.contains(null)) throw new MSException("前置用例不可用");
+        for (var parent : parents) visitSetup(project,parent,path,ordered);
+        path.remove(source);
+        ordered.add(source);
+    }
+
     public Map<String, FunctionalCaseDetailDTO> getAgentCaseDetailsForSearch(List<String> caseIds, String projectId) {
         return getAgentCaseDetails(caseIds, projectId, true);
     }
@@ -660,7 +692,13 @@ public class FunctionalCaseService {
         functionalCaseDetailDTO.setDemandCount((int) functionalCaseDemandMapper.countByExample(functionalCaseDemandExample));
         //获取已关联用例数量
         Integer otherCaseCount = extFunctionalCaseTestMapper.getOtherCaseCount(functionalCaseDetailDTO.getId());
-        functionalCaseDetailDTO.setCaseCount(otherCaseCount);
+        int setupCount = caseLifecycleJdbc.queryForObject("""
+                SELECT COUNT(*) FROM functional_case_relationship_edge e
+                JOIN functional_case s ON s.id=e.source_id
+                JOIN functional_case t ON t.id=e.target_id AND t.project_id=s.project_id AND t.deleted=0
+                WHERE e.source_id=?
+                """, Integer.class, functionalCaseDetailDTO.getId());
+        functionalCaseDetailDTO.setCaseCount(otherCaseCount + setupCount);
         //获取已关联缺陷数量
         BugRelationCaseExample bugRelationCaseExample = new BugRelationCaseExample();
         bugRelationCaseExample.createCriteria().andCaseIdEqualTo(functionalCaseDetailDTO.getId());

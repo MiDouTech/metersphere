@@ -26,5 +26,6 @@ public class RelationshipDeleteRequest implements Serializable {
 
     @Schema(description = "类型前置/后置", requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"PRE", "POST"})
     @NotBlank(message = "{functional_case_relationship_edge.type.not_blank}")
+    @jakarta.validation.constraints.Pattern(regexp = "PRE|POST", message = "请选择有效的关联方向")
     private String type;
 }

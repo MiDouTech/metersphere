@@ -280,7 +280,17 @@
               <TabDemand :case-id="detailInfo.id" />
             </template>
             <template v-if="activeTab === 'case' && detailInfo.id">
-              <TabCaseTable :case-id="detailInfo.id" />
+              <a-radio-group v-model="preCaseKind" class="mb-4" type="button">
+                <a-radio value="functional">功能用例 / AI 造数指引</a-radio>
+                <a-radio value="automation">接口与场景用例</a-radio>
+              </a-radio-group>
+              <TabDependency
+                v-if="preCaseKind === 'functional'"
+                :key="detailInfo.id"
+                :case-id="detailInfo.id"
+                @create="handleCreate"
+              />
+              <TabCaseTable v-else :case-id="detailInfo.id" />
             </template>
             <template v-if="activeTab === 'bug' && detailInfo.id">
               <TabDefect :case-id="detailInfo.id" />
@@ -329,6 +339,7 @@
   import useFeatureCaseStore from '@/store/modules/case/featureCase';
   import useUserStore from '@/store/modules/user';
   import { characterLimit } from '@/utils';
+  import { ensureAppError, formatAppErrorMessage } from '@/utils/appError';
   import { hasAnyPermission } from '@/utils/permission';
 
   import type {
@@ -347,6 +358,8 @@
   import { getCaseLevels, initFormCreate, statusIconMap } from './utils';
   // 异步加载组件
   const TabDefect = defineAsyncComponent(() => import('./tabContent/tabBug/tabDefect.vue'));
+  const preCaseKind = ref('functional');
+  const TabDependency = defineAsyncComponent(() => import('./tabContent/tabDependency/tabDependency.vue'));
   const TabCaseTable = defineAsyncComponent(() => import('./tabContent/tabCase/tabCaseTable.vue'));
   const TabChangeHistory = defineAsyncComponent(() => import('./tabContent/tabChangeHistory.vue'));
   const TabDemand = defineAsyncComponent(() => import('./tabContent/tabDemand/demand.vue'));
@@ -458,7 +471,7 @@
     try {
       caseTree.value = await getCaseModuleTree({ projectId: currentProjectId.value });
     } catch (error) {
-      console.log(error);
+      Message.error(formatAppErrorMessage(ensureAppError(error, '用例目录加载失败，请刷新后重试')));
     }
   }
   const route = useRoute();
@@ -683,7 +696,7 @@
         );
       }
     } catch (error) {
-      console.log(error);
+      Message.error(formatAppErrorMessage(ensureAppError(error, '关注状态更新失败，请刷新后重试')));
     } finally {
       followLoading.value = false;
     }
@@ -713,7 +726,7 @@
           showDrawerVisible.value = false;
           emit('success');
         } catch (error) {
-          console.log(error);
+          Message.error(formatAppErrorMessage(ensureAppError(error, '删除用例失败，请刷新后重试')));
         }
       },
       hideCancel: false,
@@ -782,7 +795,7 @@
         updateSuccess();
       });
     } catch (error) {
-      console.log(error);
+      Message.error(formatAppErrorMessage(ensureAppError(error, '用例标题更新失败，请刷新后重试')));
     } finally {
       titleLoading.value = false;
     }
@@ -935,8 +948,7 @@
       Message.success(t('common.updateSuccess'));
       updateSuccess();
     } catch (error) {
-      // eslint-disable-next-line no-console
-      console.log(error);
+      Message.error(formatAppErrorMessage(ensureAppError(error, '用例更新失败，请刷新后重试')));
     }
   }
 

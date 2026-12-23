@@ -143,6 +143,7 @@ public class AgentFunctionalCaseSearchService {
             agentCase.setSteps(new ArrayList<>());
         } else {
             agentFunctionalCaseExportService.enrichWithSteps(List.of(agentCase), warnings);
+            CaseSetupContext.attach(agentCase,functionalCaseService,agentCaseSchemaMapper);
         }
         if ("MANUAL_ADJUSTMENT".equals(agentCase.getStatusSource())) {
             agentCase.setExecutionFacts(null);

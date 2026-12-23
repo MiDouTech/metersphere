@@ -64,6 +64,10 @@ public class FunctionCaseTemplateWriteHandler implements RowWriteHandler {
             for (Map.Entry<String, Integer> entry : fieldMap.entrySet()) {
                 String head = entry.getKey();
                 Integer index = entry.getValue();
+                if ("前置用例".equals(head)) {
+                    setComment(index, "填写前置用例表中的编号（如 PRE001）或当前项目已有用例 ID:12001。多个编号用逗号分隔，留空不改变已有关系。");
+                    continue;
+                }
                 // 默认系统字段
                 if (FunctionalCaseImportFiled.ID.containsHead(head)) {
                     setComment(index, Translator.get("excel.template.id"));
