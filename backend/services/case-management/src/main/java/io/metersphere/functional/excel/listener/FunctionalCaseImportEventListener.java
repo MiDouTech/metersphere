@@ -40,6 +40,7 @@ import java.util.stream.Collectors;
  */
 public class FunctionalCaseImportEventListener extends AnalysisEventListener<Map<Integer, String>> {
 
+    private int sheetIndex;
     private Class excelDataClass;
     private FunctionalCaseImportRequest request;
     private Map<Integer, String> headMap;
@@ -153,6 +154,9 @@ public class FunctionalCaseImportEventListener extends AnalysisEventListener<Map
             io.metersphere.functional.asset.service.CaseAssetOperationDiagnostics.record("IMPORT_HEADER", java.util.UUID.randomUUID().toString(), e);
         }
         formatHeadMap();
+        if (headMap.values().stream().filter("前置用例"::equals).count() > 1) {
+            throw new MSException("前置用例列重复，请合并后再试");
+        }
         super.invokeHeadMap(headMap, context);
     }
 
@@ -166,11 +170,16 @@ public class FunctionalCaseImportEventListener extends AnalysisEventListener<Map
             throw new MSException(Translator.get("case_import_table_header_missing"));
         }
 
+        sheetIndex = analysisContext.readSheetHolder().getSheetNo();
         Integer rowIndex = analysisContext.readRowHolder().getRowIndex();
         if (rowIndex > 100000) throw new MSException("导入表格行数超过限制，请拆分文件");
         io.metersphere.functional.excel.util.CaseAssetExcelStepMetadata.restore(data, rowIndex, stepMetadata);
         //处理合并单元格
         handleMergeData(data, rowIndex);
+        if (isMergeRow && currentMergeData != null && headMap.entrySet().stream()
+                .anyMatch(e -> "前置用例".equals(e.getValue()) && StringUtils.isNotBlank(data.get(e.getKey())))) {
+            throw new MSException("第 " + (rowIndex + 1) + " 行请将前置用例填在合并步骤首行");
+        }
 
         FunctionalCaseExcelData functionalCaseExcelData;
         // 读取名称列，如果该列是合并单元格，则读取多行数据后合并步骤
@@ -286,6 +295,13 @@ public class FunctionalCaseImportEventListener extends AnalysisEventListener<Map
      * @param functionalCaseExcelData
      */
     private void buildUpdateOrErrorList(Integer rowIndex, FunctionalCaseExcelData functionalCaseExcelData) {
+        if (StringUtils.isNotBlank(functionalCaseExcelData.getSetupReferences())) {
+            if (preparedItem == null) throw new MSException("前置关联请使用项目测试用例导入");
+            String location = "工作表 " + (sheetIndex + 1)
+                    + " 第 " + ((firstMergeRowIndex == null ? rowIndex : firstMergeRowIndex) + 1) + " 行";
+            if (StringUtils.isBlank(functionalCaseExcelData.getName())) throw new MSException(location + "缺少业务用例名称");
+            functionalCaseExcelData.setSetupLocation(location);
+        }
         if (isBlankRow(functionalCaseExcelData)) {
             return;
         }
@@ -725,7 +741,9 @@ public class FunctionalCaseImportEventListener extends AnalysisEventListener<Map
                 field = excelHeadToFieldNameDic.get(field);
             }
 
-            if (StringUtils.equals(field, "id")) {
+            if ("前置用例".equals(field)) {
+                data.setSetupReferences(value.strip());
+            } else if (StringUtils.equals(field, "id")) {
                 data.setName(value);
             } else if (StringUtils.equals(field, "num")) {
                 data.setNum(value);

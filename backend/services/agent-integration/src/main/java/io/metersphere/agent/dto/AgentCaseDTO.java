@@ -46,6 +46,10 @@ public class AgentCaseDTO {
     @Schema(description = "前置条件")
     private String prerequisite;
 
+    @Schema(description = "按依赖顺序排列的只读前置指引。需要核验当前数据，不代表已造数或已授权。")
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+    private List<java.util.Map<String,Object>> setupCases;
+
     @Schema(description = "测试计划 ID")
     private String testPlanId;
 

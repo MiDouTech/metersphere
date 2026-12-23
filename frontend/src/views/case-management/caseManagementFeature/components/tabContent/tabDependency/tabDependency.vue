@@ -2,28 +2,11 @@
   <div>
     <div class="mb-4 flex items-center justify-between">
       <div>
-        <a-button
-          v-if="showType === 'preposition'"
-          v-permission="['FUNCTIONAL_CASE:READ+UPDATE']"
-          class="mr-3"
-          type="primary"
-          @click="addCase"
-        >
+        <a-button v-permission="['FUNCTIONAL_CASE:READ+UPDATE']" class="mr-3" type="primary" @click="addCase">
           {{ t('caseManagement.featureCase.addPresetCase') }}
-        </a-button>
-        <a-button v-else v-permission="['FUNCTIONAL_CASE:READ+UPDATE']" type="primary" @click="addCase">
-          {{ t('caseManagement.featureCase.addPostCase') }}
         </a-button>
       </div>
       <div>
-        <a-radio-group v-model="showType" type="button" class="file-show-type ml-[4px]">
-          <a-radio value="preposition" class="show-type-icon p-[2px]">{{
-            t('caseManagement.featureCase.preCase')
-          }}</a-radio>
-          <a-radio value="postPosition" class="show-type-icon p-[2px]">{{
-            t('caseManagement.featureCase.postCase')
-          }}</a-radio>
-        </a-radio-group>
         <a-input-search
           v-model:model-value="keyword"
           :placeholder="t('caseManagement.featureCase.searchByName')"
@@ -39,8 +22,12 @@
       <template #num="{ record }">
         {{ record.num }}
       </template>
+      <template #name="{ record }">
+        <a-link :disabled="loadingGuide" @click="readGuide(record.caseId)">{{ record.name }}</a-link>
+      </template>
       <template #operation="{ record }">
         <MsRemoveButton
+          v-permission="['FUNCTIONAL_CASE:READ+UPDATE']"
           position="br"
           ok-text="common.confirm"
           remove-text="caseManagement.featureCase.cancelDependency"
@@ -57,19 +44,39 @@
           </span>
           <span v-else>{{ t('caseManagement.featureCase.tableNoData') }}</span>
           <MsButton v-if="hasAnyPermission(['FUNCTIONAL_CASE:READ+UPDATE'])" class="ml-[8px]" @click="addCase">
-            {{
-              showType === 'preposition'
-                ? t('caseManagement.featureCase.addPresetCase')
-                : t('caseManagement.featureCase.addPostCase')
-            }}
+            {{ t('caseManagement.featureCase.addPresetCase') }}
           </MsButton>
         </div>
       </template>
     </ms-base-table>
+    <a-modal
+      v-model:visible="visibleGuide"
+      title="前置用例详情"
+      :footer="false"
+      width="min(720px, 94vw)"
+      @close="closeGuide"
+    >
+      <a-spin v-if="loadingGuide" tip="读取前置用例…" />
+      <a-alert v-else-if="guideError" type="error">{{ guideError }}</a-alert>
+      <div v-else-if="guide" class="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words">
+        <h3>{{ guide.name }}</h3>
+        <h4>适用条件</h4>
+        <p>{{ guide.prerequisite || '未填写' }}</p>
+        <a-empty v-if="!guideSteps.length" description="暂无准备步骤" />
+        <div v-for="(step, i) in guideSteps" :key="i">
+          <h4>步骤 {{ i + 1 }}</h4>
+          <p>{{ step.desc }}</p>
+          <h4>预期结果</h4>
+          <p>{{ step.result || '未填写' }}</p>
+        </div>
+        <h4>备注</h4>
+        <p>{{ guide.description || '未填写' }}</p>
+      </div>
+    </a-modal>
     <PreAndPostCaseDrawer
       ref="drawerRef"
       v-model:visible="showDrawer"
-      :show-type="showType"
+      show-type="preposition"
       :case-id="props.caseId"
       @success="successHandler"
       @create="handleCreate"
@@ -78,7 +85,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ref } from 'vue';
+  import { onBeforeUnmount, ref } from 'vue';
   import { Message } from '@arco-design/web-vue';
 
   import MsButton from '@/components/pure/ms-button/index.vue';
@@ -88,21 +95,62 @@
   import MsRemoveButton from '@/components/business/ms-remove-button/MsRemoveButton.vue';
   import PreAndPostCaseDrawer from './preAndPostCaseDrawer.vue';
 
-  import { cancelPreOrPostCase, getDependOnCase } from '@/api/modules/case-management/featureCase';
+  import { cancelPreOrPostCase, getCaseDetail, getDependOnCase } from '@/api/modules/case-management/featureCase';
   import { useI18n } from '@/hooks/useI18n';
   import { useAppStore } from '@/store';
   import useFeatureCaseStore from '@/store/modules/case/featureCase';
   import { characterLimit } from '@/utils';
+  import { ensureAppError, formatAppErrorMessage } from '@/utils/appError';
   import { hasAnyPermission } from '@/utils/permission';
 
+  import type { DetailCase } from '@/models/caseManagement/featureCase';
+
   const featureCaseStore = useFeatureCaseStore();
-  // const activeTab = computed(() => featureCaseStore.activeTab);
+  const visibleGuide = ref(false);
+  const loadingGuide = ref(false);
+  const guide = ref<DetailCase>();
+  const guideError = ref('');
+  const guideSteps = ref<{ desc: string; result: string }[]>([]);
+  let pending: AbortController | undefined;
+  function closeGuide() {
+    pending?.abort();
+    pending = undefined;
+    loadingGuide.value = false;
+    guide.value = undefined;
+    guideSteps.value = [];
+    guideError.value = '';
+  }
+  onBeforeUnmount(closeGuide);
+  async function readGuide(caseId: string) {
+    closeGuide();
+    visibleGuide.value = true;
+    loadingGuide.value = true;
+    const controller = new AbortController();
+    pending = controller;
+    try {
+      const detail: DetailCase = await getCaseDetail(caseId, controller.signal);
+      if (controller.signal.aborted) return;
+      const steps =
+        detail.caseEditType === 'TEXT'
+          ? [{ desc: detail.textDescription, result: detail.expectedResult }]
+          : JSON.parse(detail.steps || '[]');
+      if (!Array.isArray(steps) || steps.some((step) => !step || typeof step !== 'object')) {
+        guideError.value = '前置步骤格式异常，请联系用例维护人检查';
+        return;
+      }
+      guide.value = detail;
+      guideSteps.value = steps;
+    } catch (error) {
+      if (!controller.signal.aborted)
+        guideError.value = formatAppErrorMessage(ensureAppError(error, '前置用例读取失败，请刷新后重试'));
+    } finally {
+      if (pending === controller) loadingGuide.value = false;
+    }
+  }
 
   const appStore = useAppStore();
 
-  export type types = 'preposition' | 'postPosition';
   const currentProjectId = computed(() => appStore.currentProjectId);
-  const showType = ref<types>('preposition');
   const { t } = useI18n();
   const keyword = ref<string>('');
   const props = defineProps<{
@@ -169,7 +217,7 @@
     setLoadListParams({
       projectId: currentProjectId.value,
       keyword: keyword.value,
-      type: showType.value === 'preposition' ? 'PRE' : 'POST',
+      type: 'PRE',
       id: props.caseId,
     });
   }
@@ -188,13 +236,13 @@
       const params = {
         id: record.id,
         caseId: record.caseId,
-        type: showType.value === 'preposition' ? 'PRE' : 'POST',
+        type: 'PRE',
       };
       await cancelPreOrPostCase(params);
-      Message.success(t('caseManagement.featureCase.cancelFollowSuccess'));
+      Message.success(t('caseManagement.featureCase.cancelLinkSuccess'));
       initData();
     } catch (error) {
-      console.log(error);
+      Message.error(formatAppErrorMessage(ensureAppError(error, '取消关联失败，请刷新后重试')));
     } finally {
       cancelLoading.value = false;
     }
@@ -222,24 +270,6 @@
     emit('create');
     showDrawer.value = false;
   }
-
-  watch(
-    () => showType.value,
-    (val) => {
-      if (val) {
-        initData();
-      }
-    }
-  );
-
-  // watch(
-  //   () => activeTab.value,
-  //   (val) => {
-  //     if (val === 'dependency') {
-  //       initData();
-  //     }
-  //   }
-  // );
 
   watch(
     () => props.caseId,

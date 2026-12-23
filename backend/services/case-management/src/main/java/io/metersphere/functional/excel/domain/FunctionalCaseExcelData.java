@@ -20,6 +20,10 @@ import java.util.*;
 public class FunctionalCaseExcelData {
     @ExcelIgnore
     private String importedCaseId;
+    @ExcelIgnore
+    private String setupReferences;
+    @ExcelIgnore
+    private String setupLocation;
     public static final String FUNCTIONAL_PRIORITY_KEY = "functional_priority";
 
     @ExcelIgnore
