@@ -44,6 +44,7 @@ public class FunctionalCaseRelationshipController {
 
     @GetMapping("/get-ids/{caseId}")
     @Operation(summary = "用例管理-功能用例-用例详情-前后置关系-获取已关联用例id集合(关联用例弹窗前调用)")
+    @RequiresPermissions(PermissionConstants.FUNCTIONAL_CASE_READ)
     @CheckOwner(resourceId = "#caseId", resourceType = "functional_case")
     public List<String> getCaseIds(@PathVariable String caseId) {
         return functionalCaseRelationshipEdgeService.getExcludeIds(caseId);

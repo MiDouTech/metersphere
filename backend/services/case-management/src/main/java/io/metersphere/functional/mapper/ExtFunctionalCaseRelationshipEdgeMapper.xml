@@ -40,6 +40,9 @@
                 LEFT JOIN `user` u ON fc.create_user = u.id
                 LEFT JOIN project_version pv ON pv.id = fc.version_id
         <where>
+            fc.project_id = #{request.projectId} AND fc.deleted = 0
+            AND EXISTS (SELECT 1 FROM functional_case current_case WHERE current_case.id = #{request.id}
+                AND current_case.project_id = #{request.projectId} AND current_case.deleted = 0)
             <if test="request.type != null and request.type != ''">
                 <choose>
                     <when test="request.type == 'PRE'">

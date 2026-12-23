@@ -83,6 +83,7 @@ public class AgentDirectExecutionService {
         response.put("supported","STEP".equalsIgnoreCase(source.getCaseEditType()) && source.getSteps()!=null && !source.getSteps().isEmpty() && source.getSteps().size()<=100 && source.getSteps().stream().allMatch(step->step.getDesc()!=null && !step.getDesc().isBlank() && step.getExpected()!=null && !step.getExpected().isBlank()));
         response.put("limitations",Map.of("originalSteps",100,"submittedSteps",1000,"factsBytes",1048576));
         if(!Boolean.TRUE.equals(response.get("supported")))response.put("unsupportedReason","当前个人执行仅支持包含完整操作和预期的1至100步结构化用例");
+        CaseSetupContext.instructions(response,source);
         return response;
     }
 
@@ -275,6 +276,7 @@ public class AgentDirectExecutionService {
         result.put("validationMode","INTENT_COVERAGE_V2");
         result.put("assertionStatuses",List.of("PASS","FAIL","BLOCKED","NOT_EXECUTED","NOT_APPLICABLE"));
         result.put("instructions","Freeze contentHash and policyHash. Preserve purpose and hard conditions; equivalent paths are allowed. Map each assertion to originalStepNums and provide current evidence. Unverified assertions cannot pass. Verify prerequisites and live data first. Missing declarations do not mean no data is needed. Review all requirements when hasMore is true.");
+        CaseSetupContext.instructions(result,(AgentCaseDTO)result.get("case"));
         return result;
     }
 
@@ -411,6 +413,7 @@ public class AgentDirectExecutionService {
             var value=new io.metersphere.system.dto.sdk.TemplateCustomFieldDTO();value.setFieldId(field.getFieldId());value.setDefaultValue(field.getDefaultValue());return value;
         }).toList());
         if(source.getSteps()!=null)source.getSteps().forEach(step->{step.setActualResult(null);step.setExecuteResult(null);});
+        CaseSetupContext.attach(source,definitions,schemaMapper);
         if(!executable)return source;
         if(!"STEP".equalsIgnoreCase(source.getCaseEditType())) fail("CASE_CONTENT_MISSING");
         if(source.getSteps()==null || source.getSteps().isEmpty() || source.getSteps().size()>100) fail("CASE_CONTENT_MISSING");
@@ -442,6 +445,8 @@ public class AgentDirectExecutionService {
         result.put("caseId",source.getCaseId());result.put("projectId",source.getProjectId());
         result.put("versionId",source.getVersionId());result.put("name",source.getName());
         result.put("caseEditType",source.getCaseEditType());result.put("description",source.getDescription());
+        if (source.getSetupCases()!=null && !source.getSetupCases().isEmpty())
+            result.put("setupCases",source.getSetupCases());
         result.put("prerequisite",source.getPrerequisite());result.put("priority",source.getPriority());
         var fields=new ArrayList<Map<String,Object>>();
         if(source.getCustomFields()!=null)for(var field:source.getCustomFields()) {

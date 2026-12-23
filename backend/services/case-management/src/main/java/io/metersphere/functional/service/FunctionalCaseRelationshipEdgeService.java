@@ -23,16 +23,14 @@ import io.metersphere.system.utils.RelationshipEdgeUtils;
 import jakarta.annotation.Resource;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.ibatis.session.ExecutorType;
-import org.apache.ibatis.session.SqlSession;
-import org.apache.ibatis.session.SqlSessionFactory;
-import org.mybatis.spring.SqlSessionUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.Collections;
 import java.util.stream.Collectors;
 
 
@@ -43,9 +41,11 @@ public class FunctionalCaseRelationshipEdgeService {
     private FunctionalCaseRelationshipEdgeMapper functionalCaseRelationshipEdgeMapper;
     @Resource
     private ExtFunctionalCaseRelationshipEdgeMapper extFunctionalCaseRelationshipEdgeMapper;
-    @Resource
-    SqlSessionFactory sqlSessionFactory;
 
+
+
+    @Resource
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public List<String> getExcludeIds(String id) {
         List<FunctionalCaseRelationshipEdge> relationshipEdges = getRelationshipEdges(id);
@@ -74,57 +74,47 @@ public class FunctionalCaseRelationshipEdgeService {
      * @param request request
      * @param ids     ids
      */
+    @org.springframework.transaction.annotation.Transactional
     public void add(RelationshipAddRequest request, List<String> ids, String userId) {
-        List<FunctionalCaseRelationshipEdge> edgeList = getExistRelationshipEdges(ids, request.getId());
-        Set<String> addEdgesIds = new HashSet<>();
-        String graphId = IDGenerator.nextStr();
-        switch (request.getType()) {
-            case "PRE":
-                addPre(request, ids, userId, edgeList, addEdgesIds, graphId);
-                break;
-            case "POST":
-                addPost(request, ids, userId, edgeList, addEdgesIds, graphId);
-                break;
-            default:
-                break;
-        }
-        List<RelationshipEdgeDTO> edgeDTOS = edgeList.stream().map(column -> new RelationshipEdgeDTO(column.getSourceId(), column.getTargetId())).collect(Collectors.toList());
-        RelationshipEdgeUtils.checkEdge(edgeDTOS);
-        SqlSession sqlSession = sqlSessionFactory.openSession(ExecutorType.BATCH);
-        FunctionalCaseRelationshipEdgeMapper batchMapper = sqlSession.getMapper(FunctionalCaseRelationshipEdgeMapper.class);
-        edgeList.forEach(item -> {
-            if (addEdgesIds.contains(item.getSourceId() + item.getTargetId())) {
-                if (batchMapper.selectByPrimaryKey(item.getId()) == null) {
-                    batchMapper.insert(item);
-                }
-            } else {
-                item.setGraphId(graphId); // 把原来图的id设置成合并后新的图的id
-                batchMapper.updateByPrimaryKey(item);
+        var members = new TreeSet<>(ids);
+        if (members.isEmpty() || !members.add(request.getId()) || !Set.of("PRE","POST").contains(request.getType()))
+            throw new MSException("用例关联方向或目标无效");
+        var args = new ArrayList<Object>();
+        args.add(request.getProjectId());
+        args.addAll(members);
+        String slots = String.join(",", Collections.nCopies(members.size(), "?"));
+        var locked = jdbc.queryForList("SELECT id FROM functional_case WHERE project_id=? AND deleted=0 AND id IN ("
+                + slots + ") ORDER BY id FOR UPDATE", String.class, args.toArray());
+        if (!members.equals(new TreeSet<>(locked))) throw new MSException("关联用例不可用，请刷新后重试");
+        var existing = getExistRelationshipEdges(ids, request.getId());
+        Set<String> connected = new HashSet<>();
+        boolean pre = "PRE".equals(request.getType());
+        for (var edge : existing) {
+            if (request.getId().equals(pre ? edge.getSourceId() : edge.getTargetId())) {
+                connected.add(pre ? edge.getTargetId() : edge.getSourceId());
             }
-        });
-        sqlSession.flushStatements();
-        SqlSessionUtils.closeSqlSession(sqlSession, sqlSessionFactory);
-
+        }
+        List<String> pending = ids.stream().distinct().filter(id -> !connected.contains(id)).toList();
+        if (pending.isEmpty()) return;
+        String graphId = existing.isEmpty() ? IDGenerator.nextStr() : existing.getFirst().getGraphId();
+        var graph = new ArrayList<RelationshipEdgeDTO>();
+        existing.forEach(edge -> graph.add(new RelationshipEdgeDTO(edge.getSourceId(),edge.getTargetId())));
+        var additions = new ArrayList<FunctionalCaseRelationshipEdge>();
+        for (String id : pending) {
+            var edge = createRelationshipEdge(pre ? request.getId() : id, pre ? id : request.getId(), graphId, userId);
+            additions.add(edge);
+            graph.add(new RelationshipEdgeDTO(edge.getSourceId(),edge.getTargetId()));
+        }
+        RelationshipEdgeUtils.checkEdge(graph);
+        // Reuse the first graph and only rewrite other components when merging them.
+        for (var edge : existing) {
+            if (!graphId.equals(edge.getGraphId())) {
+                edge.setGraphId(graphId);
+                functionalCaseRelationshipEdgeMapper.updateByPrimaryKey(edge);
+            }
+        }
+        additions.forEach(functionalCaseRelationshipEdgeMapper::insert);
     }
-
-    /**
-     * 添加后置用例
-     *
-     * @param request
-     * @param ids
-     * @param userId
-     * @param edgeList
-     * @param addEdgesIds
-     * @param graphId
-     */
-    private void addPost(RelationshipAddRequest request, List<String> ids, String userId, List<FunctionalCaseRelationshipEdge> edgeList, Set<String> addEdgesIds, String graphId) {
-        ids.forEach(sourceId -> {
-            FunctionalCaseRelationshipEdge edge = createRelationshipEdge(sourceId, request.getId(), graphId, userId);
-            edgeList.add(edge);
-            addEdgesIds.add(edge.getSourceId() + edge.getTargetId());
-        });
-    }
-
 
     /**
      * 获取已经存在的依赖关系图
@@ -149,20 +139,6 @@ public class FunctionalCaseRelationshipEdgeService {
     }
 
 
-    /**
-     * 添加前置用例
-     *
-     * @param request request
-     * @param ids     ids
-     */
-    private void addPre(RelationshipAddRequest request, List<String> ids, String userId, List<FunctionalCaseRelationshipEdge> edgeList, Set<String> addEdgesIds, String graphId) {
-        ids.forEach(targetId -> {
-            FunctionalCaseRelationshipEdge edge = createRelationshipEdge(request.getId(), targetId, graphId, userId);
-            edgeList.add(edge);
-            addEdgesIds.add(edge.getSourceId() + edge.getTargetId());
-        });
-    }
-
     private FunctionalCaseRelationshipEdge createRelationshipEdge(String sourceId, String targetId, String graphId, String userId) {
         FunctionalCaseRelationshipEdge edge = new FunctionalCaseRelationshipEdge();
         edge.setId(IDGenerator.nextStr());
@@ -184,6 +160,7 @@ public class FunctionalCaseRelationshipEdgeService {
     }
 
 
+    @org.springframework.transaction.annotation.Transactional
     public void delete(RelationshipDeleteRequest request) {
         checkResource(request);
         RelationshipEdgeUtils.updateGraphId(request.getId(), extFunctionalCaseRelationshipEdgeMapper::getGraphId, extFunctionalCaseRelationshipEdgeMapper::getEdgeByGraphId, extFunctionalCaseRelationshipEdgeMapper::update);
@@ -191,6 +168,13 @@ public class FunctionalCaseRelationshipEdgeService {
     }
 
     private void checkResource(RelationshipDeleteRequest request) {
+        var projects = jdbc.queryForList("""
+                SELECT s.project_id FROM functional_case_relationship_edge e
+                JOIN functional_case s ON s.id=e.source_id
+                JOIN functional_case t ON t.id=e.target_id AND t.project_id=s.project_id
+                WHERE e.id=? FOR UPDATE
+                """, String.class, request.getId());
+        if (projects.size()!=1) throw new MSException("关联用例不可用，请刷新后重试");
         FunctionalCaseRelationshipEdgeExample example = new FunctionalCaseRelationshipEdgeExample();
         FunctionalCaseRelationshipEdgeExample.Criteria criteria = example.createCriteria();
         criteria.andIdEqualTo(request.getId());

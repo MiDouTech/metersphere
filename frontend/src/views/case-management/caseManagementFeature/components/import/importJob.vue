@@ -13,6 +13,11 @@
     <a-alert v-if="error" type="error" class="mb-3">{{ error }}</a-alert>
     <template v-if="job">
       <p>{{ job.fileName }} · {{ labels[job.state] || job.state }} · 共 {{ job.total }} 条</p>
+      <a-alert v-if="job.setup" class="mb-3" type="info">
+        业务用例 {{ job.total }} 条，另含前置指引 {{ job.setup.guides }} 条。前置关联 {{ job.setup.linked }} /
+        {{ job.setup.links }} 条，其中引用已有用例 {{ job.setup.existing }} 条。
+        确认导入后，可在业务用例详情的“前置用例”页签查看。指引不计入本次计划和评审。
+      </a-alert>
       <details v-if="job.dataRequirements?.length" open class="mb-3">
         <summary>测试数据需求 · {{ job.dataRequirements.length }} 行</summary>
         <a-alert class="my-2" type="warning">
@@ -246,6 +251,7 @@
     fileName: string;
     total: number;
     counts: { state: string; total: number }[];
+    setup?: { guides: number; links: number; existing: number; linked: number };
     dataRequirements?: Requirement[];
     items: { position: number; action: string; state: string; message?: string }[];
     followup?: {

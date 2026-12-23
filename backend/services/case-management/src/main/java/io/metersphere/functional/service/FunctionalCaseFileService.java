@@ -134,7 +134,7 @@ public class FunctionalCaseFileService {
      */
     public void downloadExcelTemplate(String projectId, HttpServletResponse response) {
         new EasyExcelExporter(FunctionalCaseExcelData.class).buildExportResponse(response, Translator.get("test_case_import_template_name"));
-        try { writeExcelTemplate(projectId, response.getOutputStream()); }
+        try { writeExcelTemplate(projectId, response.getOutputStream(), true); }
         catch (java.io.IOException error) {
             io.metersphere.functional.asset.service.CaseAssetFailureDiagnostics.record("TEMPLATE_WRITE", java.util.UUID.randomUUID().toString(), error);
             throw new MSException("用例模板暂时无法生成，请稍后重试");
@@ -143,11 +143,16 @@ public class FunctionalCaseFileService {
 
     /** Shared by the existing project endpoint and catalog-scoped asset templates. */
     public void writeExcelTemplate(String projectId, java.io.OutputStream output) {
+        writeExcelTemplate(projectId, output, false);
+    }
+
+    private void writeExcelTemplate(String projectId, java.io.OutputStream output, boolean projectImport) {
         //获取当前项目下默认模板的自定义字段属性（导入校验用；下载模板仅展示固定 8 列含用例等级）
         List<TemplateCustomFieldDTO> customFields = getCustomFields(projectId);
 
         // 固定表头：用例ID|用例名称|所属模块|前置条件|步骤描述|预期结果|用例等级|备注
-        List<List<String>> heads = getTemplateHead(projectId, customFields);
+        List<List<String>> heads = new ArrayList<>(getTemplateHead(projectId, customFields));
+        if (projectImport) heads.add(List.of("前置用例"));
 
         FunctionalCaseExcelData caseExcelData = new FunctionalCaseExcelDataFactory().getFunctionalCaseExcelDataLocal();
 
@@ -169,8 +174,15 @@ public class FunctionalCaseFileService {
 
         List<List<Object>> data = parseExcelData2List(heads, functionalCaseExcelData);
 
-        EasyExcel.write(output).autoCloseStream(false).head(heads).registerWriteHandler(handler)
-                .sheet(Translator.get("test_case_import_template_sheet")).doWrite(data);
+        try (var writer = EasyExcel.write(output).autoCloseStream(false).build()) {
+            writer.write(data, EasyExcel.writerSheet(0, Translator.get("test_case_import_template_sheet"))
+                    .head(heads).registerWriteHandler(handler).build());
+            if (projectImport) {
+                var columns = List.of("前置编号", "用例名称", "所属模块", "适用条件", "步骤描述", "预期结果", "备注");
+                writer.write(List.of(), EasyExcel.writerSheet(1, "前置用例").head(columns.stream().map(List::of).toList())
+                        .registerWriteHandler(new com.alibaba.excel.write.style.column.SimpleColumnWidthStyleStrategy(28)).build());
+            }
+        }
     }
 
 

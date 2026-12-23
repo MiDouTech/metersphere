@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
 public class AgentCaseImportService {
     @Resource private JdbcTemplate jdbc;
     @Resource private CaseImportRequirementPreview requirements;
+    @Resource private CaseSetupImport setupImport;
     @Resource private AgentBusinessAccess access;
     @Resource private FunctionalCaseFileService files;
     @Resource private FunctionalCaseService cases;
@@ -97,6 +98,7 @@ public class AgentCaseImportService {
         var session=SessionUser.fromUser(users.getUserDTO(user),"");
         List<Item> prepared=new ArrayList<>();
         List<CaseImportRequirementPreview.Declaration> declarations=List.of();
+        List<CaseSetupImport.Guide> setups=List.of();
         long deadline=System.nanoTime()+30_000_000_000L;
         java.util.function.BiConsumer<String,FunctionalCaseExcelData> collect=(action,data)->{
             if(System.nanoTime()>deadline||prepared.size()>=MAX_ITEMS)throw new MSException("导入超过10000条或解析时间限制，请拆分文件");
@@ -120,6 +122,7 @@ public class AgentCaseImportService {
                 parser.clear();
             } else {
                 var workbook=io.metersphere.functional.excel.util.FunctionalCaseWorkbookSheets.inspect(file,deadline);
+                setups=CaseSetupImport.parse(file,workbook.guides(),deadline);
                 declarations=CaseImportRequirementPreview.parse(file,workbook.requirements(),deadline);
                 var sheets=workbook.cases();
                 for(int sheet:sheets) {
@@ -146,8 +149,12 @@ public class AgentCaseImportService {
         for(int i=0;i<prepared.size();i++) {
             if(Set.of("CREATE","UPDATE").contains(prepared.get(i).action()))validPositions.add(i+1);
         }
-        String frozenRequest=declarations.isEmpty()?JSON.toJSONString(request):
+        String baseRequest=declarations.isEmpty()?JSON.toJSONString(request):
             requirements.freeze(JSON.toJSONString(request),request.getProjectId(),user,declarations,validPositions);
+        var linked=prepared.stream().filter(item -> item.data()!=null && !"SKIPPED".equals(item.action()))
+                .map(Item::data).filter(data -> data.getSetupReferences()!=null && !data.getSetupReferences().isBlank()).toList();
+        String frozenRequest=setups.isEmpty() && linked.isEmpty() ? baseRequest :
+                setupImport.freeze(baseRequest,request.getProjectId(),user,setups,linked);
         String persistedId=new TransactionTemplate(transactionManager).execute(status->{
             // Serialize quota and request key across application instances.
             jdbc.queryForList("SELECT id FROM user WHERE id=? FOR UPDATE",user);
@@ -176,7 +183,11 @@ public class AgentCaseImportService {
         var counts=jdbc.queryForList("SELECT state,COUNT(*) AS total FROM functional_import_item WHERE job_id=? GROUP BY state",id);
         var items=jdbc.queryForList("SELECT position,action,target_id AS caseId,state,message FROM functional_import_item WHERE job_id=? ORDER BY position LIMIT ? OFFSET ?",id,size,(current-1L)*size);
         long total=counts.stream().mapToLong(item->((Number)item.get("total")).longValue()).sum();
-        return Map.of("jobId",id,"state",row.get("state"),"fileName",row.get("source_name"),"total",total,"counts",counts,"items",items,"current",current,"pageSize",size,"expiresAt",row.get("expires_at"),"dataRequirements",CaseImportRequirementPreview.read(row.get("request_json")).isEmpty()?List.of():requirements.display(row,user));
+        var result = new LinkedHashMap<String,Object>();
+        var setup = CaseSetupImport.summary(row.get("request_json"));
+        if (!setup.isEmpty()) result.put("setup",setup);
+        result.putAll(Map.of("jobId",id,"state",row.get("state"),"fileName",row.get("source_name"),"total",total,"counts",counts,"items",items,"current",current,"pageSize",size,"expiresAt",row.get("expires_at"),"dataRequirements",CaseImportRequirementPreview.read(row.get("request_json")).isEmpty()?List.of():requirements.display(row,user)));
+        return result;
     }
 
     public List<CaseImportRequirementPreview.Preview> bind(String id,String user,CaseImportRequirementPreview.Choice choice) {
@@ -294,6 +305,14 @@ public class AgentCaseImportService {
         var customMap=custom.stream().collect(Collectors.toMap(field->field.getFieldName(),field->field));
         if("UPDATE".equals(item.get("action")))cases.updateImportData(List.of(data),request,modules.getTree(request.getProjectId()),customMap,new HashMap<>(),session);
         else cases.saveImportData(List.of(data),request,modules.getTree(request.getProjectId()),customMap,new HashMap<>(),session,new AtomicLong(cases.getNextOrder(request.getProjectId())));
+        if (data.getSetupReferences()!=null && !data.getSetupReferences().isBlank()) {
+            String source = Objects.requireNonNull((String)(item.get("target_id")!=null ? item.get("target_id") : data.getImportedCaseId()));
+            var rootRequest=JSON.parseObject((String)job.get("request_json"),FunctionalCaseImportRequest.class);
+            rootRequest.setModuleId(null);
+            setupImport.link(job,data,source,guide -> cases.saveImportData(List.of(guide),rootRequest,
+                    modules.getTree(request.getProjectId()),customMap,new HashMap<>(),session,
+                    new AtomicLong(cases.getNextOrder(request.getProjectId()))));
+        }
         jdbc.update("UPDATE functional_import_item SET state='SUCCESS',message=NULL,target_id=COALESCE(?,target_id) WHERE job_id=? AND position=?",data.getImportedCaseId(),id,position);
         jdbc.update("UPDATE functional_import_job SET state='RUNNING',update_time=? WHERE id=?",System.currentTimeMillis(),id);
         return position;

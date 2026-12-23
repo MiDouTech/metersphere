@@ -23,7 +23,9 @@ import static org.mockito.Mockito.*;
 @EnabledIfSystemProperty(named="quality.mysql",matches="true")
 class AgentDirectExecutionMySqlTests {
     @Test void realTransactionsGatePublishDownloadRollbackAndReplay() throws Exception {
-        var ds=new SingleConnectionDataSource("jdbc:mysql://127.0.0.1:13326/quality_verify?useSSL=false&allowPublicKeyRetrieval=true","root","quality-test-only",true);
+        int port=Integer.parseInt(System.getenv().getOrDefault("MS_QUALITY_TEST_PORT","13326"));
+        String password=System.getenv().getOrDefault("MS_QUALITY_TEST_PASSWORD","quality-test-only");
+        var ds=new SingleConnectionDataSource("jdbc:mysql://127.0.0.1:"+port+"/quality_verify?useSSL=false&allowPublicKeyRetrieval=true","root",password,true);
         String schema="quality_direct_"+UUID.randomUUID().toString().replace("-","");
         try {
             var jdbc=new JdbcTemplate(ds);
@@ -57,6 +59,7 @@ class AgentDirectExecutionMySqlTests {
             jdbc.update("INSERT INTO agent_token VALUES ('t')");
             jdbc.execute("CREATE TEMPORARY TABLE functional_case(id VARCHAR(64) PRIMARY KEY,project_id VARCHAR(64),deleted BOOLEAN,last_execute_result VARCHAR(32),last_execute_user VARCHAR(64),last_execute_time BIGINT,update_time BIGINT)");
             jdbc.update("INSERT INTO functional_case VALUES ('c','p',0,'PENDING',NULL,NULL,1)");
+            jdbc.execute("CREATE TEMPORARY TABLE functional_case_relationship_edge(source_id VARCHAR(64),target_id VARCHAR(64))");
             jdbc.execute("CREATE TEMPORARY TABLE functional_case_attachment(id VARCHAR(64) PRIMARY KEY,case_id VARCHAR(64),file_id VARCHAR(64),file_name VARCHAR(255),size BIGINT,local BOOLEAN,create_user VARCHAR(64),create_time BIGINT,file_source VARCHAR(32))");
             jdbc.execute("CREATE TEMPORARY TABLE agent_idempotency_record(id VARCHAR(64) PRIMARY KEY,token_id VARCHAR(64),tool_name VARCHAR(128),request_id VARCHAR(128),request_hash CHAR(64),response_json MEDIUMTEXT,create_time BIGINT,status VARCHAR(32),hash_version VARCHAR(32),completed_time BIGINT,UNIQUE KEY(token_id,tool_name,request_id))");
             jdbc.execute("CREATE TEMPORARY TABLE agent_attachment_upload_intent(request_id VARCHAR(128) NOT NULL)");
@@ -106,7 +109,24 @@ class AgentDirectExecutionMySqlTests {
             ReflectionTestUtils.setField(service,"gate",new GlobalQualityGate(jdbc,null,new QualityPolicyValidator()));
             ReflectionTestUtils.setField(service,"cipher",new AgentFactCipher());
             var base=new LinkedHashMap<String,Object>(Map.of("projectId","p","caseId","c"));
-            var contract=service.contract(base);base.put("contentHash",contract.get("contentHash"));
+            var unlinkedContract=service.contract(base);
+            var guide=new io.metersphere.functional.dto.FunctionalCaseDetailDTO();
+            guide.setId("g");guide.setProjectId("p");guide.setName("setup");guide.setCaseEditType("STEP");
+            guide.setSteps("[{\"num\":1,\"desc\":\"prepare samples\",\"result\":\"two records\"}]");
+            doReturn(Map.of("g",guide)).when(definitions).getAgentCaseDetails(List.of("g"),"p",true);
+            jdbc.update("INSERT INTO functional_case VALUES ('g','p',0,'PENDING',NULL,NULL,1)");
+            jdbc.update("INSERT INTO functional_case_relationship_edge VALUES ('c','g')");
+            var linked=service.contract(base);
+            assertNotEquals(unlinkedContract.get("contentHash"),linked.get("contentHash"));
+            var setups=((AgentCaseDTO)linked.get("case")).getSetupCases();
+            assertEquals("g",setups.getFirst().get("caseId"));
+            assertEquals(List.of(Map.of("description","prepare samples","expected","two records")),setups.getFirst().get("steps"));
+            assertTrue(linked.get("instructions").toString().contains("case.setupCases"));
+            jdbc.update("DELETE FROM functional_case_relationship_edge WHERE source_id='c'");
+            jdbc.update("DELETE FROM functional_case WHERE id='g'");
+            var contract=service.contract(base);
+            assertEquals(unlinkedContract.get("contentHash"),contract.get("contentHash"));
+            base.put("contentHash",contract.get("contentHash"));
             var upload=new LinkedHashMap<>(base);upload.putAll(Map.of("stepNum",1,"purpose","BEFORE_STEP","fileName","screen.png","contentType","image/png","base64",AgentDirectExecutionTests.png(),"requestId","before"));
             String before=(String)service.upload(upload).get("evidenceId");
             assertEquals(before,service.upload(upload).get("evidenceId"));

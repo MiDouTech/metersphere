@@ -149,6 +149,7 @@
   import useAppStore from '@/store/modules/app';
   import useFeatureCaseStore from '@/store/modules/case/featureCase';
   import { mapTree } from '@/utils';
+  import { ensureAppError, formatAppErrorMessage } from '@/utils/appError';
 
   import type { CaseModuleQueryParams, OptionsField } from '@/models/caseManagement/featureCase';
   import type { ModuleTreeNode, TableQueryParams } from '@/models/common';
@@ -334,8 +335,7 @@
         selectedKeysNode.value = [caseTree.value[0].id];
       }
     } catch (error) {
-      // eslint-disable-next-line no-console
-      console.log(error);
+      Message.error(formatAppErrorMessage(ensureAppError(error, '关联操作失败，请刷新后重试')));
     } finally {
       moduleLoading.value = false;
     }
@@ -384,8 +384,7 @@
       };
       modulesCount.value = await getCaseModulesCounts(emitTableParams);
     } catch (error) {
-      // eslint-disable-next-line no-console
-      console.log(error);
+      Message.error(formatAppErrorMessage(ensureAppError(error, '关联操作失败，请刷新后重试')));
     }
   }
 
@@ -397,14 +396,15 @@
     try {
       const result = await getAssociatedCaseIds(props.caseId);
       searchParams.value.excludeIds = result;
+      return true;
     } catch (error) {
-      // eslint-disable-next-line no-console
-      console.log(error);
+      Message.error(formatAppErrorMessage(ensureAppError(error, '关联操作失败，请刷新后重试')));
+      return false;
     }
   }
 
   async function searchCase() {
-    await getAssociatedIds();
+    if (!(await getAssociatedIds())) return;
     getLoadListParams();
     loadList();
     getModulesCount();
@@ -441,8 +441,7 @@
       innerVisible.value = false;
       resetSelector();
     } catch (error) {
-      // eslint-disable-next-line no-console
-      console.log(error);
+      Message.error(formatAppErrorMessage(ensureAppError(error, '关联操作失败，请刷新后重试')));
     } finally {
       loading.value = false;
     }
